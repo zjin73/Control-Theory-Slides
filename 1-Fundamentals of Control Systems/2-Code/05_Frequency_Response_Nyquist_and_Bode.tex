@@ -18,11 +18,11 @@
 
 %----------------------------------------------------------------------
 \begin{frame}{Outline}
-  \begin{enumerate}\setlength{\itemsep}{6pt}
-    \item \textbf{Sinusoidal Steady State \& Bode Diagrams:} decibels, asymptotic building blocks, non-minimum phase, transport delay \& system ID
-    \item \textbf{Polar Plots \& Nyquist Criterion:} Type 0/1/2 polar shapes, Cauchy Argument Principle ($Z = N + P$) \& $j\omega$-axis indentation
-    \item \textbf{Stability Margins, Nichols Chart \& Correlations:} GM, PM, delay margin, $M_s$, $M$/$N$-circles, Nichols chart \& time-domain links
-    \item \textbf{Bode Compensator Design:} Phase-Lead, Phase-Lag, PI, Lag-Lead, PD/rate feedback \& worked design (Ogata Ex.\ 7-26)
+  \begin{enumerate}\setlength{\itemsep}{8pt}
+    \item \textbf{Sinusoidal Steady State \& Bode Building Blocks:} theorem proof, decibels, gain/integrator, first-order, quadratic, non-minimum-phase, transport delay, composite sketching \& system ID
+    \item \textbf{Polar Plots \& Nyquist Stability Criterion:} Type 0/1/2 polar shapes, Cauchy Argument Principle ($Z = N + P$), $j\omega$-axis indentation, stable/unstable plants \& conditional stability
+    \item \textbf{Margins, Closed-Loop Circles, Nichols Chart \& Correlations:} GM, PM, delay margin, $M_s$, $M$/$N$-circles, Nichols chart \& time-domain links
+    \item \textbf{Frequency-Domain Loop Shaping \& Bode Design:} Phase-Lead, Phase-Lag, PI, Lag-Lead, PD/rate feedback \& worked examples
   \end{enumerate}
 \end{frame}
 
@@ -32,102 +32,156 @@
 %----------------------------------------------------------------------
 \begin{frame}{Sinusoidal Steady-State Theorem \& Decibel Scale}
   \begin{columns}[T]
-    \begin{column}{0.54\textwidth}
+    \begin{column}{0.53\textwidth}
       \begin{keybox}[Sinusoidal Transfer Function (Ogata Sec.\ 7-1)]
         \scriptsize
-        For stable LTI $G(s)$ with $u(t) = A\sin(\omega t)$:
+        For stable LTI $G(s)$ with $r(t) = A\sin(\omega t)$:
         \abovedisplayskip=2pt \belowdisplayskip=2pt
         \[
-          Y(s) = G(s)\frac{A\omega}{s^2+\omega^2} = \frac{a}{s+j\omega} + \frac{\bar{a}}{s-j\omega} + \sum_i \frac{b_i}{s+p_i}
+          Y(s) = \frac{G(s)A\omega}{s^2+\omega^2} = \frac{a}{s+j\omega} + \frac{\bar{a}}{s-j\omega} + \sum_i \frac{b_i}{s+p_i}
         \]
-        As $t\to\infty$, $b_i e^{-p_i t}\to 0$, leaving steady state:
-        $y_{ss}(t) = |G(j\omega)| A \sin\!\big(\omega t + \angle G(j\omega)\big)$.
+        Since $\re(-p_i)<0$, transients $b_i e^{-p_i t}\to 0$; residues $a,\bar{a}$ yield:
+        \abovedisplayskip=2pt \belowdisplayskip=2pt
+        \[
+          y_{ss}(t) = A|G(j\omega)|\sin\!\big(\omega t + \angle G(j\omega)\big)
+        \]
       \end{keybox}
-      \vspace{0.03cm}
+      \vspace{0.02cm}
       \scriptsize
-      \begin{itemize}\setlength{\itemsep}{1.5pt}
-        \item \textbf{Decibel (dB):} $|G|_{\text{dB}} = 20\log_{10}|G(j\omega)|$ turns products to sums and reciprocals to sign flips ($20\log_{10}\frac{1}{K} = -20\log_{10}K$).
-        \item \textbf{Log Frequency:} \textbf{Decade} ($\times 10$, $\pm 20\,\text{dB/dec}$) and \textbf{Octave} ($\times 2$, $\pm 6\,\text{dB/oct}$).
+      \begin{itemize}\setlength{\itemsep}{1pt}
+        \item \textbf{Decibel (dB):} $|G|_{\text{dB}} = 20\log_{10}|G(j\omega)|$ turns products to sums and reciprocals to sign flips ($20\log_{10}\frac{1}{K} = -20\log_{10} K$).
+        \item \textbf{Log Frequency:} \textbf{Decade} ($\times 10 \iff \pm 20\,\text{dB/dec}$); \textbf{Octave} ($\times 2 \iff \pm 6\,\text{dB/oct}$).
       \end{itemize}
-    \end{column}
-    \begin{column}{0.42\textwidth}
-      {\centering
-      \begin{tikzpicture}
-        \begin{axis}[
-          scale only axis, width=4.3cm, height=2.8cm,
-          xmin=0, xmax=7.5, ymin=-1.35, ymax=1.35,
-          xtick={0, 3.1416, 6.2832}, xticklabels={\scriptsize $0$, \scriptsize $\pi$, \scriptsize $2\pi$},
-          ytick={-1, 0, 1}, yticklabels={\scriptsize $-A$, \scriptsize $0$, \scriptsize $A$},
-          xlabel={\scriptsize $\omega t$}, ylabel={\scriptsize Amplitude},
-          axis lines=middle, grid=major, grid style={BorderGray!40},
-          legend style={at={(0.5,1.04)}, anchor=south, legend columns=-1, font=\tiny, draw=BorderGray, fill=white}
-        ]
-          \addplot[InkMuted, dashed, thick, domain=0:7.2, samples=80] {sin(deg(x))};
-          \addplot[AccentBlue, very thick, domain=0:7.2, samples=80] {0.65*sin(deg(x - 0.785))};
-          \draw[AccentAmber, <->, thick] (axis cs:1.571,1.08) -- node[above, font=\tiny]{$\phi<0$} (axis cs:2.356,1.08);
-          \legend{$u(t)$, $y_{ss}(t)$}
-        \end{axis}
-      \end{tikzpicture}\par}
-      \scriptsize\centering
-      Same $\omega$; scaled by $|G(j\omega)|$, shifted by $\angle G(j\omega)$.
-    \end{column}
-  \end{columns}
-\end{frame}
-
-%----------------------------------------------------------------------
-\begin{frame}{Bode Factors I: Gain, Origin \& First-Order Terms}
-  \begin{columns}[T]
-    \begin{column}{0.53\textwidth}
-      \scriptsize
-      \setlength{\tabcolsep}{3.5pt}
-      \begin{tabular}{@{}lll@{}}
-        \toprule
-        \textbf{Factor} & \textbf{Asymptotic Mag.} & \textbf{Exact Phase} \\
-        \midrule
-        Gain $K > 0$ & $20\log_{10} K$ (flat) & $0^\circ$ \\
-        $(j\omega)^{\pm N}$ & $\pm 20N\text{ dB/dec}$, $0\text{ dB}$ at $\omega=1$ & $\pm 90^\circ N$ \\
-        $(1 + j\omega T)^{\pm 1}$ & $0 \to \pm 20\text{ dB/dec}$ at $\omega_c = 1/T$ & $0^\circ \to \pm 90^\circ$ \\
-        \bottomrule
-      \end{tabular}
-      \vspace{0.12cm}
-      \begin{keybox}[First-Order $(1 + j\omega T)^{-1}$ Corrections]
-        \scriptsize
-        \begin{itemize}\setlength{\itemsep}{2pt}
-          \item \textbf{Magnitude Error} (exact $-$ asymptote):
-            $-3.03\text{ dB}$ at $\omega = \frac{1}{T}$; \quad
-            $-0.97\text{ dB} \approx -1\text{ dB}$ at $\omega = \frac{1}{2T},\, \frac{2}{T}$; \quad
-            $-0.04\text{ dB}$ at $\omega = \frac{1}{10T},\, \frac{10}{T}$.
-          \item \textbf{Phase Points} ($\phi = -\tan^{-1}\omega T$):
-            $-5.7^\circ$ at $\frac{1}{10T}$, $-26.6^\circ$ at $\frac{1}{2T}$, $-45^\circ$ at $\frac{1}{T}$, $-63.4^\circ$ at $\frac{2}{T}$, $-84.3^\circ$ at $\frac{10}{T}$.
-        \end{itemize}
-      \end{keybox}
     \end{column}
     \begin{column}{0.43\textwidth}
       {\centering
       \begin{tikzpicture}
         \begin{axis}[
-          scale only axis, width=4.6cm, height=1.55cm,
-          xmode=log, xmin=0.05, xmax=20, ymin=-25, ymax=5,
-          xtick={0.1,1,10}, xticklabels=\empty,
-          ytick={0,-3,-20}, ylabel={\scriptsize Mag (dB)},
-          axis lines=left, grid=major, grid style={BorderGray!45}
+          scale only axis, width=4.2cm, height=2.15cm,
+          xmin=0, xmax=7.5, ymin=-1.35, ymax=1.35,
+          xtick={0, 3.1416, 6.2832}, xticklabels={\scriptsize $0$, \scriptsize $\pi$, \scriptsize $2\pi$},
+          ytick={-1, 0, 1}, yticklabels={\scriptsize $-A$, \scriptsize $0$, \scriptsize $A$},
+          xlabel={\scriptsize $\omega t$}, ylabel={\scriptsize Amplitude},
+          axis lines=middle, grid=major, grid style={BorderGray!45},
+          legend style={at={(0.5,1.04)}, anchor=south, legend columns=-1, font=\tiny, draw=BorderGray, fill=white}
         ]
-          \addplot[InkMuted, dashed, thick] coordinates {(0.05,0) (1,0) (20,-26.02)};
-          \addplot[AccentBlue, very thick, domain=0.05:20, samples=70] {-10*log10(1+x^2)};
-          \draw[AccentRed, <->, thick] (axis cs:1,-3.01) -- node[right, font=\tiny]{$-3\text{ dB}$} (axis cs:1,0);
+          \addplot[InkMuted, dashed, thick, domain=0:7.2, samples=80] {sin(deg(x))};
+          \addplot[AccentBlue, very thick, domain=0:7.2, samples=80] {0.65*sin(deg(x - 0.785))};
+          \draw[AccentAmber, <->, thick] (axis cs:1.571,1.08) -- node[above, font=\tiny]{$\phi<0$} (axis cs:2.356,1.08);
+          \legend{$r(t)$, $y_{ss}(t)$}
+        \end{axis}
+      \end{tikzpicture}\par}
+      \vspace{0.05cm}
+      \scriptsize\centering
+      Same frequency $\omega$; amplitude scaled by $|G(j\omega)|$, phase shifted by $\angle G(j\omega)$.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Bode Factor I: Constant Gain $K$ \& Origin Factors $(j\omega)^{\pm N}$}
+  \begin{columns}[T]
+    \begin{column}{0.51\textwidth}
+      \begin{keybox}[Gain $K$ and Pure Integrators / Differentiators]
+        \scriptsize
+        \begin{itemize}\setlength{\itemsep}{1pt}
+          \item \textbf{Constant Gain $K > 0$:} $|K|_{\text{dB}} = 20\log_{10} K$ (flat), $\angle K = 0^\circ$; varying $K$ shifts magnitude vertically without changing phase.
+          \item \textbf{$(j\omega)^{\pm N}$:} $|(j\omega)^{\pm N}|_{\text{dB}} = \pm 20N \log_{10}\omega$,\; $\angle = \pm 90^\circ N$.
+          \item Straight line through $(0\text{ dB}, \omega = 1)$, slope $\pm 20N\text{ dB/dec}$.
+        \end{itemize}
+      \end{keybox}
+      \vspace{0.02cm}
+      \begin{takeaway}
+        \scriptsize
+        Low-$\omega$ slope $-20l\text{ dB/dec}$ directly gives Type $l$ (integrators $1/s^l$).
+      \end{takeaway}
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      {\centering
+      \begin{tikzpicture}
+        \begin{axis}[
+          scale only axis, width=4.3cm, height=1.35cm,
+          xmode=log, xmin=0.1, xmax=10, ymin=-28, ymax=28,
+          xtick={0.1,1,10}, xticklabels=\empty,
+          ytick={-20,0,20}, ylabel={\scriptsize Mag (dB)},
+          axis lines=left, grid=major, grid style={BorderGray!45},
+          legend style={at={(0.5,1.05)}, anchor=south, legend columns=-1, font=\tiny, draw=BorderGray, fill=white}
+        ]
+          \addplot[AccentBlue, very thick, domain=0.1:10, samples=20] {-20*log10(x)};
+          \addplot[AccentTeal, very thick, domain=0.1:10, samples=20] {20*log10(x)};
+          \addplot[AccentAmber, dashed, thick, domain=0.1:10, samples=10] {12};
+          \legend{$(j\omega)^{-1}$, $j\omega$, $K=4$}
         \end{axis}
       \end{tikzpicture}\\[0.04cm]
       \begin{tikzpicture}
         \begin{axis}[
-          scale only axis, width=4.6cm, height=1.55cm,
-          xmode=log, xmin=0.05, xmax=20, ymin=-98, ymax=5,
-          xtick={0.1,1,10}, xticklabels={\tiny $\frac{0.1}{T}$, \tiny $\frac{1}{T}$, \tiny $\frac{10}{T}$},
+          scale only axis, width=4.3cm, height=1.30cm,
+          xmode=log, xmin=0.1, xmax=10, ymin=-120, ymax=120,
+          xtick={0.1,1,10}, xticklabels={\scriptsize $0.1$, \scriptsize $1$, \scriptsize $10$},
+          ytick={-90,0,90}, xlabel={\scriptsize $\omega$ (rad/s)}, ylabel={\scriptsize Phase ($^\circ$)},
+          axis lines=left, grid=major, grid style={BorderGray!45}
+        ]
+          \addplot[AccentBlue, very thick, domain=0.1:10, samples=10] {-90};
+          \addplot[AccentTeal, very thick, domain=0.1:10, samples=10] {90};
+          \addplot[AccentAmber, dashed, thick, domain=0.1:10, samples=10] {0};
+        \end{axis}
+      \end{tikzpicture}\par}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Bode Factor II: First-Order Lead / Lag $(1 + j\omega T)^{\pm 1}$}
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+      \begin{keybox}[Corner Frequency $\omega_c = 1/T$ \& Asymptotic Rules]
+        \scriptsize
+        \begin{itemize}\setlength{\itemsep}{1pt}
+          \item \textbf{Magnitude:} $0\text{ dB}$ ($\omega \ll 1/T$); slope $\pm 20\text{ dB/dec}$ ($\omega \gg 1/T$).
+          \item \textbf{Magnitude Correction} (exact $-$ asymptote):\\[1pt]
+            \setlength{\tabcolsep}{3pt}
+            \begin{tabular}{@{}lccc@{}}
+              \toprule
+              $\omega$ & $0.1/T,\; 10/T$ & $0.5/T,\; 2/T$ & $1/T$ \\
+              \midrule
+              Error & $\pm 0.04\text{ dB}$ & $\pm 0.97\text{ dB}$ & $\pm 3.01\text{ dB}$ \\
+              \bottomrule
+            \end{tabular}
+          \item \textbf{Phase} ($\phi = \pm \tan^{-1}\omega T$):
+            $0^\circ$ ($\frac{0.1}{T}$) $\xrightarrow{\pm 45^\circ/\text{dec}}$ $\pm 90^\circ$ ($\frac{10}{T}$).
+            Exact: $\pm 5.7^\circ$ ($\frac{0.1}{T}$), $\pm 26.6^\circ$ ($\frac{0.5}{T}$), $\pm 45^\circ$ ($\frac{1}{T}$), $\pm 63.4^\circ$ ($\frac{2}{T}$), $\pm 84.3^\circ$ ($\frac{10}{T}$).
+        \end{itemize}
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      {\centering
+      \begin{tikzpicture}
+        \begin{axis}[
+          scale only axis, width=4.1cm, height=1.28cm,
+          xmode=log, xmin=0.05, xmax=20, ymin=-26, ymax=6,
+          xtick={0.1,1,10}, xticklabels=\empty,
+          ytick={0,-3,-20}, ylabel={\scriptsize Mag (dB)},
+          axis lines=left, grid=major, grid style={BorderGray!45},
+          legend style={at={(0.98,0.96)}, anchor=north east, font=\tiny, draw=BorderGray, fill=white}
+        ]
+          \addplot[InkMuted, dashed, thick] coordinates {(0.05,0) (1,0) (20,-26.02)};
+          \addplot[AccentBlue, very thick, domain=0.05:20, samples=70] {-10*log10(1+x^2)};
+          \draw[AccentRed, <->, thick] (axis cs:1,-3.01) -- node[right, font=\tiny]{$-3.01\text{ dB}$} (axis cs:1,0);
+          \legend{Asymptote, Exact}
+        \end{axis}
+      \end{tikzpicture}\\[0.04cm]
+      \begin{tikzpicture}
+        \begin{axis}[
+          scale only axis, width=4.1cm, height=1.25cm,
+          xmode=log, xmin=0.05, xmax=20, ymin=-98, ymax=6,
+          xtick={0.1,1,10}, xticklabels={\scriptsize $\frac{0.1}{T}$, \scriptsize $\frac{1}{T}$, \scriptsize $\frac{10}{T}$},
           ytick={0,-45,-90}, xlabel={\scriptsize $\omega$}, ylabel={\scriptsize Phase ($^\circ$)},
           axis lines=left, grid=major, grid style={BorderGray!45}
         ]
           \addplot[InkMuted, dashed, thick] coordinates {(0.05,0) (0.1,0) (10,-90) (20,-90)};
           \addplot[AccentTeal, very thick, domain=0.05:20, samples=70] {-atan(x)};
           \fill[AccentAmber] (axis cs:1,-45) circle (1.6pt);
+          \node[font=\tiny, AccentAmber, anchor=south west] at (axis cs:1.05,-43) {$-45^\circ$};
         \end{axis}
       \end{tikzpicture}\par}
     \end{column}
@@ -135,55 +189,59 @@
 \end{frame}
 
 %----------------------------------------------------------------------
-\begin{frame}{Bode Factors II: Quadratic Terms}
+\begin{frame}{Bode Factor III: Quadratic Terms $\big[1 + 2\zeta(j\frac{\omega}{\omega_n}) + (j\frac{\omega}{\omega_n})^2\big]^{\pm 1}$}
   \begin{columns}[T]
-    \begin{column}{0.48\textwidth}
-      \scriptsize
-      Quadratic factor $G(j\omega) = \big[1 + 2\zeta(j\frac{\omega}{\omega_n}) + (j\frac{\omega}{\omega_n})^2\big]^{-1}$:
-      \vspace{0.04cm}
-      \begin{keybox}[Asymptotes \& Underdamped Peaking]
+    \begin{column}{0.49\textwidth}
+      \begin{keybox}[Underdamped Poles ($0 < \zeta < 1$)]
         \scriptsize
-        \begin{itemize}\setlength{\itemsep}{1.5pt}
-          \item \textbf{Asymptotes:} $0\text{ dB}$ ($\omega \ll \omega_n$) $\to -40\text{ dB/dec}$ ($\omega \gg \omega_n$), corner at $\omega_n$.
-          \item \textbf{At $\omega = \omega_n$:} $|G(j\omega_n)| = \frac{1}{2\zeta}$ ($-20\log_{10}(2\zeta)\text{ dB}$), $\angle G(j\omega_n) = -90^\circ$.
+        \begin{itemize}\setlength{\itemsep}{2pt}
+          \item \textbf{Asymptotes:} $0\text{ dB}$ ($\omega \ll \omega_n$) $\to -40\text{ dB/dec}$ ($\omega \gg \omega_n$), corner $\omega_n$.
+          \item \textbf{At $\omega = \omega_n$:} $|G(j\omega_n)| = \frac{1}{2\zeta}$, $\angle G(j\omega_n) = -90^\circ$.
           \item \textbf{Resonant Peak ($0 < \zeta < 0.707$):}
-            $\omega_r = \omega_n\sqrt{1 - 2\zeta^2}$,\; $M_r = \frac{1}{2\zeta\sqrt{1 - \zeta^2}}$.
-          \item \textbf{Phase Slope:} $\angle G \to -180^\circ$; smaller $\zeta$ gives steeper phase drop at $\omega_n$.
+            $\omega_r = \omega_n\sqrt{1 - 2\zeta^2}$,\;
+            $M_r = \frac{1}{2\zeta\sqrt{1 - \zeta^2}}$.
+          \item \textbf{Phase Transition:} $0^\circ \to -180^\circ$; smaller $\zeta$ gives a steeper drop around $\omega_n$.
         \end{itemize}
       \end{keybox}
+      \vspace{0.04cm}
+      \scriptsize
+      For quadratic zeros (numerator), invert signs of both dB and phase.
     \end{column}
-    \begin{column}{0.48\textwidth}
+    \begin{column}{0.47\textwidth}
       {\centering
       \begin{tikzpicture}
         \begin{axis}[
-          scale only axis, width=4.4cm, height=1.50cm,
-          xmode=log, xmin=0.1, xmax=10, ymin=-42, ymax=15,
+          scale only axis, width=4.3cm, height=1.38cm,
+          xmode=log, xmin=0.1, xmax=10, ymin=-42, ymax=18,
           xtick={0.1,1,10}, xticklabels=\empty,
-          ytick={-40,-20,0,10}, ylabel={\scriptsize Mag (dB)},
+          ytick={-40,-20,0,15}, ylabel={\scriptsize Mag (dB)},
           axis lines=left, grid=major, grid style={BorderGray!45},
-          legend style={at={(0.5,1.04)}, anchor=south, legend columns=-1, font=\tiny, draw=BorderGray, fill=white}
+          legend style={at={(0.5,1.05)}, anchor=south, legend columns=4, font=\tiny, draw=BorderGray, fill=white}
         ]
-          \addplot[AccentRed, very thick, domain=0.1:10, samples=100] {-10*log10((1-x^2)^2 + (2*0.15*x)^2)};
-          \addplot[AccentBlue, thick, domain=0.1:10, samples=90] {-10*log10((1-x^2)^2 + (2*0.3*x)^2)};
-          \addplot[AccentTeal, thick, domain=0.1:10, samples=80] {-10*log10((1-x^2)^2 + (2*0.707*x)^2)};
+          \addplot[AccentRed, very thick, domain=0.1:10, samples=110] {-10*log10((1-x^2)^2 + (2*0.15*x)^2)};
+          \addplot[AccentAmber, thick, domain=0.1:10, samples=95] {-10*log10((1-x^2)^2 + (2*0.3*x)^2)};
+          \addplot[AccentBlue, thick, domain=0.1:10, samples=80] {-10*log10((1-x^2)^2 + (2*0.5*x)^2)};
+          \addplot[AccentTeal, thick, domain=0.1:10, samples=75] {-10*log10((1-x^2)^2 + (2*0.707*x)^2)};
           \addplot[InkMuted, dashed] coordinates {(0.1,0) (1,0) (10,-40)};
-          \legend{$\zeta=0.15$, $\zeta=0.3$, $\zeta=0.707$}
+          \legend{$\zeta=0.15$, $0.3$, $0.5$, $0.707$}
         \end{axis}
       \end{tikzpicture}\\[0.04cm]
       \begin{tikzpicture}
         \begin{axis}[
-          scale only axis, width=4.4cm, height=1.50cm,
+          scale only axis, width=4.3cm, height=1.35cm,
           xmode=log, xmin=0.1, xmax=10, ymin=-190, ymax=10,
-          xtick={0.1,1,10}, xticklabels={\tiny $0.1\omega_n$, \tiny $\omega_n$, \tiny $10\omega_n$},
+          xtick={0.1,1,10}, xticklabels={\scriptsize $0.1\omega_n$, \scriptsize $\omega_n$, \scriptsize $10\omega_n$},
           ytick={0,-90,-180}, xlabel={\scriptsize $\omega$}, ylabel={\scriptsize Phase ($^\circ$)},
           axis lines=left, grid=major, grid style={BorderGray!45}
         ]
-          \addplot[AccentRed, very thick, domain=0.1:0.99, samples=40] {-atan(2*0.15*x/(1-x^2))};
-          \addplot[AccentRed, very thick, domain=1.01:10, samples=40] {-180 - atan(2*0.15*x/(1-x^2))};
-          \addplot[AccentBlue, thick, domain=0.1:0.99, samples=40] {-atan(2*0.3*x/(1-x^2))};
-          \addplot[AccentBlue, thick, domain=1.01:10, samples=40] {-180 - atan(2*0.3*x/(1-x^2))};
-          \addplot[AccentTeal, thick, domain=0.1:0.99, samples=40] {-atan(2*0.707*x/(1-x^2))};
-          \addplot[AccentTeal, thick, domain=1.01:10, samples=40] {-180 - atan(2*0.707*x/(1-x^2))};
+          \addplot[AccentRed, very thick, domain=0.1:0.995, samples=45] {-atan(2*0.15*x/(1-x^2))};
+          \addplot[AccentRed, very thick, domain=1.005:10, samples=45] {-180 - atan(2*0.15*x/(1-x^2))};
+          \addplot[AccentAmber, thick, domain=0.1:0.995, samples=45] {-atan(2*0.3*x/(1-x^2))};
+          \addplot[AccentAmber, thick, domain=1.005:10, samples=45] {-180 - atan(2*0.3*x/(1-x^2))};
+          \addplot[AccentBlue, thick, domain=0.1:0.995, samples=45] {-atan(2*0.5*x/(1-x^2))};
+          \addplot[AccentBlue, thick, domain=1.005:10, samples=45] {-180 - atan(2*0.5*x/(1-x^2))};
+          \addplot[AccentTeal, thick, domain=0.1:0.995, samples=45] {-atan(2*0.707*x/(1-x^2))};
+          \addplot[AccentTeal, thick, domain=1.005:10, samples=45] {-180 - atan(2*0.707*x/(1-x^2))};
         \end{axis}
       \end{tikzpicture}\par}
     \end{column}
@@ -191,41 +249,143 @@
 \end{frame}
 
 %----------------------------------------------------------------------
-\begin{frame}{Bode Factors III: Non-Minimum-Phase \& Transport Delay}
+\begin{frame}{Bode Factor IV: Non-Minimum-Phase Zeros $(1 - j\omega T)$}
   \begin{columns}[T]
-    \begin{column}{0.50\textwidth}
-      \begin{keybox}[Non-Minimum-Phase (Ogata Sec.\ 7-2)]
+    \begin{column}{0.53\textwidth}
+      \begin{keybox}[Minimum- vs.\ Non-Minimum-Phase (Ogata Sec.\ 7-2)]
         \scriptsize
-        \textbf{Min-phase:} all poles/zeros in open LHP. For $1\pm j\omega T$:
         \begin{itemize}\setlength{\itemsep}{1pt}
-          \item \textbf{Same Magnitude:} $|1-j\omega T| = |1+j\omega T| = \sqrt{1+\omega^2 T^2}$.
-          \item \textbf{Extra Lag:} $\angle(1-j\omega T) = -\tan^{-1}\omega T$; all-pass $\frac{1-j\omega T}{1+j\omega T}$: $0\text{ dB}$, $-2\tan^{-1}\omega T$.
-          \item \textbf{Test:} Min-phase iff slope $-20(q-p)\text{ dB/dec}$ matches $\angle G(\infty) = -90^\circ(q-p)$.
+          \item \textbf{Minimum-Phase:} all poles/zeros in LHP; mag uniquely sets phase.
+          \item \textbf{RHP Zero $(1 - j\omega T)$ vs.\ $(1 + j\omega T)$:} identical magnitude $\sqrt{1+\omega^2 T^2}$, opposite phase $-\tan^{-1}\omega T$ (\textbf{lag} $-90^\circ$ instead of $+90^\circ$ lead).
+          \item \textbf{All-Pass:} $\frac{1-Ts}{1+Ts}$ has $0\text{ dB}$ mag and $-2\tan^{-1}\omega T$ ($0^\circ\to -180^\circ$).
         \end{itemize}
       \end{keybox}
-      \vspace{0.02cm}
-      \scriptsize
-      \textbf{Transport Delay $e^{-j\omega T_d}$:} $0\text{ dB}$ flat, $\angle = -\omega T_d = -57.3^\circ\omega T_d$.
+      \begin{takeaway}
+        \scriptsize
+        \textbf{Bandwidth Limit:} Crossover cannot pass RHP zero $z_0 = 1/T$ without losing PM (step undershoots).
+      \end{takeaway}
     \end{column}
-    \begin{column}{0.46\textwidth}
+    \begin{column}{0.43\textwidth}
       {\centering
       \begin{tikzpicture}
         \begin{axis}[
-          scale only axis, width=4.3cm, height=2.25cm,
-          xmode=log, xmin=0.05, xmax=10, ymin=-220, ymax=95,
-          xtick={0.1,1,10}, xticklabels={\tiny $\frac{0.1}{T}$, \tiny $\frac{1}{T}$, \tiny $\frac{10}{T}$},
-          ytick={90,0,-90,-180}, xlabel={\scriptsize $\omega$ (norm.\ by $1/T$)}, ylabel={\scriptsize Phase ($^\circ$)},
+          scale only axis, width=4.2cm, height=2.10cm,
+          xmode=log, xmin=0.05, xmax=20, ymin=-190, ymax=98,
+          xtick={0.1,1,10}, xticklabels={\scriptsize $\frac{0.1}{T}$, \scriptsize $\frac{1}{T}$, \scriptsize $\frac{10}{T}$},
+          ytick={90,0,-90,-180}, xlabel={\scriptsize $\omega$}, ylabel={\scriptsize Phase ($^\circ$)},
           axis lines=left, grid=major, grid style={BorderGray!45},
-          legend style={at={(0.5,1.04)}, anchor=south, legend columns=-1, font=\tiny, draw=BorderGray, fill=white}
+          legend style={at={(0.03,0.04)}, anchor=south west, font=\tiny, draw=BorderGray, fill=white}
         ]
-          \addplot[AccentBlue, very thick, domain=0.05:10, samples=70] {atan(x)};
-          \addplot[AccentAmber, very thick, domain=0.05:10, samples=70] {-atan(x)};
-          \addplot[AccentRed, very thick, dashed, domain=0.05:4, samples=70] {-57.3*x};
-          \legend{$1+j\omega T$, $1-j\omega T$, $e^{-j\omega T}$}
+          \addplot[AccentBlue, very thick, domain=0.05:20, samples=75] {atan(x)};
+          \addplot[AccentAmber, very thick, domain=0.05:20, samples=75] {-atan(x)};
+          \addplot[AccentRed, dashed, very thick, domain=0.05:20, samples=75] {-2*atan(x)};
+          \legend{$1+j\omega T$ (LHP), $1-j\omega T$ (RHP), $\frac{1-j\omega T}{1+j\omega T}$}
         \end{axis}
       \end{tikzpicture}\par}
+      \vspace{0.04cm}
       \scriptsize\centering
-      Same mag for $1\pm j\omega T$; delay keeps $0\text{ dB}$.
+      Identical $|1\pm j\omega T|$ magnitudes; RHP zero incurs $-180^\circ$ net penalty vs.\ LHP zero.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Bode Factor V: Pure Transport Delay $e^{-j\omega T_d}$}
+  \begin{columns}[T]
+    \begin{column}{0.51\textwidth}
+      \begin{keybox}[Dead Time / Transport Lag (Ogata Sec.\ 7-2)]
+        \scriptsize
+        A pure delay $y(t) = u(t - T_d)$ has $G_d(s) = e^{-T_d s}$:
+        \begin{itemize}\setlength{\itemsep}{2pt}
+          \item \textbf{Exact Magnitude:}
+            $|e^{-j\omega T_d}| = |\cos\omega T_d - j\sin\omega T_d| = 1 \implies \mathbf{0\text{ dB}}$ for all $\omega$.
+          \item \textbf{Exact Phase:}
+            \abovedisplayskip=2pt \belowdisplayskip=2pt
+            \[
+              \angle e^{-j\omega T_d} = -\omega T_d\text{ rad} = -57.3^\circ\,\omega T_d
+            \]
+          \item Linear phase lag $-\omega T_d$ bends steeply downward on a log-$\omega$ plot and grows unbounded as $\omega\to\infty$.
+        \end{itemize}
+      \end{keybox}
+      \vspace{0.05cm}
+      \scriptsize
+      \textbf{Impact:} Adds phase lag with zero high-frequency attenuation, capping achievable crossover ($\omega_{gc} \lesssim \frac{0.5\text{--}1.0}{T_d}$).
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      {\centering
+      \begin{tikzpicture}
+        \begin{axis}[
+          scale only axis, width=4.2cm, height=2.25cm,
+          xmode=log, xmin=0.1, xmax=10, ymin=-400, ymax=20,
+          xtick={0.1,1,10}, xticklabels={\scriptsize $0.1$, \scriptsize $1$, \scriptsize $10$},
+          ytick={0,-90,-180,-270,-360}, xlabel={\scriptsize Normalized $\omega T_d$}, ylabel={\scriptsize Phase ($^\circ$)},
+          axis lines=left, grid=major, grid style={BorderGray!45},
+          legend style={at={(0.04,0.06)}, anchor=south west, font=\tiny, draw=BorderGray, fill=white}
+        ]
+          \addplot[AccentRed, very thick, domain=0.1:6.8, samples=80] {-57.2958*x};
+          \addplot[InkMuted, dashed, thick, domain=0.1:10, samples=10] {-180};
+          \fill[AccentAmber] (axis cs:3.1416,-180) circle (2pt);
+          \node[font=\tiny, AccentAmber, anchor=south west] at (axis cs:3.2,-175) {$\omega T_d = \pi$};
+          \legend{$\angle e^{-j\omega T_d}$, $-180^\circ$}
+        \end{axis}
+      \end{tikzpicture}\par}
+      \vspace{0.04cm}
+      \scriptsize\centering
+      Magnitude stays $0\text{ dB}$ everywhere; phase crosses $-180^\circ$ at $\omega T_d = \pi$.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Composite Bode Sketching \& Worked Example (Ogata Ex.\ 7-3)}
+  \begin{columns}[T]
+    \begin{column}{0.51\textwidth}
+      \scriptsize
+      Sketch $\displaystyle G(s) = \frac{10(s+3)}{s(s+2)(s^2+s+2)}$:
+      \begin{enumerate}\setlength{\itemsep}{2pt}
+        \item \textbf{Normalized Form} (constant terms $= 1$):
+          \abovedisplayskip=2pt \belowdisplayskip=2pt
+          \[
+            G(j\omega) = \frac{7.5\,(1 + j\frac{\omega}{3})}{j\omega\,(1 + j\frac{\omega}{2})\big(1 + j\frac{\omega}{2} + \frac{(j\omega)^2}{2}\big)}
+          \]
+        \item \textbf{Initial Asymptote ($\omega < \sqrt{2}$):} $\frac{7.5}{j\omega}$ has slope $-20\text{ dB/dec}$, passing through $17.5\text{ dB}$ at $\omega=1$ ($0\text{ dB}$ at $\omega=7.5$).
+        \item \textbf{Slope Changes at Corners:}
+          \begin{itemize}\setlength{\itemsep}{1pt}
+            \item $\omega_n = \sqrt{2} \approx 1.41$ ($\zeta=0.354$): $-20 \to -60\text{ dB/dec}$
+            \item $\omega = 2$ (pole): $-60 \to -80\text{ dB/dec}$
+            \item $\omega = 3$ (zero): $-80 \to -60\text{ dB/dec}$
+          \end{itemize}
+        \item \textbf{Phase:} $-90^\circ \to -270^\circ$ (sum of factor phases).
+      \end{enumerate}
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      {\centering
+      \begin{tikzpicture}
+        \begin{axis}[
+          scale only axis, width=4.25cm, height=1.50cm,
+          xmode=log, xmin=0.2, xmax=10, ymin=-45, ymax=35,
+          xtick={0.2,1,2,3,10}, xticklabels=\empty,
+          ytick={20,0,-20,-40}, ylabel={\scriptsize Mag (dB)},
+          axis lines=left, grid=major, grid style={BorderGray!45},
+          legend style={at={(0.98,0.97)}, anchor=north east, font=\tiny, draw=BorderGray, fill=white}
+        ]
+          \addplot[InkMuted, dashed, thick] coordinates {(0.2,31.48) (1.414,14.49) (2,5.46) (3,-8.63) (10,-40.0)};
+          \addplot[AccentBlue, very thick, domain=0.2:10, samples=100] {20*log10(10*sqrt(x^2+9)/(x*sqrt(x^2+4)*sqrt((2-x^2)^2+x^2)))};
+          \legend{Asymptote, Exact $|G|$}
+        \end{axis}
+      \end{tikzpicture}\\[0.04cm]
+      \begin{tikzpicture}
+        \begin{axis}[
+          scale only axis, width=4.25cm, height=1.45cm,
+          xmode=log, xmin=0.2, xmax=10, ymin=-280, ymax=-80,
+          xtick={0.2,1,2,3,10}, xticklabels={\scriptsize $0.2$, \scriptsize $1$, \scriptsize $2$, \scriptsize $3$, \scriptsize $10$},
+          ytick={-90,-180,-270}, xlabel={\scriptsize $\omega$ (rad/s)}, ylabel={\scriptsize Phase ($^\circ$)},
+          axis lines=left, grid=major, grid style={BorderGray!45}
+        ]
+          \addplot[AccentTeal, very thick, domain=0.2:1.41, samples=45] {-90 + atan(x/3) - atan(x/2) - atan(x/(2-x^2))};
+          \addplot[AccentTeal, very thick, domain=1.42:10, samples=60] {-90 + atan(x/3) - atan(x/2) - (180 + atan(x/(2-x^2)))};
+        \end{axis}
+      \end{tikzpicture}\par}
     \end{column}
   \end{columns}
 \end{frame}
@@ -233,28 +393,101 @@
 %----------------------------------------------------------------------
 \begin{frame}{Experimental Bode Identification (Ogata 7-9, Stefani 6.4)}
   \begin{columns}[T]
-    \begin{column}{0.53\textwidth}
-      \scriptsize
-      \textbf{Extracting a Model from Measured Bode Data:}
-      \begin{enumerate}\setlength{\itemsep}{1.5pt}
-        \item \textbf{Type ($l$) \& Gain:} Low-freq slope $-20l\text{ dB/dec}$: Type 0 ($0$): DC $= 20\log_{10} K_p$; Type 1 ($-20$): initial line crosses $0\text{ dB}$ at $\omega = K_v$; Type 2 ($-40$): at $\omega = \sqrt{K_a}$.
-        \item \textbf{Corners:} $\pm 20\text{ dB/dec}$ steps give real roots; $\pm 40\text{ dB/dec}$ give quadratic roots ($\zeta$ from resonant peak).
-        \item \textbf{Phase Check:} Excess $180^\circ$ lag $\implies$ RHP zero; linear slope $\lim_{\omega\to\infty}\frac{d\Delta\phi}{d\omega} = -T_d \implies$ delay $e^{-T_d s}$.
-      \end{enumerate}
-    \end{column}
-    \begin{column}{0.43\textwidth}
-      \begin{keybox}[Example: Ogata Ex.\ 7-25 Identification]
+    \begin{column}{0.54\textwidth}
+      \begin{keybox}[Reconstructing $G(s)$ from Measured Data]
         \scriptsize
-        \begin{itemize}\setlength{\itemsep}{1.5pt}
-          \item Low-freq slope $-20\text{ dB/dec}$ crossing $0\text{ dB}$ at $\omega = 10 \implies l=1,\, K_v = 10$.
-          \item Corners: $-20\to -40$ at $\omega=1$; $-40\to -20$ at $\omega=2$; $-20\to -60$ at $\omega_n = 8$ ($\zeta \approx 0.5$).
-          \item Excess high-$\omega$ phase slope $-0.2\implies T_d = 0.2\text{ s}$.
-        \end{itemize}
-        \abovedisplayskip=2pt \belowdisplayskip=2pt
-        \[
-          G(s) = \frac{10(1+0.5s)\,e^{-0.2s}}{s(s+1)\big(1 + \tfrac{s}{8} + \tfrac{s^2}{64}\big)}
-        \]
+        \begin{enumerate}\setlength{\itemsep}{1.5pt}
+          \item \textbf{Type ($l$) \& Gain:} Low-$\omega$ slope $-20l\text{ dB/dec}$:
+            Type 0 ($0$): DC $= 20\log_{10} K_p$; Type 1 ($-20$): crosses $0\text{ dB}$ at $\omega = K_v$; Type 2 ($-40$): at $\omega = \sqrt{K_a}$.
+          \item \textbf{Corners:} $\pm 20\text{ dB/dec}$ breaks give real roots; $\pm 40\text{ dB/dec}$ give quadratic $\omega_n$ ($\zeta$ from $|G(j\omega_n)| = \frac{1}{2\zeta}$).
+          \item \textbf{Phase Diagnostics:} Compare $\phi_{\text{exp}}$ vs.\ min-phase $\phi_{\text{mp}}$:
+            $-180^\circ$ high-$\omega$ offset $\implies$ RHP zero; linear slope $\frac{d(\phi_{\text{exp}}-\phi_{\text{mp}})}{d\omega} = -T_d \implies$ delay $e^{-T_d s}$.
+        \end{enumerate}
       \end{keybox}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      {\centering
+      \begin{tikzpicture}
+        \begin{axis}[
+          scale only axis, width=4.15cm, height=2.20cm,
+          xmode=log, xmin=0.1, xmax=20, ymin=-25, ymax=25,
+          xtick={0.1,1,10}, xticklabels={\scriptsize $0.1$, \scriptsize $1$, \scriptsize $10$},
+          ytick={20,0,-20}, xlabel={\scriptsize $\omega$ (rad/s)}, ylabel={\scriptsize Mag (dB)},
+          axis lines=left, grid=major, grid style={BorderGray!45}
+        ]
+          \addplot[AccentBlue, very thick] coordinates {(0.1,12) (2,12) (20,-8)};
+          \addplot[AccentTeal, very thick] coordinates {(0.2,34) (10,0) (20,-6.02)};
+          \addplot[AccentAmber, very thick] coordinates {(0.3,20.9) (1,0) (4,-24.08)};
+          \node[font=\tiny, AccentBlue] at (axis cs:0.5,14.8) {Type 0 ($K_p$)};
+          \node[font=\tiny, AccentTeal] at (axis cs:3.2,17) {Type 1 ($K_v=10$)};
+          \node[font=\tiny, AccentAmber] at (axis cs:0.55,-14) {Type 2 ($\sqrt{K_a}=1$)};
+          \fill[AccentTeal] (axis cs:10,0) circle (1.6pt);
+          \fill[AccentAmber] (axis cs:1,0) circle (1.6pt);
+        \end{axis}
+      \end{tikzpicture}\par}
+      \vspace{0.04cm}
+      \scriptsize\centering
+      Low-$\omega$ asymptote intersections with $0\text{ dB}$ yield $K_v$ (Type 1) and $\sqrt{K_a}$ (Type 2).
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Worked Bode Identification Example (Ogata Ex.\ 7-25)}
+  \begin{columns}[T]
+    \begin{column}{0.51\textwidth}
+      \scriptsize
+      \textbf{Step-by-Step Model Extraction:}
+      \begin{enumerate}\setlength{\itemsep}{2pt}
+        \item \textbf{Type \& Gain:} Low-$\omega$ slope $-20\text{ dB/dec}$, crosses $0\text{ dB}$ at $\omega = 10 \implies l=1,\; K_v = 10$.
+        \item \textbf{Corners:}
+          \begin{itemize}\setlength{\itemsep}{1pt}
+            \item $\omega = 1$: $-20 \to -40\text{ dB/dec}$ $\implies (1 + s)^{-1}$
+            \item $\omega = 2$: $-40 \to -20\text{ dB/dec}$ $\implies (1 + 0.5s)$
+            \item $\omega_n = 8$: $-20 \to -60\text{ dB/dec}$, $0\text{ dB}$ dev.\ at $\omega_n \implies \zeta = 0.5$
+          \end{itemize}
+        \item \textbf{Phase Check:} $\phi_{\text{mp}}(\infty) = -270^\circ$, while $\phi_{\text{exp}}$ drops linearly with slope $\frac{d(\phi_{\text{exp}}-\phi_{\text{mp}})}{d\omega} = -0.2\text{ s} \implies T_d = 0.2\text{ s}$.
+      \end{enumerate}
+      \vspace{0.03cm}
+      \abovedisplayskip=2pt \belowdisplayskip=2pt
+      \[
+        G(s) = \frac{10(1+0.5s)\,e^{-0.2s}}{s(s+1)\big(1 + \frac{s}{8} + \frac{s^2}{64}\big)}
+      \]
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      {\centering
+      \begin{tikzpicture}
+        \begin{axis}[
+          scale only axis, width=4.25cm, height=1.50cm,
+          xmode=log, xmin=0.2, xmax=30, ymin=-75, ymax=35,
+          xtick={0.2,1,2,8,10,30}, xticklabels=\empty,
+          ytick={20,0,-20,-40,-60}, ylabel={\scriptsize Mag (dB)},
+          axis lines=left, grid=major, grid style={BorderGray!45},
+          legend style={at={(0.03,0.05)}, anchor=south west, font=\tiny, draw=BorderGray, fill=white}
+        ]
+          \addplot[InkMuted, dashed, thick] coordinates {(0.2,33.98) (1,20) (2,7.96) (8,-4.08) (30,-38.52)};
+          \addplot[AccentBlue, very thick, domain=0.2:30, samples=95] {20*log10(10*sqrt(1+0.25*x^2)/(x*sqrt(1+x^2)*sqrt((1-x^2/64)^2+(x/8)^2)))};
+          \draw[dotted, InkDark] (axis cs:1,20) -- (axis cs:10,0);
+          \fill[AccentAmber] (axis cs:10,0) circle (1.5pt) node[above right, font=\tiny, AccentAmber]{$K_v=10$};
+          \legend{Asymptote, Measured}
+        \end{axis}
+      \end{tikzpicture}\\[0.04cm]
+      \begin{tikzpicture}
+        \begin{axis}[
+          scale only axis, width=4.25cm, height=1.45cm,
+          xmode=log, xmin=0.2, xmax=30, ymin=-480, ymax=-80,
+          xtick={0.2,1,2,8,30}, xticklabels={\scriptsize $0.2$, \scriptsize $1$, \scriptsize $2$, \scriptsize $8$, \scriptsize $30$},
+          ytick={-90,-180,-270,-360,-450}, xlabel={\scriptsize $\omega$ (rad/s)}, ylabel={\scriptsize Phase ($^\circ$)},
+          axis lines=left, grid=major, grid style={BorderGray!45},
+          legend style={at={(0.03,0.05)}, anchor=south west, font=\tiny, draw=BorderGray, fill=white}
+        ]
+          \addplot[AccentTeal, dashed, thick, domain=0.2:7.95, samples=45] {-90 + atan(0.5*x) - atan(x) - atan((x/8)/(1-x^2/64))};
+          \addplot[AccentTeal, dashed, thick, domain=8.05:30, samples=45] {-90 + atan(0.5*x) - atan(x) - (180 + atan((x/8)/(1-x^2/64)))};
+          \addplot[AccentRed, very thick, domain=0.2:7.95, samples=45] {-90 + atan(0.5*x) - atan(x) - atan((x/8)/(1-x^2/64)) - 57.2958*0.2*x};
+          \addplot[AccentRed, very thick, domain=8.05:30, samples=45] {-90 + atan(0.5*x) - atan(x) - (180 + atan((x/8)/(1-x^2/64))) - 57.2958*0.2*x};
+          \legend{$\phi_{\text{mp}}$, , $\phi_{\text{exp}}$}
+        \end{axis}
+      \end{tikzpicture}\par}
     \end{column}
   \end{columns}
 \end{frame}
@@ -263,252 +496,606 @@
 \section{Polar Plots \& Nyquist Stability Criterion}
 
 %----------------------------------------------------------------------
-\begin{frame}{Polar Plots of Sinusoidal Transfer Functions (Ogata 7-3)}
-  \begin{columns}[T]
-    \begin{column}{0.48\textwidth}
-      \scriptsize
-      Polar locus $G(j\omega)$ ($n>m$) for $\frac{K\prod(1+T_a s)}{s^l\prod(1+T_i s)}$:
-      \vspace{0.04cm}
-      \begin{keybox}[General Polar Shapes by System Type]
-        \scriptsize
-        \begin{itemize}\setlength{\itemsep}{1.5pt}
-          \item \textbf{Type 0 ($l=0$):} Starts at $(K, 0)$ ($\perp$ real axis); ends at $0\angle -90^\circ(n-m)$.
-          \item \textbf{Type 1 ($l=1$):} Starts at $\infty\angle -90^\circ$ along $\re = -K(\sum T_i - \sum T_a)$; ends at $0$.
-          \item \textbf{Type 2 ($l=2$):} Starts at $\infty\angle -180^\circ$; ends at origin.
-          \item \textbf{Adding Poles:} Pole at $0$ rotates $-90^\circ$ CW; finite LHP pole adds lag and pulls tail into next quadrant.
-        \end{itemize}
-      \end{keybox}
-    \end{column}
-    \begin{column}{0.48\textwidth}
-      {\centering
-      \begin{tikzpicture}[scale=0.61, transform shape]
-        \draw[->, InkDark] (-2.8,0) -- (2.4,0) node[right, font=\tiny]{Re};
-        \draw[->, InkDark] (0,-2.3) -- (0,1.1) node[above, font=\tiny]{Im};
-        % Type 0: 1st order + 2nd order (goes Q4 -> Q3 -> 0)
-        \draw[very thick, AccentBlue, postaction={decorate},
-          decoration={markings, mark=at position 0.5 with {\arrow{Stealth}}}]
-          (1.8,0) .. controls (1.8,-0.9) and (0.5,-1.1) .. (0,0);
-        \fill[AccentBlue] (1.8,0) circle (1.6pt) node[above, font=\tiny]{$K$};
-        \node[font=\tiny, AccentBlue] at (1.5,-0.95) {Type 0};
-        % Type 1: asymptote Re = -0.8
-        \draw[dashed, BorderGray] (-0.8,-2.4) -- (-0.8,0.2);
-        \draw[very thick, AccentTeal, postaction={decorate},
-          decoration={markings, mark=at position 0.55 with {\arrow{Stealth}}}]
-          (-0.85,-2.35) .. controls (-0.9,-1.0) and (-0.6,-0.25) .. (0,0);
-        \node[font=\tiny, AccentTeal] at (-1.45,-1.65) {Type 1};
-        % Type 2: starts Q2/Q3 near -180 deg
-        \draw[very thick, AccentAmber, postaction={decorate},
-          decoration={markings, mark=at position 0.55 with {\arrow{Stealth}}}]
-          (-2.7,-0.45) .. controls (-2.0,-0.45) and (-0.9,0.5) .. (0,0);
-        \node[font=\tiny, AccentAmber] at (-2.25,0.45) {Type 2};
-        \node[font=\tiny, InkMuted] at (0.35,0.25) {$\omega\to\infty$};
-      \end{tikzpicture}\par}
-      \scriptsize\centering
-      Low-$\omega$ angle equals $-90^\circ l$; high-$\omega$ tangent angle equals $-90^\circ(n-m)$.
-    \end{column}
-  \end{columns}
-\end{frame}
-
-%----------------------------------------------------------------------
-\begin{frame}{Nyquist Stability Criterion: Argument Principle ($Z = N + P$)}
-  \begin{columns}[T]
-    \begin{column}{0.50\textwidth}
-      \begin{keybox}[Cauchy Argument Principle ($F(s)=1+L(s)$)]
-        \scriptsize
-        Traverse \textbf{clockwise} Nyquist contour $\Gamma_s$ enclosing RHP. $L(\Gamma_s)$ encircles $-1+j0$ $N$ times CW: $\mathbf{Z = N + P}$.
-        \begin{itemize}\setlength{\itemsep}{1pt}
-          \item $P$: \# RHP open-loop poles of $L(s) = G(s)H(s)$.
-          \item $N$: net \textbf{CW} encirclements of $-1+j0$ ($N < 0 \implies$ CCW).
-          \item $Z$: \# RHP closed-loop poles $\implies$ \textbf{stable iff $Z = 0$ ($N = -P$)}.
-        \end{itemize}
-      \end{keybox}
-      \vspace{0.02cm}
-      \scriptsize
-      If $P=0$, stable iff $N=0$ (no encirclements of $-1+j0$).
-    \end{column}
-    \begin{column}{0.46\textwidth}
-      {\centering
-      \begin{tikzpicture}[scale=0.66, transform shape]
-        % s-plane contour
-        \draw[->, InkDark] (-1.0,0) -- (2.1,0) node[right, font=\tiny]{$\sigma$};
-        \draw[->, InkDark] (0,-1.8) -- (0,1.8) node[above, font=\tiny]{$j\omega$};
-        \draw[very thick, AccentBlue, postaction={decorate},
-          decoration={markings, mark=at position 0.25 with {\arrow{Stealth}}, mark=at position 0.75 with {\arrow{Stealth}}}]
-          (0,-1.6) -- (0,1.6) arc[start angle=90, end angle=-90, radius=1.6];
-        \node[font=\tiny, AccentBlue] at (1.1,1.35) {$\Gamma_s$};
-        \node[font=\tiny, InkMuted] at (0.85,-0.5) {RHP ($P, Z$)};
-        \node[font=\tiny, InkDark] at (0.5,-2.1) {$s$-plane};
-        % Arrow between planes
-        \draw[->, thick, InkMuted] (2.25,0.2) -- node[above, font=\tiny]{$L(s)$} (3.05,0.2);
-        % L-plane
-        \begin{scope}[xshift=4.9cm]
-          \draw[->, InkDark] (-1.7,0) -- (1.1,0) node[right, font=\tiny]{Re};
-          \draw[->, InkDark] (0,-1.8) -- (0,1.8) node[above, font=\tiny]{Im};
-          \fill[AccentRed] (-0.9,0) circle (2pt) node[above left, font=\tiny, AccentRed]{$-1$};
-          \draw[very thick, AccentTeal, postaction={decorate},
-            decoration={markings, mark=at position 0.35 with {\arrow{Stealth}}}]
-            (0,-1.4) .. controls (-0.7,-1.2) and (-0.7,-0.4) .. (-0.45,0)
-            .. controls (-0.7,0.4) and (-0.7,1.2) .. (0,1.4);
-          \draw[very thick, AccentTeal, dashed] (0,1.4) .. controls (0.8,0.8) and (0.8,-0.8) .. (0,-1.4);
-          \node[font=\tiny, InkDark] at (-0.2,-2.1) {$L(s)$-plane};
-        \end{scope}
-      \end{tikzpicture}\par}
-      \scriptsize\centering
-      Negative-$j\omega$ locus is the mirror image of $+j\omega$ across the real axis.
-    \end{column}
-  \end{columns}
-\end{frame}
-
-%----------------------------------------------------------------------
-\begin{frame}{Contour Indentation \& Worked Type-1 Example (Ogata 7-5)}
+\begin{frame}{Polar Plots: Low- \& High-Frequency Asymptotes (Ogata 7-3)}
   \begin{columns}[T]
     \begin{column}{0.52\textwidth}
-      \begin{keybox}[Indentation at $j\omega$-Axis Poles ($s = \epsilon e^{j\theta}$)]
-        \scriptsize
-        Detour around $s=0$ via RHP semicircle $s = \epsilon e^{j\theta}$ ($\theta: -\frac{\pi}{2} \to +\frac{\pi}{2}$):
-        $L(\epsilon e^{j\theta}) \approx \frac{K}{\epsilon^l} e^{-j l\theta}$
-        sweeps $l$ \textbf{CW} semicircles at $\infty$ ($+90^\circ \to -90^\circ$ for $l=1$).
-      \end{keybox}
-      \vspace{0.04cm}
       \scriptsize
-      \textbf{Worked Type-1:} $L(s) = \dfrac{K}{s(s+1)(s+2)}$ ($P=0$):
-      \begin{itemize}\setlength{\itemsep}{1.5pt}
-        \item $L(j\omega) = \frac{K}{-3\omega^2 + j\omega(2-\omega^2)}$ crosses $\re$ at $\omega_{pc} = \sqrt{2}$, $L(j\sqrt{2}) = -\frac{K}{6}$.
-        \item Stable iff $-K/6 > -1 \iff \mathbf{0 < K < 6}$ ($N=0$); for $K>6$, $N=2 \implies Z=2$.
-      \end{itemize}
+      Polar plot traces $G(j\omega) = |G(j\omega)|\angle G(j\omega)$ for $\omega \in [0, \infty)$:
+      \vspace{0.02cm}
+      \begin{keybox}[Asymptotic Rules for Rational $G(s)$ ($n$ poles, $m$ zeros)]
+        \scriptsize
+        \begin{itemize}\setlength{\itemsep}{1.5pt}
+          \item \textbf{High Frequency ($\omega \to \infty$, $n > m$):}
+            $G(j\omega) \sim \frac{K_{\infty}}{(j\omega)^{n-m}} \implies$ arrives at origin tangent to $\mathbf{-90^\circ(n-m)}$.
+          \item \textbf{Type 1 Low-$\omega$ Asymptote:} for $G(s) = \frac{K\prod(1+T_a s)}{s\prod(1+T_i s)}$,
+            $\lim_{\omega\to 0}\re G(j\omega) = -K(\sum T_i - \sum T_a)$ and $\im G(j\omega) \to -\infty$.
+          \item \textbf{Real-Axis Crossings:} solve $\im G(j\omega) = 0$ for $\omega_{pc}$ and intercept $\re G(j\omega_{pc})$.
+        \end{itemize}
+      \end{keybox}
     \end{column}
     \begin{column}{0.44\textwidth}
       {\centering
       \begin{tikzpicture}[scale=0.62, transform shape]
-        % Indented s-plane mini
-        \begin{scope}[xshift=-2.3cm, yshift=1.1cm, scale=0.65]
-          \draw[->, InkDark] (-0.7,0) -- (1.1,0);
-          \draw[->, InkDark] (0,-1.2) -- (0,1.2);
-          \draw[very thick, AccentBlue, postaction={decorate},
-            decoration={markings, mark=at position 0.5 with {\arrow{Stealth}}}]
-            (0,-1.1) -- (0,-0.32) arc[start angle=-90, end angle=90, radius=0.32] -- (0,1.1);
-          \node[AccentRed, font=\tiny] at (0,0) {$\times$};
-          \node[font=\tiny, AccentBlue] at (0.55,-0.35) {$\epsilon$};
-          \node[font=\tiny, InkMuted] at (0.2,-1.5) {$s$-detour};
+        \draw[->, InkDark] (-2.6,0) -- (2.2,0) node[right, font=\scriptsize]{Re};
+        \draw[->, InkDark] (0,-2.6) -- (0,1.4) node[above, font=\scriptsize]{Im};
+        % First-order 1/(1+jwT) semicircle
+        \draw[AccentBlue, very thick, postaction={decorate},
+          decoration={markings, mark=at position 0.5 with {\arrow{Stealth}}}]
+          (1.8,0) arc[start angle=0, end angle=-180, radius=0.9];
+        \fill[AccentBlue] (1.8,0) circle (2pt) node[above, font=\scriptsize]{$1\angle 0^\circ$};
+        \fill[AccentBlue] (0.9,-0.9) circle (2pt) node[below right, font=\scriptsize]{$\omega = \frac{1}{T}$};
+        \node[font=\scriptsize, AccentBlue] at (1.65,-1.25) {$\frac{1}{1+j\omega T}$};
+        % Type 1: 1/(s(Ts+1))
+        \draw[dashed, AccentTeal] (-1.2,-2.5) -- (-1.2,0.3);
+        \node[font=\scriptsize, AccentTeal, above] at (-1.2,0.3) {$-KT$};
+        \draw[AccentTeal, very thick, postaction={decorate},
+          decoration={markings, mark=at position 0.55 with {\arrow{Stealth}}}]
+          (-1.18,-2.45) .. controls (-1.15,-1.2) and (-0.85,-0.25) .. (0,0);
+        \node[font=\scriptsize, AccentTeal] at (-1.85,-1.8) {$\frac{K}{j\omega(1+j\omega T)}$};
+      \end{tikzpicture}\par}
+      \vspace{0.04cm}
+      \scriptsize\centering
+      $1/(1+j\omega T)$ forms a semicircle; an integrator shifts start to $-KT - j\infty$.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Polar Plots by System Type \& Effect of Adding Poles}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      {\centering
+      \begin{tikzpicture}[scale=0.68, transform shape]
+        \draw[->, InkDark] (-2.9,0) -- (2.3,0) node[right, font=\scriptsize]{Re};
+        \draw[->, InkDark] (0,-2.5) -- (0,1.3) node[above, font=\scriptsize]{Im};
+        % Type 0
+        \draw[very thick, AccentBlue, postaction={decorate},
+          decoration={markings, mark=at position 0.5 with {\arrow{Stealth}}}]
+          (1.85,0) .. controls (1.85,-0.95) and (0.55,-1.15) .. (0,0);
+        \fill[AccentBlue] (1.85,0) circle (2pt) node[above, font=\scriptsize]{$K_p$};
+        \node[font=\scriptsize, AccentBlue] at (1.55,-1.05) {Type 0 ($l=0$)};
+        % Type 1
+        \draw[dashed, BorderGray] (-0.85,-2.45) -- (-0.85,0.2);
+        \draw[very thick, AccentTeal, postaction={decorate},
+          decoration={markings, mark=at position 0.55 with {\arrow{Stealth}}}]
+          (-0.9,-2.4) .. controls (-0.95,-1.05) and (-0.6,-0.25) .. (0,0);
+        \node[font=\scriptsize, AccentTeal] at (-1.55,-1.85) {Type 1 ($l=1$)};
+        % Type 2
+        \draw[very thick, AccentAmber, postaction={decorate},
+          decoration={markings, mark=at position 0.55 with {\arrow{Stealth}}}]
+          (-2.7,-0.45) .. controls (-2.0,-0.45) and (-0.9,0.55) .. (0,0);
+        \node[font=\scriptsize, AccentAmber] at (-2.1,0.55) {Type 2 ($l=2$)};
+        \node[font=\scriptsize, InkMuted] at (0.45,0.25) {$\omega\to\infty$};
+      \end{tikzpicture}\par}
+      \vspace{0.03cm}
+      \scriptsize\centering
+      Low-$\omega$ entry angle equals $-90^\circ l$; high-$\omega$ tangent angle equals $-90^\circ(n-m)$.
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      {\centering
+      \begin{tikzpicture}[scale=0.68, transform shape]
+        \draw[->, InkDark] (-2.2,0) -- (2.2,0) node[right, font=\scriptsize]{Re};
+        \draw[->, InkDark] (0,-2.3) -- (0,1.5) node[above, font=\scriptsize]{Im};
+        % n-m = 1
+        \draw[very thick, AccentBlue, postaction={decorate},
+          decoration={markings, mark=at position 0.5 with {\arrow{Stealth}}}]
+          (1.6,0) arc[start angle=0, end angle=-180, radius=0.8];
+        \node[font=\scriptsize, AccentBlue] at (1.55,-0.8) {$n-m=1$};
+        % n-m = 2
+        \draw[very thick, AccentTeal, postaction={decorate},
+          decoration={markings, mark=at position 0.5 with {\arrow{Stealth}}}]
+          (1.6,0) .. controls (1.5,-1.35) and (-0.8,-1.1) .. (0,0);
+        \node[font=\scriptsize, AccentTeal] at (0.55,-1.45) {$n-m=2$};
+        % n-m = 3
+        \draw[very thick, AccentRed, postaction={decorate},
+          decoration={markings, mark=at position 0.55 with {\arrow{Stealth}}}]
+          (1.6,0) .. controls (1.3,-1.85) and (-1.9,-1.3) .. (-0.95,0) .. controls (-0.65,0.4) and (-0.2,0.2) .. (0,0);
+        \node[font=\scriptsize, AccentRed] at (-1.55,0.55) {$n-m=3$};
+      \end{tikzpicture}\par}
+      \vspace{0.03cm}
+      \scriptsize\centering
+      Each added LHP pole adds $-90^\circ$ lag as $\omega\to\infty$, pulling the locus CW into the next quadrant.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Cauchy Argument Principle \& Encirclement Theorem}
+  \begin{columns}[T]
+    \begin{column}{0.51\textwidth}
+      \begin{keybox}[Mapping Theorem for Rational $F(s)$ (Ogata Sec.\ 7-5)]
+        \scriptsize
+        Evaluate $F(s) = K\frac{\prod(s - z_i)}{\prod(s - p_k)}$ along a closed \textbf{clockwise} contour $\Gamma_s$ avoiding poles and zeros:
+        \abovedisplayskip=2pt \belowdisplayskip=2pt
+        \[
+          \Delta_{\Gamma_s}\angle F(s) = \sum_{\text{in }\Gamma_s} \Delta\angle(s-z_i) - \sum_{\text{in }\Gamma_s} \Delta\angle(s-p_k)
+        \]
+        \begin{itemize}\setlength{\itemsep}{1.5pt}
+          \item Enclosed zero $\implies -2\pi$ (one CW turn).
+          \item Enclosed pole $\implies +2\pi$ (one CCW turn).
+          \item Roots outside $\Gamma_s$ contribute $0$ net angle.
+        \end{itemize}
+        \abovedisplayskip=2pt \belowdisplayskip=2pt
+        \[
+          \implies \mathbf{N = Z - P} \quad (\text{net CW turns around } F=0)
+        \]
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      {\centering
+      \begin{tikzpicture}[scale=0.68, transform shape]
+        % s-plane
+        \draw[->, InkDark] (-0.9,0) -- (2.1,0) node[right, font=\scriptsize]{$\sigma$};
+        \draw[->, InkDark] (0,-1.7) -- (0,1.7) node[above, font=\scriptsize]{$j\omega$};
+        \draw[very thick, AccentBlue, postaction={decorate},
+          decoration={markings, mark=at position 0.25 with {\arrow{Stealth}}, mark=at position 0.75 with {\arrow{Stealth}}}]
+          (0.95,0) circle (0.95);
+        \node[AccentRed, font=\small] at (0.8,0.35) {$\times$};
+        \node[font=\scriptsize, AccentRed, right] at (0.9,0.35) {$p_k$};
+        \draw[AccentTeal, thick] (1.15,-0.35) circle (2.2pt);
+        \node[font=\scriptsize, AccentTeal, right] at (1.25,-0.35) {$z_i$};
+        \node[font=\scriptsize, AccentBlue] at (1.65,1.05) {$\Gamma_s$};
+        \node[font=\scriptsize, InkDark] at (0.7,-2.05) {$s$-plane};
+        % Mapping arrow
+        \draw[->, thick, InkMuted] (2.25,0.2) -- node[above, font=\scriptsize]{$F(s)$} (3.05,0.2);
+        % F-plane
+        \begin{scope}[xshift=4.75cm]
+          \draw[->, InkDark] (-1.5,0) -- (1.5,0) node[right, font=\scriptsize]{Re};
+          \draw[->, InkDark] (0,-1.7) -- (0,1.7) node[above, font=\scriptsize]{Im};
+          \fill[InkDark] (0,0) circle (2pt) node[below left, font=\scriptsize]{$0$};
+          \draw[very thick, AccentTeal, postaction={decorate},
+            decoration={markings, mark=at position 0.35 with {\arrow{Stealth}}}]
+            (0.2,0) ellipse (1.1 and 0.85);
+          \node[font=\scriptsize, AccentTeal] at (0.75,1.05) {$\Gamma_F$};
+          \node[font=\scriptsize, InkDark] at (0,-2.05) {$F(s)$-plane};
         \end{scope}
+      \end{tikzpicture}\par}
+      \vspace{0.04cm}
+      \scriptsize\centering
+      CW $\Gamma_s$ enclosing $Z$ zeros and $P$ poles maps to $N = Z - P$ net CW loops around $F=0$.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Nyquist Stability Criterion ($Z = N + P$)}
+  \begin{columns}[T]
+    \begin{column}{0.51\textwidth}
+      \begin{keybox}[Shifting $F(s) = 1 + L(s)$ to the $L(s)$-Plane]
+        \scriptsize
+        Closed-loop poles are zeros of $F(s) = 1 + L(s)$ ($L = GH$):
+        \begin{itemize}\setlength{\itemsep}{1.5pt}
+          \item Choose $\Gamma_s$ as \textbf{clockwise} RHP Nyquist contour ($j\omega$-axis $+\; R\to\infty$ arc).
+          \item Encirclement of $F = 0 \iff$ encirclement of $\mathbf{L = -1 + j0}$: $\mathbf{Z = N + P}$.
+          \item $P$: open-loop RHP poles of $L(s)$;\; $N$: net \textbf{CW} encirclements of $-1+j0$ ($N<0 \implies$ CCW).
+          \item \textbf{Stability:} $\mathbf{Z = 0 \iff N = -P}$ ($P$ CCW turns; if $P=0$, $N=0$).
+        \end{itemize}
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      {\centering
+      \begin{tikzpicture}[scale=0.60, transform shape]
+        % s-plane contour
+        \draw[->, InkDark] (-0.7,0) -- (2.1,0) node[right, font=\scriptsize]{$\sigma$};
+        \draw[->, InkDark] (0,-1.8) -- (0,1.8) node[above, font=\scriptsize]{$j\omega$};
+        \fill[SoftBlueBg] (0,-1.6) -- (0,1.6) arc[start angle=90, end angle=-90, radius=1.6] -- cycle;
+        \draw[very thick, AccentBlue, postaction={decorate},
+          decoration={markings, mark=at position 0.25 with {\arrow{Stealth}}, mark=at position 0.75 with {\arrow{Stealth}}}]
+          (0,-1.6) -- (0,1.6) arc[start angle=90, end angle=-90, radius=1.6];
+        \node[font=\scriptsize, AccentBlue] at (1.15,1.35) {$\Gamma_s$};
+        \node[font=\scriptsize, InkMuted] at (0.8,-0.45) {RHP ($P, Z$)};
+        \node[font=\scriptsize, InkDark] at (0.5,-2.1) {$s$-plane};
+        % Arrow
+        \draw[->, thick, InkMuted] (2.2,0.2) -- node[above, font=\scriptsize]{$L(s)$} (2.95,0.2);
         % L-plane
-        \draw[->, InkDark] (-2.2,0) -- (1.8,0) node[right, font=\tiny]{Re};
-        \draw[->, InkDark] (0,-1.9) -- (0,1.9) node[above, font=\tiny]{Im};
-        \fill[AccentRed] (-1.35,0) circle (2pt) node[above left, font=\tiny, AccentRed]{$-1$};
-        % +jw and -jw branches
+        \begin{scope}[xshift=4.75cm]
+          \draw[->, InkDark] (-1.6,0) -- (1.1,0) node[right, font=\scriptsize]{Re};
+          \draw[->, InkDark] (0,-1.8) -- (0,1.8) node[above, font=\scriptsize]{Im};
+          \fill[AccentRed] (-0.95,0) circle (2.2pt) node[above left, font=\scriptsize, AccentRed]{$-1$};
+          \draw[very thick, AccentTeal, postaction={decorate},
+            decoration={markings, mark=at position 0.35 with {\arrow{Stealth}}}]
+            (0,-1.35) .. controls (-0.75,-1.15) and (-0.7,-0.4) .. (-0.45,0)
+            .. controls (-0.7,0.4) and (-0.75,1.15) .. (0,1.35);
+          \draw[very thick, AccentTeal, dashed] (0,1.35) .. controls (0.75,0.8) and (0.75,-0.8) .. (0,-1.35);
+          \node[font=\scriptsize, InkDark] at (-0.2,-2.1) {$L(s)$-plane};
+        \end{scope}
+      \end{tikzpicture}\par}
+      \vspace{0.04cm}
+      \scriptsize\centering
+      Negative-$j\omega$ branch mirrors $+j\omega$ across Re axis; $R\to\infty$ maps to $0$ (strictly proper).
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Contour Indentation Around $j\omega$-Axis Poles ($s = \epsilon e^{j\theta}$)}
+  \begin{columns}[T]
+    \begin{column}{0.51\textwidth}
+      \begin{keybox}[Avoiding Origin / Imaginary-Axis Singularities]
+        \scriptsize
+        $\Gamma_s$ avoids $s=0$ via an infinitesimal RHP semicircle $s = \epsilon e^{j\theta}$ ($\theta: -\frac{\pi}{2} \to +\frac{\pi}{2}$, $\epsilon \to 0^+$).
+        For a Type-$l$ factor $L(s) \approx \frac{K_l}{s^l}$:
+        \abovedisplayskip=2pt \belowdisplayskip=2pt
+        \[
+          L(\epsilon e^{j\theta}) \approx \frac{K_l}{\epsilon^l} e^{-j l\theta}
+        \]
+        \begin{itemize}\setlength{\itemsep}{1pt}
+          \item Radius $\frac{K_l}{\epsilon^l} \to \infty$; angle sweeps $+l\frac{\pi}{2} \to -l\frac{\pi}{2}$ (\textbf{$l$ CW arcs at $\infty$}).
+          \item \textbf{Type 1 ($l=1$):} $+90^\circ \to 0^\circ \to -90^\circ$ (one RHP semicircle).
+          \item \textbf{Type 2 ($l=2$):} $+180^\circ \to 0^\circ \to -180^\circ$ (full circle at $\infty$).
+        \end{itemize}
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      {\centering
+      \begin{tikzpicture}[scale=0.60, transform shape]
+        % Indented s-plane
+        \begin{scope}[xshift=-2.3cm]
+          \draw[->, InkDark] (-0.8,0) -- (1.4,0) node[right, font=\scriptsize]{$\sigma$};
+          \draw[->, InkDark] (0,-1.8) -- (0,1.8) node[above, font=\scriptsize]{$j\omega$};
+          \draw[very thick, AccentBlue, postaction={decorate},
+            decoration={markings, mark=at position 0.25 with {\arrow{Stealth}}, mark=at position 0.75 with {\arrow{Stealth}}}]
+            (0,-1.6) -- (0,-0.38) arc[start angle=-90, end angle=90, radius=0.38] -- (0,1.6);
+          \draw[very thick, AccentBlue, dashed] (0,1.6) arc[start angle=90, end angle=-90, radius=1.6];
+          \node[AccentRed, font=\small] at (0,0) {$\times$};
+          \node[font=\scriptsize, AccentAmber] at (0.6,-0.38) {$\epsilon e^{j\theta}$};
+          \node[font=\scriptsize, InkDark] at (0.3,-2.1) {Indented $\Gamma_s$};
+        \end{scope}
+        % Arrow
+        \draw[->, thick, InkMuted] (-0.65,0.2) -- node[above, font=\scriptsize]{$l=1$} (0.15,0.2);
+        % L-plane infinite closure
+        \begin{scope}[xshift=1.9cm]
+          \draw[->, InkDark] (-1.5,0) -- (1.7,0) node[right, font=\scriptsize]{Re};
+          \draw[->, InkDark] (0,-1.8) -- (0,1.8) node[above, font=\scriptsize]{Im};
+          \draw[very thick, AccentAmber, dotted, postaction={decorate},
+            decoration={markings, mark=at position 0.5 with {\arrow{Stealth}}}]
+            (0,1.5) arc[start angle=90, end angle=-90, radius=1.5];
+          \node[font=\scriptsize, AccentAmber] at (1.35,1.25) {$R\to\infty$};
+          \node[font=\scriptsize, InkDark] at (0,-2.1) {Infinite arc};
+          \node[font=\scriptsize, AccentTeal] at (-0.6,1.55) {$\omega=0^-$};
+          \node[font=\scriptsize, AccentTeal] at (-0.6,-1.55) {$\omega=0^+$};
+        \end{scope}
+      \end{tikzpicture}\par}
+      \vspace{0.04cm}
+      \scriptsize\centering
+      Detour excludes $s=0$ from RHP; closing CW at $\infty$ connects $\omega=0^-$ to $\omega=0^+$.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Worked Nyquist Analysis 1: Type-1 Stable Plant (Ogata Ex.\ 7-15)}
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+      \scriptsize
+      Analyze $L(s) = \dfrac{K}{s(s+1)(s+2)}$ ($K>0$, $P=0$):
+      \begin{enumerate}\setlength{\itemsep}{1pt}
+        \item \textbf{$+j\omega$ branch ($\omega: 0^+\to\infty$):}
+          $L(j\omega) = \frac{K}{-3\omega^2 + j\omega(2-\omega^2)}$ starts along $\re = -\frac{3}{4}K$, $\im \to -\infty$; ends at $0\angle -270^\circ$.
+        \item \textbf{Real crossing:} $\im = 0 \implies \omega_{pc} = \sqrt{2}$, $L(j\sqrt{2}) = -\frac{K}{6}$.
+        \item \textbf{$R\to\infty$ arc:} maps to $0$. \textbf{$-j\omega$:} mirror image.
+        \item \textbf{Origin detour ($\epsilon e^{j\theta}$):} CW semicircle at $\infty$ ($+90^\circ \to -90^\circ$).
+      \end{enumerate}
+      \vspace{0.02cm}
+      \begin{takeaway}
+        \scriptsize
+        Since $P=0$, stable iff $N=0 \iff -\frac{K}{6} > -1 \iff \mathbf{0 < K < 6}$. For $K > 6$, $N = 2 \implies Z = 2$ RHP poles.
+      \end{takeaway}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      {\centering
+      \begin{tikzpicture}[scale=0.60, transform shape]
+        \draw[->, InkDark] (-2.6,0) -- (2.1,0) node[right, font=\scriptsize]{Re};
+        \draw[->, InkDark] (0,-2.0) -- (0,2.0) node[above, font=\scriptsize]{Im};
+        \fill[AccentRed] (-1.45,0) circle (2.2pt) node[above left, font=\scriptsize, AccentRed]{$-1$};
         \draw[very thick, AccentBlue, postaction={decorate},
           decoration={markings, mark=at position 0.45 with {\arrow{Stealth}}}]
-          (-0.7,-1.6) .. controls (-0.85,-0.8) and (-1.0,-0.2) .. (-0.75,0)
-          .. controls (-0.45,0.2) and (-0.1,0.05) .. (0,0);
+          (-0.7,-1.7) .. controls (-0.9,-0.8) and (-1.05,-0.25) .. (-0.8,0)
+          .. controls (-0.45,0.22) and (-0.1,0.06) .. (0,0);
         \draw[very thick, AccentBlue, dashed]
-          (0,0) .. controls (-0.1,-0.05) and (-0.45,-0.2) .. (-0.75,0)
-          .. controls (-1.0,0.2) and (-0.85,0.8) .. (-0.7,1.6);
-        % infinite semicircle closing in RHP
+          (0,0) .. controls (-0.1,-0.06) and (-0.45,-0.22) .. (-0.8,0)
+          .. controls (-1.05,0.25) and (-0.9,0.8) .. (-0.7,1.7);
         \draw[very thick, AccentAmber, dotted, postaction={decorate},
           decoration={markings, mark=at position 0.5 with {\arrow{Stealth}}}]
-          (-0.7,1.6) .. controls (1.4,1.6) and (1.4,-1.6) .. (-0.7,-1.6);
-        \node[font=\tiny, AccentBlue] at (-0.95,-0.45) {$-\frac{K}{6}$};
-        \node[font=\tiny, AccentAmber] at (1.15,0.85) {$R\to\infty$};
+          (-0.7,1.7) .. controls (1.7,1.7) and (1.7,-1.7) .. (-0.7,-1.7);
+        \fill[AccentBlue] (-0.8,0) circle (1.8pt) node[below right, font=\scriptsize, AccentBlue]{$-\frac{K}{6}$};
+        \node[font=\scriptsize, AccentAmber] at (1.3,1.0) {$R\to\infty$};
+        \node[font=\scriptsize, AccentBlue] at (-1.5,-1.2) {$\omega>0$};
+        \node[font=\scriptsize, AccentBlue] at (-1.5,1.2) {$\omega<0$};
       \end{tikzpicture}\par}
+      \vspace{0.04cm}
       \scriptsize\centering
-      RHP infinite closure connects $0^-$ ($\text{Im}=+\infty$) to $0^+$ ($\text{Im}=-\infty$) clockwise.
+      Stable case ($0 < K < 6$): $-1+j0$ lies outside ($N=0$).
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Worked Nyquist Analysis 2: Open-Loop Unstable Plant ($P=1$)}
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+      \scriptsize
+      Stabilize $L(s) = \dfrac{K(s+3)}{s(s-1)}$ ($K > 0$, Ogata Ex.\ 7-18):
+      \begin{itemize}\setlength{\itemsep}{1pt}
+        \item \textbf{RHP poles:} $s = +1 \implies \mathbf{P = 1}$ (need $N = -1$ CCW for stability).
+        \item \textbf{Evaluate $L(j\omega)$:}
+          $L(j\omega) = \frac{-4K}{\omega^2+1} + j\frac{K(3-\omega^2)}{\omega(\omega^2+1)}$:
+          \begin{itemize}\setlength{\itemsep}{0.5pt}
+            \item $\omega \to 0^+$: $-4K + j\infty$; \quad $\omega \to \infty$: $0\angle -90^\circ$.
+            \item Real crossing: $\omega_{pc} = \sqrt{3} \implies L(j\sqrt{3}) = \mathbf{-K}$.
+          \end{itemize}
+        \item \textbf{Origin detour ($s = \epsilon e^{j\theta}$):} $L \approx -\frac{3K}{\epsilon}e^{-j\theta}$ sweeps CW through $-\infty$ ($-90^\circ \to -180^\circ \to +90^\circ$).
+      \end{itemize}
+      \vspace{0.02cm}
+      \begin{takeaway}
+        \scriptsize
+        For $\mathbf{K > 1}$, $-K < -1$: locus encircles $-1+j0$ once \textbf{CCW} ($N = -1 \implies Z = 0$, stable). If $0 < K < 1$, $N = +1 \implies Z = 2$.
+      \end{takeaway}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      {\centering
+      \begin{tikzpicture}[scale=0.62, transform shape]
+        \draw[->, InkDark] (-2.8,0) -- (1.4,0) node[right, font=\scriptsize]{Re};
+        \draw[->, InkDark] (0,-2.0) -- (0,2.0) node[above, font=\scriptsize]{Im};
+        \fill[AccentRed] (-0.95,0) circle (2.2pt) node[above right, font=\scriptsize, AccentRed]{$-1$};
+        \draw[very thick, AccentBlue, postaction={decorate},
+          decoration={markings, mark=at position 0.35 with {\arrow{Stealth}}, mark=at position 0.8 with {\arrow{Stealth}}}]
+          (-1.6,1.8) .. controls (-1.95,0.8) and (-1.95,0.3) .. (-1.85,0)
+          .. controls (-1.7,-0.45) and (-0.4,-0.55) .. (0,0);
+        \draw[very thick, AccentBlue, dashed, postaction={decorate},
+          decoration={markings, mark=at position 0.5 with {\arrow{Stealth}}}]
+          (0,0) .. controls (-0.4,0.55) and (-1.7,0.45) .. (-1.85,0)
+          .. controls (-1.95,-0.3) and (-1.95,-0.8) .. (-1.6,-1.8);
+        \draw[very thick, AccentAmber, dotted, postaction={decorate},
+          decoration={markings, mark=at position 0.5 with {\arrow{Stealth}}}]
+          (-1.6,-1.8) .. controls (-2.8,-1.2) and (-2.8,1.2) .. (-1.6,1.8);
+        \fill[AccentBlue] (-1.85,0) circle (1.8pt) node[above left, font=\scriptsize, AccentBlue]{$-K$};
+        \node[font=\scriptsize, AccentAmber] at (-2.45,1.25) {$R\to\infty$};
+        \node[font=\scriptsize, AccentTeal] at (-0.95,-1.2) {$N=-1$ (CCW)};
+      \end{tikzpicture}\par}
+      \vspace{0.04cm}
+      \scriptsize\centering
+      Closed-loop char.\ eq.\ $s^2+(K-1)s+3K=0$ confirms stability iff $K>1$.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Conditionally Stable Systems \& Gain-Range Bounds}
+  \begin{columns}[T]
+    \begin{column}{0.51\textwidth}
+      \begin{keybox}[Multiple Real-Axis Crossings (Ogata Sec.\ 7-6)]
+        \scriptsize
+        Higher-order or lag-compensated loops can cross $-\text{Re}$ multiple times ($A, B, C$):
+        \begin{itemize}\setlength{\itemsep}{1pt}
+          \item Stable only when $-1+j0$ sits in a $N = 0$ pocket ($P=0$), e.g.\ between $A$ and $B$: $\mathbf{K_{\min} < K < K_{\max}}$.
+          \item $K > K_{\max}$ pushes $B$ left of $-1$ ($N=2$); $K < K_{\min}$ pulls $A$ right of $-1$ ($N=2$).
+        \end{itemize}
+      \end{keybox}
+      \vspace{0.02cm}
+      \begin{takeaway}
+        \scriptsize
+        \textbf{Saturation Hazard:} Actuator saturation reduces loop gain $K$, driving conditionally stable systems unstable on large inputs.
+      \end{takeaway}
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      {\centering
+      \begin{tikzpicture}[scale=0.62, transform shape]
+        \draw[->, InkDark] (-3.2,0) -- (1.1,0) node[right, font=\scriptsize]{Re};
+        \draw[->, InkDark] (0,-2.1) -- (0,2.1) node[above, font=\scriptsize]{Im};
+        \draw[very thick, AccentBlue, postaction={decorate},
+          decoration={markings, mark=at position 0.25 with {\arrow{Stealth}}, mark=at position 0.65 with {\arrow{Stealth}}}]
+          (-0.3,-2.0) .. controls (-1.1,-1.8) and (-2.6,-1.1) .. (-2.5,0)
+          .. controls (-2.4,0.8) and (-1.3,0.5) .. (-1.1,0)
+          .. controls (-0.9,-0.45) and (-0.4,-0.35) .. (-0.35,0)
+          .. controls (-0.3,0.2) and (-0.1,0.15) .. (0,0);
+        \draw[AccentBlue, dashed]
+          (0,0) .. controls (-0.1,-0.15) and (-0.3,-0.2) .. (-0.35,0)
+          .. controls (-0.4,0.35) and (-0.9,0.45) .. (-1.1,0)
+          .. controls (-1.3,-0.5) and (-2.4,-0.8) .. (-2.5,0)
+          .. controls (-2.6,1.1) and (-1.1,1.8) .. (-0.3,2.0);
+        \fill[AccentTeal] (-1.75,0) circle (2.4pt) node[above, font=\scriptsize, AccentTeal]{$-1$ (stable)};
+        \fill[InkDark] (-2.5,0) circle (1.5pt) node[above left, font=\scriptsize]{$A$};
+        \fill[InkDark] (-1.1,0) circle (1.5pt) node[below left, font=\scriptsize]{$B$};
+        \fill[InkDark] (-0.35,0) circle (1.5pt) node[above, font=\scriptsize]{$C$};
+      \end{tikzpicture}\par}
+      \vspace{0.04cm}
+      \scriptsize\centering
+      $-1+j0$ must lie between $A$ and $B$ (or left of $A$) for $N=0$.
     \end{column}
   \end{columns}
 \end{frame}
 
 %======================================================================
-\section{Margins, Nichols Chart \& Time-Domain Links}
+\section{Margins, Closed-Loop Circles, Nichols Chart \& Correlations}
 
 %----------------------------------------------------------------------
-\begin{frame}{Relative Stability: GM, PM, Delay Margin \& Sensitivity Peak}
+\begin{frame}{Stability Margins I: Gain Margin (GM) \& Phase Margin (PM)}
   \begin{columns}[T]
     \begin{column}{0.54\textwidth}
-      \begin{keybox}[Robustness Margins \& Sensitivity Peak]
+      \begin{keybox}[Standard Bode \& Nyquist Stability Margins]
         \scriptsize
-        \begin{itemize}\setlength{\itemsep}{1pt}
-          \item \textbf{Gain Crossover $\omega_{gc}$:} $|L|=1$, $\text{PM} = 180^\circ + \angle L(j\omega_{gc})$.
-          \item \textbf{Phase Crossover $\omega_{pc}$:} $\angle L=-180^\circ$, $\text{GM} = 1/|L(j\omega_{pc})|$.
-          \item \textbf{Delay Margin:} $T_{\max} = \frac{\text{PM}_{\text{rad}}}{\omega_{gc}}$ (max unmodeled delay).
-          \item \textbf{Sensitivity Peak:} $M_s = \frac{1}{\min_\omega |1+L|}$
-            ($\text{GM} \ge \frac{M_s}{M_s-1}$, $\text{PM} \ge 2\arcsin\frac{1}{2M_s}$; target $M_s \le 1.6\text{--}2.0$).
+        \begin{itemize}\setlength{\itemsep}{1.5pt}
+          \item \textbf{Gain Crossover $\omega_{gc}$:} $|L(j\omega_{gc})| = 1$ ($0\text{ dB}$):
+            \abovedisplayskip=2pt \belowdisplayskip=2pt
+            \[
+              \text{PM} = 180^\circ + \angle L(j\omega_{gc})
+            \]
+            (Additional phase lag before instability.)
+          \item \textbf{Phase Crossover $\omega_{pc}$:} $\angle L(j\omega_{pc}) = -180^\circ$:
+            \abovedisplayskip=2pt \belowdisplayskip=2pt
+            \[
+              \text{GM} = \frac{1}{|L(j\omega_{pc})|},\;\; \text{GM}_{\text{dB}} = -20\log_{10}|L(j\omega_{pc})|
+            \]
+            (Gain factor before instability.)
+          \item \textbf{Rules of Thumb:} $\text{PM} \in [45^\circ, 65^\circ]$ (min $30^\circ$), $\text{GM} \ge 10\text{ dB}$ (min $6\text{ dB}$).
         \end{itemize}
       \end{keybox}
-      \vspace{0.02cm}
-      \scriptsize
-      \textbf{Conditionally Stable:} Multiple $\omega_{pc}$; stable for $K \in (K_1, K_2)$ (sat.\ drops $K$).
     \end{column}
     \begin{column}{0.42\textwidth}
       {\centering
-      \begin{tikzpicture}[scale=0.60, transform shape]
-        \draw[->, InkDark] (-2.4,0) -- (0.8,0) node[right, font=\tiny]{Re};
-        \draw[->, InkDark] (0,-2.0) -- (0,0.9) node[above, font=\tiny]{Im};
-        \draw[dashed, BorderGray] (0,0) circle (1.5);
-        \fill[AccentRed] (-1.5,0) circle (2pt) node[above left, font=\tiny, AccentRed]{$-1$};
-        \draw[dashed, AccentRed] (-1.5,0) circle (0.62);
+      \begin{tikzpicture}[scale=0.68, transform shape]
+        \draw[->, InkDark] (-2.6,0) -- (0.9,0) node[right, font=\scriptsize]{Re};
+        \draw[->, InkDark] (0,-2.2) -- (0,1.1) node[above, font=\scriptsize]{Im};
+        \draw[dashed, BorderGray, thick] (0,0) circle (1.6);
+        \fill[AccentRed] (-1.6,0) circle (2.2pt) node[above left, font=\scriptsize, AccentRed]{$-1$};
         \draw[very thick, AccentBlue, postaction={decorate},
           decoration={markings, mark=at position 0.45 with {\arrow{Stealth}}}]
-          (-0.35,-1.95) .. controls (-0.85,-1.15) and (-0.95,-0.45) .. (-0.65,0)
-          .. controls (-0.4,0.28) and (-0.1,0.12) .. (0,0);
-        % PM arc
-        \draw[AccentAmber, thick, <->] (-1.27,-0.8) arc[start angle=-148, end angle=-180, radius=1.5];
-        \node[font=\tiny, AccentAmber] at (-1.65,-0.42) {PM};
-        % Ms distance
-        \draw[AccentTeal, <->, thick] (-1.5,0) -- node[above, font=\tiny]{$1/M_s$} (-0.92,-0.25);
-        \node[font=\tiny, InkMuted] at (-0.65,0.3) {$-\frac{1}{\text{GM}}$};
+          (-0.3,-2.1) .. controls (-0.9,-1.3) and (-1.0,-0.5) .. (-0.7,0)
+          .. controls (-0.45,0.3) and (-0.1,0.12) .. (0,0);
+        \draw[dotted, InkMuted] (0,0) -- (-1.34,-0.87);
+        \fill[AccentAmber] (-1.34,-0.87) circle (1.8pt) node[below left, font=\scriptsize]{$\omega_{gc}$};
+        \draw[AccentAmber, <->, thick] (-1.34,-0.87) arc[start angle=-147, end angle=-180, radius=1.6];
+        \node[font=\scriptsize, AccentAmber] at (-1.82,-0.45) {PM};
+        \fill[AccentTeal] (-0.7,0) circle (1.8pt);
+        \node[font=\scriptsize, AccentTeal, above] at (-0.68,0.15) {$-\frac{1}{\text{GM}}$};
+        \node[font=\scriptsize, InkMuted] at (0.35,-1.65) {$|L|=1$};
       \end{tikzpicture}\par}
+      \vspace{0.04cm}
       \scriptsize\centering
-      Unit circle gives $\omega_{gc}$ (PM); real-axis crossing gives $\omega_{pc}$ (GM); closest point gives $1/M_s$.
+      PM is measured on the unit circle $|L|=1$; GM at the negative real crossing $\omega_{pc}$.
     \end{column}
   \end{columns}
 \end{frame}
 
 %----------------------------------------------------------------------
-\begin{frame}{Closed-Loop Frequency Response: $M$-Circles \& $N$-Circles (Ogata 7-8)}
+\begin{frame}{Stability Margins II: Delay Margin \& Sensitivity Peak ($M_s$)}
   \begin{columns}[T]
-    \begin{column}{0.52\textwidth}
-      \scriptsize
-      For $T(j\omega) = \frac{G(j\omega)}{1+G(j\omega)} = M e^{j\alpha}$, write $G(j\omega) = X + jY$:
-      \vspace{0.04cm}
-      \begin{keybox}[Constant-$M$ \& Constant-$N$ Circles]
+    \begin{column}{0.53\textwidth}
+      \begin{keybox}[Beyond Classical GM and PM]
         \scriptsize
-        \begin{itemize}\setlength{\itemsep}{1.5pt}
-          \item \textbf{$M$-Circles} ($M = |T| \neq 1$; line $X = -\frac{1}{2}$ for $M=1$):
+        Large GM and PM alone do not ensure $L(j\omega)$ stays far from $-1+j0$:
+        \begin{itemize}\setlength{\itemsep}{1pt}
+          \item \textbf{Delay Margin ($T_{\max}$):} max unmodeled pure time delay:
             \abovedisplayskip=1pt \belowdisplayskip=1pt
             \[
-              \textstyle\left(X + \frac{M^2}{M^2-1}\right)^{\!2} + Y^2 = \left(\frac{M}{M^2-1}\right)^{\!2}
+              T_{\max} = \frac{\text{PM}_{\text{rad}}}{\omega_{gc}} = \frac{\pi}{180^\circ}\frac{\text{PM}^\circ}{\omega_{gc}}
             \]
-            For $M > 1$, circles shrink toward $-1+j0$.
-          \item \textbf{$N$-Circles} ($N = \tan\alpha$, passing through $(0,0)$ and $(-1,0)$):
+          \item \textbf{Sensitivity Peak ($M_s$):}
             \abovedisplayskip=1pt \belowdisplayskip=1pt
             \[
-              \textstyle\left(X + \frac{1}{2}\right)^{\!2} + \left(Y - \frac{1}{2N}\right)^{\!2} = \frac{1}{4} + \frac{1}{4N^2}
+              M_s = \max_\omega |S(j\omega)| = \frac{1}{\min_\omega |1 + L(j\omega)|}
             \]
+            Shortest distance to $-1+j0$ is $\mathbf{1/M_s}$ (implies $\text{GM} \ge \frac{M_s}{M_s-1}$ and $\text{PM} \ge 2\arcsin\frac{1}{2M_s}$).
+          \item \textbf{Target:} $M_s \le 1.6\text{--}2.0$ ($1/M_s \ge 0.5\text{--}0.625$).
         \end{itemize}
       \end{keybox}
     \end{column}
-    \begin{column}{0.44\textwidth}
+    \begin{column}{0.43\textwidth}
       {\centering
-      \begin{tikzpicture}[scale=0.61, transform shape]
-        \draw[->, InkDark] (-3.2,0) -- (1.0,0) node[right, font=\tiny]{$X$};
-        \draw[->, InkDark] (0,-1.85) -- (0,1.85) node[above, font=\tiny]{$Y$};
-        \draw[dashed, InkMuted] (-0.5,-1.75) -- (-0.5,1.75) node[above, font=\tiny]{$M=1$};
-        % M=1.3: center -2.45, r=1.88 -> scaled by 0.85? Let's draw illustrative M circles
-        % M=1.4: center -1.96/1 -> at 1 unit = 1cm: center -2.04, r=1.46 -> -1 is at (-1,0)
-        \fill[AccentRed] (-1,0) circle (1.8pt) node[below left, font=\tiny, AccentRed]{$-1$};
-        \draw[BorderGray, thick] (-2.04,0) circle (1.46); % M=1.4
-        \node[font=\tiny, InkMuted] at (-2.9,1.25) {$M=1.4$};
-        \draw[AccentAmber, thick] (-1.33,0) circle (0.67); % M=2.0 -> c=-4/3, r=2/3
-        \node[font=\tiny, AccentAmber] at (-1.55,0.82) {$M=2$};
-        % G(jw) tangent to M=1.4
+      \begin{tikzpicture}[scale=0.62, transform shape]
+        \draw[->, InkDark] (-2.6,0) -- (0.8,0) node[right, font=\scriptsize]{Re};
+        \draw[->, InkDark] (0,-2.1) -- (0,1.1) node[above, font=\scriptsize]{Im};
+        \draw[dashed, BorderGray] (0,0) circle (1.6);
+        \fill[AccentRed] (-1.6,0) circle (2.2pt) node[above left, font=\scriptsize, AccentRed]{$-1$};
+        \draw[dashed, AccentRed, thick] (-1.6,0) circle (0.72);
+        \draw[very thick, AccentBlue, postaction={decorate},
+          decoration={markings, mark=at position 0.45 with {\arrow{Stealth}}}]
+          (-0.25,-2.0) .. controls (-0.85,-1.25) and (-0.98,-0.52) .. (-0.68,0)
+          .. controls (-0.42,0.28) and (-0.1,0.12) .. (0,0);
+        \draw[AccentTeal, <->, thick] (-1.6,0) -- node[above, font=\scriptsize]{$1/M_s$} (-0.93,-0.27);
+        \node[font=\scriptsize, AccentRed] at (-2.05,-0.95) {radius $1/M_s$};
+      \end{tikzpicture}\par}
+      \vspace{0.04cm}
+      \scriptsize\centering
+      Circle of radius $1/M_s$ around $-1+j0$ simultaneously bounds both GM and PM.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Closed-Loop Frequency Response: Constant-$M$ Circles (Ogata 7-8)}
+  \begin{columns}[T]
+    \begin{column}{0.53\textwidth}
+      \scriptsize
+      For unity feedback $T(j\omega) = \frac{G(j\omega)}{1+G(j\omega)} = M e^{j\alpha}$, write $G(j\omega) = X + jY$:
+      \abovedisplayskip=2pt \belowdisplayskip=2pt
+      \[
+        M^2 = \frac{X^2 + Y^2}{(1+X)^2 + Y^2}
+      \]
+      \begin{keybox}[Constant-Magnitude ($M$) Loci]
+        \scriptsize
+        \begin{itemize}\setlength{\itemsep}{1pt}
+          \item $M = 1$: vertical line $\mathbf{X = -\frac{1}{2}}$.
+          \item $M \neq 1$: completing the square gives circles:
+            \abovedisplayskip=2pt \belowdisplayskip=2pt
+            \[
+              \left(X + \frac{M^2}{M^2 - 1}\right)^{\!2} + Y^2 = \left(\frac{M}{M^2 - 1}\right)^{\!2}
+            \]
+          \item For $M > 1$, centers lie left of $-1$ and shrink toward $-1+j0$.
+          \item \textbf{Resonant Peak:} smallest $M$-circle ($M>1$) tangent to $G(j\omega)$ yields $M_r$ and $\omega_r$.
+        \end{itemize}
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.43\textwidth}
+      {\centering
+      \begin{tikzpicture}[scale=0.64, transform shape]
+        \draw[->, InkDark] (-3.3,0) -- (1.0,0) node[right, font=\scriptsize]{$X$};
+        \draw[->, InkDark] (0,-1.95) -- (0,1.95) node[above, font=\scriptsize]{$Y$};
+        \draw[dashed, InkMuted, thick] (-0.5,-1.85) -- (-0.5,1.85) node[above, font=\scriptsize]{$M=1$};
+        \fill[AccentRed] (-1,0) circle (2pt) node[below left, font=\scriptsize, AccentRed]{$-1$};
+        \draw[BorderGray, thick] (-2.04,0) circle (1.46);
+        \node[font=\scriptsize, InkMuted] at (-2.75,1.35) {$M=1.4$};
+        \draw[AccentAmber, thick] (-1.33,0) circle (0.67);
+        \node[font=\scriptsize, AccentAmber] at (-1.55,0.82) {$M=2$};
         \draw[very thick, AccentBlue, postaction={decorate},
           decoration={markings, mark=at position 0.5 with {\arrow{Stealth}}}]
-          (-0.2,-1.75) .. controls (-0.6,-1.1) and (-0.75,-0.55) .. (-0.62,-0.25)
+          (-0.2,-1.8) .. controls (-0.6,-1.1) and (-0.75,-0.55) .. (-0.62,-0.25)
           .. controls (-0.45,0.02) and (-0.15,0.02) .. (0,0);
-        \fill[AccentTeal] (-0.62,-0.32) circle (1.8pt);
-        \node[font=\tiny, AccentBlue] at (-0.1,-1.45) {$G(j\omega)$};
+        \fill[AccentTeal] (-0.62,-0.32) circle (2pt);
+        \node[font=\scriptsize, AccentTeal, right] at (-0.55,-0.45) {$\omega_r$};
+        \node[font=\scriptsize, AccentBlue] at (-0.05,-1.45) {$G(j\omega)$};
       \end{tikzpicture}\par}
+      \vspace{0.04cm}
       \scriptsize\centering
-      Smallest $M$-circle ($M > 1$) tangent to $G(j\omega)$ gives resonant peak $M_r$ and frequency $\omega_r$.
+      Intersections with $M$-circles trace $|T(j\omega)|$; tangency gives $M_r$ and $\omega_r$.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Constant-$N$ Circles \& Polar Closed-Loop Mapping}
+  \begin{columns}[T]
+    \begin{column}{0.53\textwidth}
+      \scriptsize
+      With $T(j\omega) = \frac{X+jY}{(1+X)+jY} = Me^{j\alpha}$, set $N = \tan\alpha$:
+      \abovedisplayskip=2pt \belowdisplayskip=2pt
+      \[
+        N = \tan\!\left(\tan^{-1}\!\frac{Y}{X} - \tan^{-1}\!\frac{Y}{1+X}\right) = \frac{Y}{X^2 + X + Y^2}
+      \]
+      \begin{keybox}[Constant-Phase ($N$) Circles]
+        \scriptsize
+        \begin{itemize}\setlength{\itemsep}{2pt}
+          \item Completing the square yields circles:
+            \abovedisplayskip=2pt \belowdisplayskip=2pt
+            \[
+              \left(X + \frac{1}{2}\right)^{\!2} + \left(Y - \frac{1}{2N}\right)^{\!2} = \frac{1}{4} + \frac{1}{4N^2}
+            \]
+          \item Center $\big(-\frac{1}{2},\, \frac{1}{2N}\big)$; every circle passes through $(0,0)$ and $(-1,0)$.
+          \item \textbf{Multivalued Arc:} $\alpha$ and $\alpha \pm 180^\circ$ lie on opposite arcs of the same circle; track $\alpha$ continuously from $\omega=0$.
+        \end{itemize}
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.43\textwidth}
+      {\centering
+      \begin{tikzpicture}[scale=0.68, transform shape]
+        \draw[->, InkDark] (-2.6,0) -- (1.6,0) node[right, font=\scriptsize]{$X$};
+        \draw[->, InkDark] (0,-1.95) -- (0,1.95) node[above, font=\scriptsize]{$Y$};
+        \fill[AccentRed] (-1,0) circle (2pt) node[below left, font=\scriptsize, AccentRed]{$-1$};
+        \fill[InkDark] (0,0) circle (2pt) node[below right, font=\scriptsize]{$0$};
+        \draw[AccentTeal, thick] (-0.5,0.866) circle (1.0);
+        \node[font=\scriptsize, AccentTeal] at (-1.35,1.65) {$\alpha=30^\circ$};
+        \draw[AccentBlue, thick] (-0.5,-0.866) circle (1.0);
+        \node[font=\scriptsize, AccentBlue] at (-1.4,-1.65) {$\alpha=-30^\circ$};
+        \draw[AccentAmber, thick] (-0.5,-0.289) circle (0.577);
+        \node[font=\scriptsize, AccentAmber] at (0.45,-0.65) {$-60^\circ$};
+        \draw[very thick, InkDark, postaction={decorate},
+          decoration={markings, mark=at position 0.55 with {\arrow{Stealth}}}]
+          (-0.2,-1.85) .. controls (-0.65,-1.25) and (-0.7,-0.5) .. (-0.45,-0.15) -- (0,0);
+      \end{tikzpicture}\par}
+      \vspace{0.04cm}
+      \scriptsize\centering
+      Together, $M$- and $N$-circles reconstruct the closed-loop response $T(j\omega)$ graphically.
     \end{column}
   \end{columns}
 \end{frame}
@@ -516,69 +1103,74 @@
 %----------------------------------------------------------------------
 \begin{frame}{Nichols Plot \& Nichols Chart (Ogata 7-4, 7-8)}
   \begin{columns}[T]
-    \begin{column}{0.48\textwidth}
+    \begin{column}{0.49\textwidth}
       \begin{keybox}[Log-Magnitude vs.\ Phase Plane]
         \scriptsize
-        \begin{itemize}\setlength{\itemsep}{2pt}
-          \item \textbf{Nichols Plot:} $|G(j\omega)|_{\text{dB}}$ vs.\ $\angle G(j\omega)$ ($^\circ$); critical point $-1+j0 \mapsto (0\text{ dB}, -180^\circ)$.
-          \item \textbf{Nichols Chart:} Overlays closed-loop $M_{\text{dB}}$ and $\alpha$ contours onto the open-loop plane.
-          \item \textbf{Design Benefit:} Gain $K$ shifts $G(j\omega)$ \emph{vertically} without distorting its shape!
-          \item \textbf{Direct Readouts:} GM (at $-180^\circ$), PM (at $0\text{ dB}$), $M_r$ \& $\omega_r$ (tangent $M$-contour), $\omega_{BW}$ ($-3\text{ dB}$ contour).
+        \begin{itemize}\setlength{\itemsep}{1pt}
+          \item \textbf{Nichols Plot:} $|G(j\omega)|_{\text{dB}}$ (vertical) vs.\ $\angle G(j\omega)$ (horizontal).
+          \item \textbf{Critical Point:} $-1+j0 \mapsto (0\text{ dB},\, -180^\circ)$.
+          \item \textbf{Nichols Chart:} overlays closed-loop $M_{\text{dB}}$ and $\alpha$ contours onto the open-loop plane (symmetric about $-180^\circ$).
+          \item \textbf{Design Benefits:}
+            \begin{itemize}\setlength{\itemsep}{1pt}
+              \item Changing gain $K$ shifts the curve purely \emph{vertically}.
+              \item Read GM, PM, $M_r$, $\omega_r$, and $\omega_{BW}$ ($-3\text{ dB}$ contour) simultaneously on one chart.
+            \end{itemize}
         \end{itemize}
       \end{keybox}
     \end{column}
-    \begin{column}{0.48\textwidth}
+    \begin{column}{0.47\textwidth}
       {\centering
-      \begin{tikzpicture}[scale=0.68, transform shape]
-        \draw[->, InkDark] (-4.2,0) -- (0.6,0) node[right, font=\tiny]{$\angle G$};
-        \draw[->, InkDark] (0,-1.8) -- (0,2.1) node[above, font=\tiny]{$|G|_{\text{dB}}$};
-        % -180 line at x=-2.4
-        \draw[dashed, BorderGray] (-2.4,-1.7) -- (-2.4,2.0);
-        \node[font=\tiny, InkMuted] at (-2.4,-1.9) {$-180^\circ$};
-        \node[font=\tiny, InkMuted] at (-1.2,-1.9) {$-120^\circ$};
-        \fill[AccentRed] (-2.4,0) circle (2pt) node[below left, font=\tiny, AccentRed]{$(0\text{ dB},-180^\circ)$};
-        % Closed M contours around (-2.4, 0)
-        \draw[BorderGray, thick] (-2.4,0.12) ellipse (0.55 and 0.42);
-        \node[font=\tiny, InkMuted] at (-2.4,0.68) {$M=3\text{ dB}$};
-        \draw[AccentTeal, dashed] (-2.4,0.22) ellipse (1.15 and 0.85);
-        \node[font=\tiny, AccentTeal] at (-3.15,1.15) {$0\text{ dB}$};
-        % G(jw) curve
+      \begin{tikzpicture}[scale=0.66, transform shape]
+        \draw[->, InkDark] (-4.3,0) -- (0.6,0) node[right, font=\scriptsize]{$\angle G$};
+        \draw[->, InkDark] (0,-1.85) -- (0,2.15) node[above, font=\scriptsize]{$|G|_{\text{dB}}$};
+        \draw[dashed, BorderGray] (-2.4,-1.75) -- (-2.4,2.05);
+        \node[font=\scriptsize, InkMuted] at (-2.4,-1.98) {$-180^\circ$};
+        \node[font=\scriptsize, InkMuted] at (-1.2,-1.98) {$-120^\circ$};
+        \fill[AccentRed] (-2.4,0) circle (2.2pt) node[below left, font=\scriptsize, AccentRed]{$(0\text{ dB},-180^\circ)$};
+        \draw[BorderGray, thick] (-2.4,0.14) ellipse (0.58 and 0.44);
+        \node[font=\scriptsize, InkMuted] at (-2.4,0.74) {$M=3\text{ dB}$};
+        \draw[AccentTeal, dashed, thick] (-2.4,0.24) ellipse (1.22 and 0.88);
+        \node[font=\scriptsize, AccentTeal] at (-3.25,1.2) {$0\text{ dB}$};
         \draw[very thick, AccentBlue, postaction={decorate},
           decoration={markings, mark=at position 0.45 with {\arrow{Stealth}}}]
-          (-1.1,1.75) .. controls (-1.35,0.75) and (-1.65,0.15) .. (-1.85,-0.15)
-          .. controls (-2.1,-0.55) and (-2.45,-0.9) .. (-3.2,-1.55);
-        \node[font=\tiny, AccentBlue] at (-0.75,1.5) {$G(j\omega)$};
-        % PM and GM arrows
-        \draw[AccentAmber, <->, thick] (-2.4,0) -- node[above, font=\tiny]{PM} (-1.75,0);
-        \draw[AccentRed, <->, thick] (-2.4,0) -- node[right, font=\tiny]{GM} (-2.4,-0.82);
+          (-1.05,1.8) .. controls (-1.35,0.78) and (-1.65,0.15) .. (-1.85,-0.15)
+          .. controls (-2.1,-0.55) and (-2.45,-0.92) .. (-3.25,-1.6);
+        \node[font=\scriptsize, AccentBlue] at (-0.7,1.5) {$G(j\omega)$};
+        \draw[AccentAmber, <->, thick] (-2.4,0) -- node[above, font=\scriptsize]{PM} (-1.75,0);
+        \draw[AccentRed, <->, thick] (-2.4,0) -- node[right, font=\scriptsize]{GM} (-2.4,-0.84);
       \end{tikzpicture}\par}
+      \vspace{0.04cm}
       \scriptsize\centering
-      Closed-loop $M_r$, $\omega_{BW}$, and open-loop GM, PM are read simultaneously on one chart.
+      Raising $K$ slides $G(j\omega)$ upward toward the $M_r$ contours, decreasing PM and GM.
     \end{column}
   \end{columns}
 \end{frame}
 
 %----------------------------------------------------------------------
-\begin{frame}{Time-Domain $\leftrightarrow$ Frequency-Domain Correlations}
+\begin{frame}{Frequency-Domain $\leftrightarrow$ Time-Domain Correlations}
   \begin{columns}[T]
-    \begin{column}{0.52\textwidth}
+    \begin{column}{0.54\textwidth}
       \scriptsize
-      For $T(s) = \frac{\omega_n^2}{s^2 + 2\zeta\omega_n s + \omega_n^2}$ ($L(s) = \frac{\omega_n^2}{s(s+2\zeta\omega_n)}$):
-      \vspace{0.04cm}
-      \begin{keybox}[Time--Frequency Correlations (Ogata 7-7)]
+      For $T(s) = \frac{\omega_n^2}{s^2+2\zeta\omega_n s+\omega_n^2}$ ($L(s) = \frac{\omega_n^2}{s(s+2\zeta\omega_n)}$):
+      \vspace{0.03cm}
+      \begin{keybox}[Exact Formulae \& Rules of Thumb (Ogata 7-7)]
         \scriptsize
-        \begin{itemize}\setlength{\itemsep}{1.5pt}
-          \item \textbf{Resonant Peak ($0<\zeta<0.707$):} $M_r = \frac{1}{2\zeta\sqrt{1-\zeta^2}}$ at $\omega_r = \omega_n\sqrt{1-2\zeta^2}$ (target $M_r \in [1.0, 1.4]$, $0\text{--}3\text{ dB}$).
-          \item \textbf{Bandwidth ($\omega_{BW}$, $-3\text{ dB}$):} $\omega_{BW} = \omega_n\sqrt{(1-2\zeta^2)+\sqrt{4\zeta^4-4\zeta^2+2}}$; $t_r \propto 1/\omega_{BW}$.
-          \item \textbf{Phase Margin:} $\text{PM} = \tan^{-1}\!\big(\frac{2\zeta}{\sqrt{\sqrt{1+4\zeta^4}-2\zeta^2}}\big) \approx \mathbf{100\zeta^\circ}$ ($\zeta \le 0.6$).
+        \begin{itemize}\setlength{\itemsep}{1pt}
+          \item \textbf{Resonant Peak ($0 < \zeta < 0.707$):}
+            $M_r = \frac{1}{2\zeta\sqrt{1-\zeta^2}}$ at $\omega_r = \omega_n\sqrt{1-2\zeta^2}$ (target $M_r \in [1.0, 1.4]$, $0\text{--}3\text{ dB}$).
+          \item \textbf{Bandwidth ($\omega_{BW}$, $-3\text{ dB}$):}
+            $\omega_{BW} = \omega_n\sqrt{(1-2\zeta^2)+\sqrt{4\zeta^4-4\zeta^2+2}}$;
+            speed $\propto \omega_{BW}$ ($t_r \omega_{BW} \approx \text{const}$, $t_s \omega_{BW} \approx \text{const}$).
+          \item \textbf{Phase Margin ($\zeta \le 0.6$):}
+            $\text{PM} = \tan^{-1}\!\frac{2\zeta}{\sqrt{\sqrt{1+4\zeta^4}-2\zeta^2}} \approx \mathbf{100\zeta^\circ}$.
         \end{itemize}
       \end{keybox}
     \end{column}
-    \begin{column}{0.44\textwidth}
+    \begin{column}{0.42\textwidth}
       {\centering
       \begin{tikzpicture}
         \begin{axis}[
-          scale only axis, width=4.3cm, height=2.45cm,
+          scale only axis, width=4.2cm, height=2.20cm,
           xmin=0.1, xmax=0.9, ymin=0, ymax=90,
           xlabel={\scriptsize Damping ratio $\zeta$}, ylabel={\scriptsize Phase Margin ($^\circ$)},
           axis lines=left, grid=major, grid style={BorderGray!45},
@@ -590,40 +1182,238 @@
           \legend{Exact $\text{PM}(\zeta)$, Linear $100\zeta^\circ$}
         \end{axis}
       \end{tikzpicture}\par}
+      \vspace{0.04cm}
       \scriptsize\centering
-      Rule of thumb $\zeta \approx \text{PM}/100$ holds closely for $\text{PM} < 65^\circ$ ($\zeta \le 0.65$).
+      Rule of thumb $\zeta \approx \text{PM}/100$ holds closely for $\text{PM} < 65^\circ$.
     \end{column}
   \end{columns}
 \end{frame}
 
 %======================================================================
-\section{Bode Compensator Design}
+\section{Frequency-Domain Loop Shaping \& Bode Design}
 
 %----------------------------------------------------------------------
-\begin{frame}{Bode Design 1: Phase-Lead Compensator (Ogata 7-11)}
+\begin{frame}{Frequency-Domain Design Strategy \& Loop Shaping}
   \begin{columns}[T]
-    \begin{column}{0.53\textwidth}
-      \begin{keybox}[Lead Network $G_c(s) = K_c\alpha\frac{Ts+1}{\alpha Ts+1}$ ($0<\alpha<1$)]
+    \begin{column}{0.52\textwidth}
+      \begin{keybox}[Three Frequency Regimes of Open-Loop $L = G_c G$]
         \scriptsize
-        \begin{itemize}\setlength{\itemsep}{1pt}
-          \item Zero $-1/T$ sits right of pole $-1/(\alpha T)$ (high-pass phase lead).
-          \item Max lead $\phi_m$ at $\omega_m = \frac{1}{\sqrt{\alpha}\,T}$:
-            $\sin\phi_m = \frac{1-\alpha}{1+\alpha} \iff \alpha = \frac{1-\sin\phi_m}{1+\sin\phi_m}$.
-          \item Boost at $\omega_m$: $|G_c(j\omega_m)/K_c| = \frac{1}{\sqrt{\alpha}}$ ($+10\log_{10}\frac{1}{\alpha}\text{ dB}$).
-          \item Practical limit: $\alpha \ge 0.05 \implies \phi_m \le 65^\circ$ per stage.
+        $S = \frac{1}{1+L}$ and $T = \frac{L}{1+L}$ impose clear loop-shaping goals:
+        \begin{enumerate}\setlength{\itemsep}{1pt}
+          \item \textbf{Low $\omega$ ($\omega \ll \omega_{gc}$):} $|L| \gg 1$ for small $e_{ss}$ ($K_p, K_v, K_a$) and disturbance rejection ($|S| \approx 1/|L|$).
+          \item \textbf{Crossover ($\omega \approx \omega_{gc}$):} slope near $\mathbf{-20\text{ dB/dec}}$ across a wide band for $\text{PM} \in [45^\circ, 65^\circ]$.
+          \item \textbf{High $\omega$ ($\omega \gg \omega_{gc}$):} steep roll-off ($\le -40\text{ dB/dec}$) so $|T| \approx |L| \ll 1$ rejects noise.
+        \end{enumerate}
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      {\centering
+      \begin{tikzpicture}
+        \begin{axis}[
+          scale only axis, width=4.25cm, height=2.20cm,
+          xmode=log, xmin=0.05, xmax=50, ymin=-45, ymax=45,
+          xtick={0.1,1,10}, xticklabels={\scriptsize $0.1$, \scriptsize $\omega_{gc}$, \scriptsize $10\omega_{gc}$},
+          ytick={20,0,-20,-40}, xlabel={\scriptsize $\omega$}, ylabel={\scriptsize $|L(j\omega)|$ (dB)},
+          axis lines=left, grid=major, grid style={BorderGray!45}
+        ]
+          \addplot[AccentBlue, very thick] coordinates {(0.05,40) (0.3,16) (3,-16) (50,-65)};
+          \draw[dotted, InkDark] (axis cs:0.05,0) -- (axis cs:50,0);
+          \fill[AccentAmber] (axis cs:1,0) circle (2pt);
+          \node[font=\tiny, AccentTeal] at (axis cs:0.22,32) {High gain ($e_{ss}$)};
+          \node[font=\tiny, AccentAmber] at (axis cs:3.2,8) {$-20\text{ dB/dec}$};
+          \node[font=\tiny, AccentRed] at (axis cs:13,-24) {$-40\text{ dB/dec}$};
+        \end{axis}
+      \end{tikzpicture}\par}
+      \vspace{0.04cm}
+      \scriptsize\centering
+      Ideal open-loop Bode shape: high low-$\omega$ gain, $-20\text{ dB/dec}$ crossover, steep high-$\omega$ roll-off.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Bode Design 1: Phase-Lead Compensator Theory (Ogata 7-11)}
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+      \begin{keybox}[Lead Network $G_c(s) = K_c\alpha\frac{Ts+1}{\alpha Ts+1}$ ($0 < \alpha < 1$)]
+        \scriptsize
+        \begin{itemize}\setlength{\itemsep}{2pt}
+          \item Zero $-1/T$ lies right of pole $-1/(\alpha T)$ (high-pass phase lead).
+          \item \textbf{Max Lead $\phi_m$} occurs at geometric mean $\omega_m = \frac{1}{\sqrt{\alpha}\,T}$:
+            \abovedisplayskip=2pt \belowdisplayskip=2pt
+            \[
+              \sin\phi_m = \frac{1-\alpha}{1+\alpha} \iff \alpha = \frac{1-\sin\phi_m}{1+\sin\phi_m}
+            \]
+          \item \textbf{Mag at $\omega_m$:}
+            $\left|\frac{1+j\omega_m T}{1+j\omega_m\alpha T}\right| = \frac{1}{\sqrt{\alpha}}$ ($+10\log_{10}\frac{1}{\alpha}\text{ dB}$).
+          \item \textbf{Limit:} $\alpha \ge 0.05 \implies \phi_m \le 65^\circ$ per stage (noise gain $1/\alpha$).
         \end{itemize}
       \end{keybox}
     \end{column}
-    \begin{column}{0.43\textwidth}
+    \begin{column}{0.44\textwidth}
+      {\centering
+      \begin{tikzpicture}
+        \begin{axis}[
+          scale only axis, width=4.5cm, height=1.50cm,
+          xmode=log, xmin=0.1, xmax=100, ymin=-2, ymax=22,
+          xtick={1,3.16,10}, xticklabels=\empty,
+          ytick={0,10,20}, ylabel={\scriptsize Mag (dB)},
+          axis lines=left, grid=major, grid style={BorderGray!45}
+        ]
+          \addplot[InkMuted, dashed, thick] coordinates {(0.1,0) (1,0) (10,20) (100,20)};
+          \addplot[AccentBlue, very thick, domain=0.1:100, samples=80] {10*log10((1+x^2)/(1+(0.1*x)^2))};
+          \fill[AccentAmber] (axis cs:3.162,10) circle (1.6pt) node[above left, font=\tiny]{$+10\text{ dB}$};
+        \end{axis}
+      \end{tikzpicture}\\[0.04cm]
+      \begin{tikzpicture}
+        \begin{axis}[
+          scale only axis, width=4.5cm, height=1.45cm,
+          xmode=log, xmin=0.1, xmax=100, ymin=-5, ymax=65,
+          xtick={1,3.16,10}, xticklabels={\scriptsize $1/T$, \scriptsize $\omega_m$, \scriptsize $1/(\alpha T)$},
+          ytick={0,30,55}, xlabel={\scriptsize $\omega$}, ylabel={\scriptsize Phase ($^\circ$)},
+          axis lines=left, grid=major, grid style={BorderGray!45}
+        ]
+          \addplot[AccentTeal, very thick, domain=0.1:100, samples=80] {atan(x) - atan(0.1*x)};
+          \fill[AccentAmber] (axis cs:3.162,54.9) circle (1.6pt) node[below, font=\tiny]{$\phi_m$};
+        \end{axis}
+      \end{tikzpicture}\par}
+      \scriptsize\centering
+      $\frac{1+j\omega T}{1+j\alpha\omega T}$ ($\alpha=0.1$, $\phi_m=54.9^\circ$).
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Step-by-Step Bode Phase-Lead Design Algorithm}
+  \begin{columns}[T]
+    \begin{column}{0.54\textwidth}
+      \begin{keybox}[Seven-Step Frequency-Domain Lead Procedure]
+        \scriptsize
+        \begin{enumerate}\setlength{\itemsep}{2pt}
+          \item Set $K = K_c\alpha$ for static error spec ($K_p$ or $K_v$); form $G_1 = K G$.
+          \item Measure uncompensated $\text{PM}_1$ of $G_1(j\omega)$.
+          \item Required lead (add $5^\circ\text{--}12^\circ$ for rightward $\omega_{gc}$ shift):
+            $\phi_m = \text{PM}_{\text{req}} - \text{PM}_1 + 5^\circ\text{--}12^\circ$.
+          \item Compute $\alpha = \frac{1-\sin\phi_m}{1+\sin\phi_m}$.
+          \item Pick $\omega_{gc}' = \omega_m$ where $|G_1(j\omega_m)|_{\text{dB}} = -10\log_{10}\frac{1}{\alpha}$.
+          \item Corners: $\frac{1}{T} = \sqrt{\alpha}\,\omega_m$ (zero), $\frac{1}{\alpha T} = \frac{\omega_m}{\sqrt{\alpha}}$ (pole).
+          \item Set $K_c = \frac{K}{\alpha}$ and verify final PM and GM.
+        \end{enumerate}
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \begin{takeaway}
+        \scriptsize
+        \textbf{Why $+5^\circ\text{--}12^\circ$ Margin?}
+        The lead boost $+10\log_{10}(1/\alpha)\text{ dB}$ shifts crossover rightward ($\omega_{gc}' > \omega_{gc}$), where the plant has extra phase lag.
+      \end{takeaway}
+      \vspace{0.08cm}
       \scriptsize
-      \textbf{Step-by-Step Bode Lead Algorithm:}
-      \begin{enumerate}\setlength{\itemsep}{1.5pt}
-        \item Set $K = K_c\alpha$ for static error constant ($K_p$ or $K_v$); form $G_1 = KG$.
-        \item Measure $\text{PM}_1$ of $G_1$; $\phi_m = \text{PM}_{\text{req}} - \text{PM}_1 + 5^\circ\text{--}12^\circ$.
-        \item Compute $\alpha = \frac{1-\sin\phi_m}{1+\sin\phi_m}$.
-        \item Pick $\omega_{gc}' = \omega_m$ where $|G_1(j\omega_m)|_{\text{dB}} = -20\log_{10}\frac{1}{\sqrt{\alpha}}$.
-        \item Set $T = \frac{1}{\omega_m\sqrt{\alpha}}$, $K_c = K/\alpha$; verify PM, GM (raises $\omega_{BW}$, faster $t_r$).
+      \textbf{Closed-Loop Effects of Lead:}
+      \begin{itemize}\setlength{\itemsep}{2pt}
+        \item Increases $\omega_{gc}$ and $\omega_{BW} \implies$ faster $t_r$ and $t_s$.
+        \item Increases PM $\implies$ lower $M_r$ and overshoot.
+        \item Amplifies high-$\omega$ noise by $1/\alpha$.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Worked Bode Lead Design (Ogata Ex.\ 7-26): Part 1 (Calculations)}
+  \begin{columns}[T]
+    \begin{column}{0.53\textwidth}
+      \scriptsize
+      Plant $G(s) = \dfrac{4}{s(s+2)}$. \textbf{Specs:} $K_v = 20\text{ s}^{-1}$, $\text{PM} \ge 50^\circ$, $\text{GM} \ge 10\text{ dB}$.
+      \begin{enumerate}\setlength{\itemsep}{2pt}
+        \item \textbf{Fix gain:} $K_v = \lim_{s\to 0} s K G(s) = 2K = 20 \implies K = 10$,
+          $G_1(s) = \frac{40}{s(s+2)}$.
+        \item \textbf{Check $G_1$:} $\omega_{gc} \approx 6.2\text{ rad/s}$, $\angle G_1 = -162^\circ \implies \text{PM}_1 \approx 18^\circ$ (Ogata reads $17^\circ$).
+        \item \textbf{Required lead:} $\phi_m = 50^\circ - 17^\circ + 5^\circ = \mathbf{38^\circ}$.
+        \item \textbf{Attenuation:}
+          $\alpha = \frac{1-\sin 38^\circ}{1+\sin 38^\circ} = \mathbf{0.24}$,\; boost $= +6.2\text{ dB}$.
+        \item \textbf{New crossover:} $|G_1(j\omega_m)|_{\text{dB}} = -6.2\text{ dB} \implies \omega_m = \mathbf{9\text{ rad/s}}$.
       \end{enumerate}
+    \end{column}
+    \begin{column}{0.43\textwidth}
+      \begin{keybox}[Final Lead Compensator]
+        \scriptsize
+        \begin{itemize}\setlength{\itemsep}{2pt}
+          \item Zero: $\frac{1}{T} = \sqrt{0.24}\,(9) = \mathbf{4.41\text{ rad/s}}$
+          \item Pole: $\frac{1}{\alpha T} = \frac{9}{\sqrt{0.24}} = \mathbf{18.4\text{ rad/s}}$
+          \item Gain: $K_c = \frac{10}{0.24} = \mathbf{41.7}$
+        \end{itemize}
+        \abovedisplayskip=2pt \belowdisplayskip=2pt
+        \[
+          G_c(s) = 41.7\,\frac{0.227s + 1}{0.054s + 1} = 41.7\,\frac{s + 4.41}{s + 18.4}
+        \]
+      \end{keybox}
+      \vspace{0.05cm}
+      \begin{takeaway}
+        \scriptsize
+        \textbf{Verification:} At $\omega = 9\text{ rad/s}$, $|G_c G| \approx 0\text{ dB}$ and $\angle G_c G \approx -129.6^\circ \implies \text{PM} = \mathbf{50.4^\circ}$, $\text{GM} = \infty$.
+      \end{takeaway}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Worked Bode Lead Design (Ogata Ex.\ 7-26): Part 2 (Bode Comparison)}
+  \begin{columns}[T]
+    \begin{column}{0.53\textwidth}
+      {\centering
+      \begin{tikzpicture}
+        \begin{axis}[
+          scale only axis, width=5.2cm, height=1.60cm,
+          xmode=log, xmin=1, xmax=100, ymin=-35, ymax=30,
+          ytick={20,0,-20}, ylabel={\scriptsize Mag (dB)}, xticklabels=\empty,
+          axis lines=left, grid=major, grid style={BorderGray!45},
+          legend style={at={(0.98,0.97)}, anchor=north east, font=\tiny, draw=BorderGray, fill=white}
+        ]
+          \addplot[InkMuted, dashed, thick, domain=1:100, samples=75] {20*log10(40/(x*sqrt(x^2+4)))};
+          \addplot[AccentBlue, very thick, domain=1:100, samples=85] {20*log10(166.8*sqrt(x^2+19.45)/(x*sqrt(x^2+4)*sqrt(x^2+338.56)))};
+          \draw[dotted, InkDark] (axis cs:1,0) -- (axis cs:100,0);
+          \fill[AccentAmber] (axis cs:9,0) circle (1.6pt) node[above right, font=\tiny, AccentAmber]{$\omega_m=9$};
+          \legend{$G_1=10G$, $G_c G$}
+        \end{axis}
+      \end{tikzpicture}\\[0.04cm]
+      \begin{tikzpicture}
+        \begin{axis}[
+          scale only axis, width=5.2cm, height=1.50cm,
+          xmode=log, xmin=1, xmax=100, ymin=-190, ymax=-90,
+          ytick={-180,-130,-90}, xlabel={\scriptsize $\omega$ (rad/s)}, ylabel={\scriptsize Phase ($^\circ$)},
+          axis lines=left, grid=major, grid style={BorderGray!45}
+        ]
+          \addplot[InkMuted, dashed, thick, domain=1:100, samples=75] {-90 - atan(x/2)};
+          \addplot[AccentBlue, very thick, domain=1:100, samples=85] {-90 - atan(x/2) + atan(x/4.41) - atan(x/18.4)};
+          \draw[dotted, InkDark] (axis cs:1,-180) -- (axis cs:100,-180);
+          \draw[AccentTeal, <->, thick] (axis cs:9,-180) -- node[right, font=\tiny]{$50.4^\circ$} (axis cs:9,-129.6);
+        \end{axis}
+      \end{tikzpicture}\par}
+    \end{column}
+    \begin{column}{0.43\textwidth}
+      \begin{keybox}[Before vs.\ After Compensation]
+        \scriptsize
+        \begin{center}
+          \setlength{\tabcolsep}{4pt}
+          \begin{tabular}{@{}lcc@{}}
+            \toprule
+            \textbf{Metric} & $G_1 = 10G$ & $G_c G$ \\
+            \midrule
+            $K_v$ ($\text{s}^{-1}$) & $20$ & $20$ \\
+            $\omega_{gc}$ ($\text{rad/s}$) & $6.2$ & $9.0$ \\
+            Phase Margin & $18^\circ$ & $50.4^\circ$ \\
+            Resonant Peak $M_r$ & $3.0$ & $1.29$ \\
+            \bottomrule
+          \end{tabular}
+        \end{center}
+      \end{keybox}
+      \vspace{0.04cm}
+      \scriptsize
+      \begin{itemize}\setlength{\itemsep}{2pt}
+        \item Slope near $\omega_{gc}'=9$ flattens from $-40\text{ dB/dec}$ to $-20\text{ dB/dec}$.
+        \item Closed-loop poles at $-6.95 \pm j8.06$ give a fast, well-damped step response.
+      \end{itemize}
     \end{column}
   \end{columns}
 \end{frame}
@@ -632,12 +1422,13 @@
 \begin{frame}{Bode Design 2: Phase-Lag \& PI Compensators (Ogata 7-12)}
   \begin{columns}[T]
     \begin{column}{0.51\textwidth}
-      \begin{keybox}[Lag Network $G_c(s) = K_c\beta\frac{Ts+1}{\beta Ts+1}$ ($\beta>1$)]
+      \begin{keybox}[Lag Network $G_c(s) = K_c\beta\frac{Ts+1}{\beta Ts+1}$ ($\beta > 1$)]
         \scriptsize
-        \begin{itemize}\setlength{\itemsep}{1pt}
+        \begin{itemize}\setlength{\itemsep}{2pt}
           \item Pole $-1/(\beta T)$ sits closer to origin than zero $-1/T$ (low-pass).
-          \item Passes low freqs with DC gain $\beta$ ($K_v$) while attenuating high freqs by $-20\log_{10}\beta\text{ dB}$ to pull $\omega_{gc}'$ left.
-          \item \textbf{PI Limiting Case ($\beta\to\infty$):} $G_c(s) = K_p(1 + \frac{1}{T_i s})$ places pole at $0$ (raises Type by 1, $e_{ss}\to 0$); set $1/T_i \le \omega_{gc}'/5$.
+          \item Keeps low-$\omega$ gain $\beta$ ($K_v$) while attenuating high frequencies by $-20\log_{10}\beta\text{ dB}$ to pull $\omega_{gc}'$ left.
+          \item \textbf{PI Limiting Case ($\beta \to \infty$):}
+            $G_c(s) = K_p\big(1 + \frac{1}{T_i s}\big)$ puts pole at $s=0$ (Type $+1$, $e_{ss}\to 0$); set $1/T_i \le \omega_{gc}'/5$.
         \end{itemize}
       \end{keybox}
     \end{column}
@@ -647,93 +1438,214 @@
       \begin{enumerate}\setlength{\itemsep}{1.5pt}
         \item Fix $K = K_c\beta$ for required $K_v$; form $G_1(s) = KG(s)$.
         \item Find $\omega_{gc}'$ where $\angle G_1(j\omega_{gc}') = -180^\circ + \text{PM}_{\text{req}} + 5^\circ\text{--}12^\circ$.
-        \item Place zero $\frac{1}{T} = \frac{\omega_{gc}'}{10}$ (1 octave–1 decade below $\omega_{gc}'$, $\le 5.7^\circ$ lag).
+        \item Set zero $\frac{1}{T} = \frac{\omega_{gc}'}{10}$ (1 octave–1 decade below $\omega_{gc}'$, $\le 5.7^\circ$ lag).
         \item Set $20\log_{10}\beta = |G_1(j\omega_{gc}')|_{\text{dB}}$; pole $\frac{1}{\beta T}$, $K_c = \frac{K}{\beta}$.
       \end{enumerate}
-      \vspace{0.03cm}
+      \vspace{0.04cm}
       \begin{takeaway}
         \scriptsize
-        Lag lowers $\omega_{BW}$ (slower response) and attenuates noise; avoid placing pole/zero too close to $0$ (slow tail).
+        Lag lowers $\omega_{BW}$ (slower response) and suppresses noise. Avoid placing pole/zero too close to $0$ (slow tail).
       \end{takeaway}
     \end{column}
   \end{columns}
 \end{frame}
 
 %----------------------------------------------------------------------
-\begin{frame}{Bode Design 3: Lag-Lead \& PD / Rate Feedback (Ogata 7-13, Stefani 7.7–7.8)}
+\begin{frame}{Worked Bode Lag Design (Ogata Ex.\ 7-27): Part 1 (Calculations)}
   \begin{columns}[T]
-    \begin{column}{0.51\textwidth}
-      \begin{keybox}[Lag-Lead Compensator (Ogata Sec.\ 7-13)]
-        \scriptsize
-        $\displaystyle G_c(s) = K_c \left(\frac{T_1 s + 1}{(T_1/\gamma)s + 1}\right)\!\left(\frac{T_2 s + 1}{\beta T_2 s + 1}\right)$ ($\gamma, \beta > 1$)
-        \begin{itemize}\setlength{\itemsep}{1pt}
-          \item Often $\gamma = \beta$; lag below $\omega_1 = \frac{1}{\sqrt{T_1 T_2}}$, lead above $\omega_1$.
-          \item \textbf{Design:} Fix $K$ for $K_v$; pick $\omega_{gc}'$ (e.g.\ at $\angle G_1 = -180^\circ$); lag zero $\frac{1}{T_2} = \frac{\omega_{gc}'}{10}$; set $\beta$ for $\phi_m \ge \text{PM}_{\text{req}}$; $+20\text{ dB/dec}$ line through $(\omega_{gc}', |G_1|_{\text{dB}})$ fixes lead corners.
-        \end{itemize}
-      \end{keybox}
+    \begin{column}{0.53\textwidth}
+      \scriptsize
+      Plant $G(s) = \dfrac{1}{s(s+1)(0.5s+1)}$. \textbf{Specs:} $K_v = 5\text{ s}^{-1}$, $\text{PM} \ge 40^\circ$, $\text{GM} \ge 10\text{ dB}$.
+      \begin{enumerate}\setlength{\itemsep}{2pt}
+        \item \textbf{Fix gain:} $K_v = K = 5 \implies G_1(s) = \frac{5}{s(s+1)(0.5s+1)}$.
+        \item \textbf{Check $G_1$:} $\text{PM}_1 \approx -20^\circ$ (unstable at $K=5$).
+        \item \textbf{New crossover:} allow $+12^\circ$ for lag network:
+          $\angle G_1(j\omega_{gc}') = -180^\circ + 40^\circ + 12^\circ = -128^\circ \implies \omega_{gc}' \approx \mathbf{0.5\text{ rad/s}}$.
+        \item \textbf{Place zero:} $\frac{1}{T} = 0.1\text{ rad/s}$ ($T = 10\text{ s}$).
+        \item \textbf{Attenuation $\beta$:} $|G_1(j0.5)| \approx +18.8\text{ dB} \approx 20\text{ dB} \implies \mathbf{\beta = 10}$.
+      \end{enumerate}
     \end{column}
-    \begin{column}{0.45\textwidth}
-      \begin{keybox}[PD \& Rate Feedback (Stefani Sec.\ 7.8)]
+    \begin{column}{0.43\textwidth}
+      \begin{keybox}[Final Lag Compensator]
         \scriptsize
-        \begin{itemize}\setlength{\itemsep}{1.5pt}
-          \item \textbf{Cascade PD:} $G_c(s) = K_p + K_d s$ adds $+90^\circ$ lead without an upper pole, but amplifies high-freq noise (needs filter $\frac{K_d s}{\tau_f s + 1}$).
-          \item \textbf{Minor-Loop Rate Feedback:} Tachometer $H_r(s) = K_t s$ forms inner loop $G_{\text{eq}} = \frac{G}{1 + G K_t s}$: raises damping and outer PM without adding a zero in $Y/R$ (no derivative kick).
+        \begin{itemize}\setlength{\itemsep}{2pt}
+          \item Zero: $\frac{1}{T} = \mathbf{0.1\text{ rad/s}}$
+          \item Pole: $\frac{1}{\beta T} = \mathbf{0.01\text{ rad/s}}$
+          \item Gain: $K_c = \frac{K}{\beta} = \frac{5}{10} = \mathbf{0.5}$
         \end{itemize}
+        \abovedisplayskip=2pt \belowdisplayskip=2pt
+        \[
+          G_c(s) = 0.5\,\frac{10s + 1}{100s + 1} = 0.05\,\frac{s + 0.1}{s + 0.01}
+        \]
       \end{keybox}
+      \vspace{0.05cm}
+      \begin{takeaway}
+        \scriptsize
+        \textbf{Verification:} $\text{PM} \approx 41^\circ$ ($\ge 40^\circ$), $\text{GM} \approx 11.4\text{ dB}$ ($\ge 10\text{ dB}$), $K_v = 5\text{ s}^{-1}$.
+      \end{takeaway}
     \end{column}
   \end{columns}
 \end{frame}
 
 %----------------------------------------------------------------------
-\begin{frame}{Worked Bode Lead Design (Ogata Ex.\ 7-26)}
+\begin{frame}{Worked Bode Lag Design (Ogata Ex.\ 7-27): Part 2 (Bode \& Tradeoffs)}
   \begin{columns}[T]
-    \begin{column}{0.49\textwidth}
-      \scriptsize
-      Plant $G(s) = \frac{4}{s(s+2)}$. Specs: $K_v = 20\text{ s}^{-1}$, $\text{PM} \ge 50^\circ$, $\text{GM} \ge 10\text{ dB}$.
-      \begin{enumerate}\setlength{\itemsep}{1.5pt}
-        \item \textbf{Static gain:} $K_v = \lim_{s\to 0} s K G(s) = 2K = 20 \implies K = 10$,\; $G_1 = \frac{40}{s(s+2)}$.
-        \item \textbf{Uncompensated $G_1$:} $\omega_{gc} \approx 6.2\text{ rad/s}$, $\text{PM}_1 \approx 17^\circ \implies \phi_m = 33^\circ + 5^\circ = 38^\circ$.
-        \item \textbf{Lead ratio:} $\alpha = \frac{1-\sin 38^\circ}{1+\sin 38^\circ} = 0.24$,\; $20\log_{10}\frac{1}{\sqrt{\alpha}} = +6.2\text{ dB}$.
-        \item \textbf{New crossover:} $|G_1(j\omega_m)|_{\text{dB}} = -6.2\text{ dB} \implies \omega_m = 9\text{ rad/s}$.
-        \item \textbf{Compensator:} $\frac{1}{T} = 4.41$, $\frac{1}{\alpha T} = 18.4$, $K_c = \frac{10}{0.24} = 41.7$:
-          \abovedisplayskip=2pt \belowdisplayskip=2pt
-          \[
-            G_c(s) = 41.7\,\frac{0.227s + 1}{0.054s + 1} = 41.7\,\frac{s + 4.41}{s + 18.4}
-          \]
-      \end{enumerate}
-    \end{column}
-    \begin{column}{0.47\textwidth}
+    \begin{column}{0.53\textwidth}
       {\centering
       \begin{tikzpicture}
         \begin{axis}[
-          scale only axis, width=4.4cm, height=1.50cm,
-          xmode=log, xmin=1, xmax=100, ymin=-35, ymax=30,
-          ytick={20,0,-20}, ylabel={\scriptsize Mag (dB)}, xticklabels=\empty,
+          scale only axis, width=4.8cm, height=1.30cm,
+          xmode=log, xmin=0.004, xmax=4, ymin=-40, ymax=45,
+          ytick={40,20,0,-20,-40}, ylabel={\scriptsize Mag (dB)}, xticklabels=\empty,
           axis lines=left, grid=major, grid style={BorderGray!45},
-          legend style={at={(0.98,0.98)}, anchor=north east, font=\tiny, draw=BorderGray, fill=white}
+          legend style={at={(0.98,0.97)}, anchor=north east, font=\tiny, draw=BorderGray, fill=white}
         ]
-          \addplot[InkMuted, dashed, thick, domain=1:100, samples=70] {20*log10(40/(x*sqrt(x^2+4)))};
-          \addplot[AccentBlue, very thick, domain=1:100, samples=80] {20*log10(166.8*sqrt(x^2+19.45)/(x*sqrt(x^2+4)*sqrt(x^2+338.56)))};
-          \draw[dotted, InkDark] (axis cs:1,0) -- (axis cs:100,0);
-          \fill[AccentAmber] (axis cs:9,0) circle (1.5pt) node[above right, font=\tiny, AccentAmber]{$\omega_m=9$};
-          \legend{$G_1$, $G_c G$}
+          \addplot[InkMuted, dashed, thick, domain=0.004:4, samples=80] {20*log10(5/(x*sqrt(x^2+1)*sqrt(0.25*x^2+1)))};
+          \addplot[AccentBlue, very thick, domain=0.004:4, samples=95] {20*log10(5*sqrt(100*x^2+1)/(x*sqrt(10000*x^2+1)*sqrt(x^2+1)*sqrt(0.25*x^2+1)))};
+          \draw[dotted, InkDark] (axis cs:0.004,0) -- (axis cs:4,0);
+          \fill[AccentAmber] (axis cs:0.47,0) circle (1.6pt) node[above right, font=\tiny, AccentAmber]{$\omega_{gc}'\approx 0.47$};
+          \legend{$G_1=5G$, $G_c G$}
         \end{axis}
       \end{tikzpicture}\\[0.04cm]
       \begin{tikzpicture}
         \begin{axis}[
-          scale only axis, width=4.4cm, height=1.50cm,
-          xmode=log, xmin=1, xmax=100, ymin=-190, ymax=-90,
-          ytick={-180,-130,-90}, xlabel={\scriptsize $\omega$ (rad/s)}, ylabel={\scriptsize Phase ($^\circ$)},
+          scale only axis, width=4.8cm, height=1.28cm,
+          xmode=log, xmin=0.004, xmax=4, ymin=-260, ymax=-80,
+          ytick={-90,-180,-250}, xlabel={\scriptsize $\omega$ (rad/s)}, ylabel={\scriptsize Phase ($^\circ$)},
           axis lines=left, grid=major, grid style={BorderGray!45}
         ]
-          \addplot[InkMuted, dashed, thick, domain=1:100, samples=70] {-90 - atan(x/2)};
-          \addplot[AccentBlue, very thick, domain=1:100, samples=80] {-90 - atan(x/2) + atan(x/4.41) - atan(x/18.4)};
-          \draw[dotted, InkDark] (axis cs:1,-180) -- (axis cs:100,-180);
-          \draw[AccentTeal, <->, thick] (axis cs:9,-180) -- node[right, font=\tiny]{$50^\circ$} (axis cs:9,-130);
+          \addplot[InkMuted, dashed, thick, domain=0.004:4, samples=80] {-90 - atan(x) - atan(0.5*x)};
+          \addplot[AccentBlue, very thick, domain=0.004:4, samples=95] {-90 - atan(x) - atan(0.5*x) + atan(10*x) - atan(100*x)};
+          \draw[dotted, InkDark] (axis cs:0.004,-180) -- (axis cs:4,-180);
+          \draw[AccentTeal, <->, thick] (axis cs:0.47,-180) -- node[right, font=\tiny]{$41^\circ$} (axis cs:0.47,-139);
+        \end{axis}
+      \end{tikzpicture}\par}
+    \end{column}
+    \begin{column}{0.43\textwidth}
+      \begin{keybox}[Why Bandwidth Decreases]
+        \scriptsize
+        \begin{itemize}\setlength{\itemsep}{1.5pt}
+          \item Lag pulls $\omega_{gc}$ down to $\sim 0.47\text{ rad/s}$: bandwidth shrinks and rise time lengthens.
+          \item Uses lag's \textbf{high-$\omega$ attenuation} ($-20\text{ dB}$), \emph{not} its phase lag (placed well below $\omega_{gc}'$).
+          \item Closed-loop pole at $-0.123$ near zero at $-0.1$ creates a small, slowly decaying tail.
+        \end{itemize}
+      \end{keybox}
+      \vspace{0.02cm}
+      \scriptsize
+      \textbf{Rule:} Lead raises $\omega_{BW}$; Lag works when low-$\omega$ phase is ample and noise rejection helps.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Bode Design 3: Lag-Lead Compensation (Ogata 7-13)}
+  \begin{columns}[T]
+    \begin{column}{0.53\textwidth}
+      \begin{keybox}[Lag-Lead Network (High $K_v$ + High $\omega_{BW}$)]
+        \scriptsize
+        \abovedisplayskip=2pt \belowdisplayskip=2pt
+        \[
+          G_c(s) = K_c\frac{(T_1 s + 1)(T_2 s + 1)}{\big(\frac{T_1}{\gamma}s + 1\big)(\beta T_2 s + 1)}, \quad \gamma,\beta > 1
+        \]
+        With $\gamma = \beta$: acts as \textbf{lag} for $\omega < \omega_1 = \frac{1}{\sqrt{T_1 T_2}}$ and \textbf{lead} for $\omega > \omega_1$.
+        \begin{enumerate}\setlength{\itemsep}{1.5pt}
+          \item Fix $K = K_c$ for required $K_v$ (DC gain is $1$).
+          \item Pick desired $\omega_{gc}'$ (e.g.\ where $\angle G_1 \approx -180^\circ$).
+          \item Lag zero $\frac{1}{T_2} = \frac{\omega_{gc}'}{10}$; pick $\beta$ for $\phi_m \ge \text{PM}_{\text{req}}$.
+          \item $+20\text{ dB/dec}$ line through $(\omega_{gc}', -|G_1(j\omega_{gc}')|_{\text{dB}})$ between $-20\log\beta$ and $0\text{ dB}$ sets $\frac{1}{T_1}$ and $\frac{\beta}{T_1}$.
+        \end{enumerate}
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.43\textwidth}
+      {\centering
+      \begin{tikzpicture}
+        \begin{axis}[
+          scale only axis, width=4.2cm, height=1.40cm,
+          xmode=log, xmin=0.002, xmax=50, ymin=-25, ymax=5,
+          xtick={0.01,0.1,1,10}, xticklabels=\empty,
+          ytick={0,-10,-20}, ylabel={\scriptsize Mag (dB)},
+          axis lines=left, grid=major, grid style={BorderGray!45}
+        ]
+          \addplot[InkMuted, dashed, thick] coordinates {(0.002,0) (0.01,0) (0.1,-20) (1,-20) (10,0) (50,0)};
+          \addplot[AccentBlue, very thick, domain=0.002:50, samples=100] {10*log10(((1+(10*x)^2)*(1+x^2))/((1+(100*x)^2)*(1+(0.1*x)^2)))};
+          \node[font=\tiny, AccentTeal] at (axis cs:0.035,-3.5) {Lag};
+          \node[font=\tiny, AccentAmber] at (axis cs:3.5,-3.5) {Lead};
+        \end{axis}
+      \end{tikzpicture}\\[0.04cm]
+      \begin{tikzpicture}
+        \begin{axis}[
+          scale only axis, width=4.2cm, height=1.35cm,
+          xmode=log, xmin=0.002, xmax=50, ymin=-65, ymax=65,
+          xtick={0.01,0.1,1,10}, xticklabels={\scriptsize $\frac{1}{\beta T_2}$, \scriptsize $\frac{1}{T_2}$, \scriptsize $\frac{1}{T_1}$, \scriptsize $\frac{\beta}{T_1}$},
+          ytick={-45,0,45}, xlabel={\scriptsize $\omega$}, ylabel={\scriptsize Phase ($^\circ$)},
+          axis lines=left, grid=major, grid style={BorderGray!45}
+        ]
+          \addplot[AccentTeal, very thick, domain=0.002:50, samples=100] {atan(10*x) - atan(100*x) + atan(x) - atan(0.1*x)};
+          \fill[AccentRed] (axis cs:0.316,0) circle (1.5pt) node[above left, font=\tiny]{$\omega_1$};
         \end{axis}
       \end{tikzpicture}\par}
       \scriptsize\centering
-      Achieves $\text{PM} \approx 50.4^\circ$, $\text{GM} = \infty$, $K_v = 20\text{ s}^{-1}$.
+      Combines high $K_v$, high $\omega_{BW}$, and generous PM.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{PD, Rate Feedback \& Compensator Comparison (Stefani 7.8)}
+  \begin{columns}[T]
+    \begin{column}{0.44\textwidth}
+      \begin{keybox}[PD \& Minor-Loop Rate Feedback]
+        \scriptsize
+        \begin{itemize}\setlength{\itemsep}{2pt}
+          \item \textbf{Cascade PD:} $G_c(s) = K_p + K_d s$ adds $+90^\circ$ phase lead with no upper pole, but amplifies high-$\omega$ noise ($\to \frac{K_d s}{\tau_f s + 1}$) and causes derivative kick on steps.
+          \item \textbf{Tachometer / Rate Feedback:} inner loop $H_r(s) = K_t s$ forms $G_{\text{eq}} = \frac{G}{1 + G K_t s}$: raises damping and outer PM \emph{without} adding a zero to $Y/R$ (no derivative kick).
+        \end{itemize}
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.52\textwidth}
+      \scriptsize
+      \textbf{Compensator Selection Matrix:}
+      \vspace{0.05cm}
+      \setlength{\tabcolsep}{2.5pt}
+      \begin{tabular}{@{}llll@{}}
+        \toprule
+        \textbf{Comp.} & \textbf{Steady-State} & \textbf{$\omega_{BW}$} & \textbf{Noise / Risk} \\
+        \midrule
+        Lead & Small change & Increases $\uparrow$ & Noise $\uparrow$ \\
+        Lag & High $K_v$ $\uparrow$ & Decreases $\downarrow$ & Noise $\downarrow$ \\
+        PI & Type $+1$ ($e_{ss}=0$) & Decreases $\downarrow$ & Windup \\
+        Lag-Lead & High $K_v$ $\uparrow$ & Increases $\uparrow$ & Order $+2$ \\
+        Rate FB & Slight $\downarrow$ & Increases $\uparrow$ & No $Y/R$ zero \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Summary \& Frequency-Domain Reference Sheet}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{keybox}[Bode \& Nyquist Essentials]
+        \begin{itemize}\setlength{\itemsep}{1pt}
+          \item \textbf{Sinusoid SS:} $y_{ss} = A|G(j\omega)|\sin(\omega t + \angle G(j\omega))$.
+          \item \textbf{Bode:} $(j\omega)^{\pm N}$ ($\pm 20N\text{ dB/dec}$), $(1+j\omega T)^{\pm 1}$ ($\pm 3\text{ dB}$), quad.\ ($\pm 40\text{ dB/dec}$), RHP zero (lag), $e^{-j\omega T_d}$.
+          \item \textbf{Nyquist:} $Z = N + P$; stable iff $Z=0$ ($N=-P$); detour $s=\epsilon e^{j\theta}\to\infty$.
+          \item \textbf{Margins:} $\text{PM}=180^\circ+\angle L(\omega_{gc})$, $\text{GM}=\frac{1}{|L(\omega_{pc})|}$, $T_{\max}=\frac{\text{PM}_{\text{rad}}}{\omega_{gc}}$.
+        \end{itemize}
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{keybox}[Correlations \& Compensation Rules]
+        \scriptsize
+        \begin{itemize}\setlength{\itemsep}{1pt}
+          \item \textbf{Links:} $\zeta \approx \frac{\text{PM}}{100}$ ($\text{PM}<65^\circ$), $M_r \in [1.0,1.4]$, speed $\propto \omega_{BW}$.
+          \item \textbf{Nichols:} $|G|_{\text{dB}}$ vs.\ $\angle G$ on $M,\alpha$ grid; $K$ shifts vertically.
+          \item \textbf{Lead:} $\sin\phi_m = \frac{1-\alpha}{1+\alpha}$ at $\omega_m = \frac{1}{\sqrt{\alpha}T}$; boosts $\omega_{BW}$.
+          \item \textbf{Lag / PI:} DC gain $\beta$ ($K_v$), drop $\omega_{gc}'$ by $-20\log\beta$ (zero $\frac{\omega_{gc}'}{10}$); lowers $\omega_{BW}$.
+          \item \textbf{Lag-Lead:} high $K_v$ + high $\omega_{BW}$ + generous PM.
+        \end{itemize}
+      \end{keybox}
     \end{column}
   \end{columns}
 \end{frame}

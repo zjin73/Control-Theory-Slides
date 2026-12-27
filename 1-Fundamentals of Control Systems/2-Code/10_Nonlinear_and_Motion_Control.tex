@@ -1,5 +1,7 @@
 \documentclass[aspectratio=169,11pt]{beamer}
 \usepackage{style/control_lecture}
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
 
 \renewcommand{\lecturetopic}{Nonlinear \& Motion Control}
 
@@ -9,133 +11,304 @@
 
 \begin{document}
 
-%----------------------------------------------------------------------
+%======================================================================
+% Slide 1: Cover
 \begin{frame}[plain]
   \titlepage
 \end{frame}
 
-%----------------------------------------------------------------------
+%======================================================================
+% Slide 2: Outline
 \begin{frame}{Outline}
-  \begin{enumerate}\setlength{\itemsep}{4pt}
-    \item \textbf{Non-LTI Behavior \& Remedies:} slow vs.\ fast variation, robust tuning \& gain scheduling (Ellis Ch.\ 12)
-    \item \textbf{Common Nonlinearities \& Describing Functions:} saturation, deadband, friction, backlash \& $N(A)$
-    \item \textbf{Motion Sensors \& Servomotors:} encoders ($1/T$), resolvers, torque ripple, $K_T$/BEMF \& $dq$ control (Ch.\ 14–15)
-    \item \textbf{Compliance \& Mechanical Resonance:} two-inertia model ($\omega_{ar}, \omega_r$) \& five cures (Ellis Ch.\ 16)
-    \item \textbf{Position Loops \& Motion Observers:} P/PI, PI/P, PID, feed-forward, dual-loop \& Luenberger (Ch.\ 17–18)
-    \item \textbf{Worked Example:} two-inertia resonance calculation \& bi-quad notch filter design
+  \small
+  \begin{enumerate}\setlength{\itemsep}{6pt}
+    \item \textbf{Non-LTI Behavior \& Remedies:} slow vs.\ fast time variation, robust tuning \& gain scheduling (Ellis Ch.\ 12)
+    \item \textbf{Common Nonlinearities \& Describing Functions:} saturation, deadband, PWM, hysteresis, backlash, friction \& $N(A)$
+    \item \textbf{Motion Sensors \& Electric Servomotors:} encoders ($1/T$), resolvers, noise, ripple, $K_T$/BEMF \& $dq$ control (Ch.\ 14--15)
+    \item \textbf{Compliance \& Mechanical Resonance:} two-inertia model ($\omega_{ar}, \omega_r$), instability modes \& five cures (Ellis Ch.\ 16)
+    \item \textbf{Position Loops \& Motion Observers:} P/PI, feed-forward, PI/P, PID, dual-loop \& Luenberger observers (Ch.\ 17--18)
+    \item \textbf{Worked Example \& Reference:} two-inertia resonance calculation, prewarped notch design \& summary sheet
   \end{enumerate}
 \end{frame}
 
-%----------------------------------------------------------------------
+%======================================================================
 \section{Non-LTI Systems \& Common Nonlinearities}
 
-\begin{frame}{LTI vs.\ Non-LTI Systems \& Three Engineering Remedies (Ellis 12.1–12.3)}
+%----------------------------------------------------------------------
+% Slide 3: LTI vs. Non-LTI Systems
+\begin{frame}{LTI vs.\ Non-LTI Systems: Slow vs.\ Fast Time Variation (Ellis 12.1--12.2)}
   \footnotesize
-  Real hardware violates \textbf{homogeneity}, \textbf{superposition}, or \textbf{time invariance} (saturating inductors, varying inertia).
-  \vspace{-0.16cm}
+  LTI models require \textbf{homogeneity}, \textbf{superposition}, and \textbf{time invariance}; saturation, varying $J(\theta)$, and flux-torque products violate them.
+  \vspace{-0.06cm}
   \begin{columns}[T]
     \begin{column}{0.48\textwidth}
-      \begin{keybox}[Slow vs.\ Fast Time Variation]
+      \begin{keybox}[Slow Variation ($T_{\text{var}} \ge 10\,T_{\text{settle}}$)]
         \scriptsize
-        For varying $J(t)$: $\tau(t) = J(t)\dot{\omega} + \omega\dot{J}(t)$.
+        Thermal plant with slowly varying capacitance $C(t)$:
+        \abovedisplayskip=1pt \belowdisplayskip=2pt
+        \[
+          T_{\text{cl}}(s) \approx \frac{K_P / C(t)}{s + K_P / C(t)}
+        \]
         \begin{itemize}\setlength{\itemsep}{1pt}
-          \item \textbf{Slow} ($T_{\text{var}} \ge 10\,T_{\text{settle}}$): $\omega\dot{J} \approx 0$; frozen-time $G(s; J_0)$ stays valid.
-          \item \textbf{Fast} ($T_{\text{var}} < 10\,T_{\text{settle}}$): $\omega\dot{J}$ breaks $s$-domain linearity; use time sim.
-          \item \textbf{Rule:} Gain variation $\le \pm 25\%$ ($\sim 2\text{ dB}$) is tolerated by margins.
+          \item Operating point $C_0$ shifts bandwidth cleanly.
+          \item Frozen-time Bode/Nyquist analysis stays valid.
+          \item \textbf{$\pm 25\%$ ($2\text{ dB}$) rule:} Margins absorb $\le 25\%$ gain drift.
         \end{itemize}
       \end{keybox}
     \end{column}
     \begin{column}{0.48\textwidth}
-      \begin{keybox}[Three Remedies for $>25\%$ Variation]
+      \begin{keybox}[Fast Variation ($T_{\text{var}} < 10\,T_{\text{settle}}$)]
         \scriptsize
-        \begin{enumerate}\setlength{\itemsep}{1pt}
-          \item \textbf{Modify Plant:} Pick near-LTI parts (servo valves, oversized cores, sine encoders)---cleanest, higher cost.
-          \item \textbf{Worst-Case Tuning:} Tune inner $K_P$ at \emph{max} plant gain; $K_I$ \& outer loops at \emph{min} gain (loses BW).
-          \item \textbf{Gain Scheduling:} Scale loop gain by $J^*(\theta)$ or $1/G_{\text{est}}$ (PLC updating $K_{VP}$ from roll diameter).
-        \end{enumerate}
+        For time-varying inertia $J(t)$, torque balance becomes:
+        \abovedisplayskip=1pt \belowdisplayskip=2pt
+        \[
+          \tau(t) = \frac{d}{dt}\big(J(t)\omega(t)\big) = J(t)\dot{\omega}(t) + \omega(t)\dot{J}(t)
+        \]
+        \begin{itemize}\setlength{\itemsep}{1pt}
+          \item Significant $\omega\dot{J}(t)$ breaks the pure $\frac{1}{Js}$ integrator.
+          \item $s$-domain block diagrams fail; verify stability via nonlinear time-domain simulation.
+        \end{itemize}
       \end{keybox}
     \end{column}
   \end{columns}
 \end{frame}
 
 %----------------------------------------------------------------------
-\begin{frame}{Static \& Dynamic Nonlinearities I (Ellis 12.4)}
+% Slide 4: Three Engineering Remedies
+\begin{frame}{Three Engineering Remedies for Non-LTI Behavior (Ellis 12.3)}
+  \footnotesize
+  When slow loop-gain variation exceeds $\pm 25\%$ ($>2\text{ dB}$), apply one of three strategies:
+  \vspace{0.04cm}
   \begin{columns}[T]
-    \begin{column}{0.24\textwidth}
-      {\centering
-      \begin{tikzpicture}[scale=0.68]
-        \draw[->, InkDark] (-1.2,0) -- (1.3,0);
-        \draw[->, InkDark] (0,-1.1) -- (0,1.1);
-        \draw[AccentBlue, very thick] (-1.1,-0.75) -- (-0.65,-0.75) -- (0.65,0.75) -- (1.1,0.75);
-      \end{tikzpicture}\par}
-      \scriptsize
-      \textbf{1.\ Saturation:} Clamps actuator / drops $L(i)$ or $K_T$ at peak current. Causes \textbf{integrator windup}; cure via clamping + anti-windup sync at $\sim 120\%$ max.
+    \begin{column}{0.48\textwidth}
+      \begin{keybox}[1.\ Modify Plant \& 2.\ Worst-Case Tuning]
+        \scriptsize
+        \begin{itemize}\setlength{\itemsep}{2pt}
+          \item \textbf{Modify the Plant:} Use near-LTI parts (servo valves, oversized cores, sine encoders)---cleanest, higher cost.
+          \item \textbf{Worst-Case Robust Tuning:}
+            Tune inner $K_P$ at \emph{max} plant gain (avoids oscillation); tune $K_I$ and outer loops at \emph{min} gain (worst inner-loop phase lag).
+          \item \emph{Penalty:} Bandwidth drops proportionally to gain variation ($4\times$ gain drop $\Rightarrow 4\times$ slower BW).
+        \end{itemize}
+      \end{keybox}
     \end{column}
-    \begin{column}{0.24\textwidth}
-      {\centering
-      \begin{tikzpicture}[scale=0.68]
-        \draw[->, InkDark] (-1.2,0) -- (1.3,0);
-        \draw[->, InkDark] (0,-1.1) -- (0,1.1);
-        \draw[AccentTeal, very thick] (-1.1,-0.7) -- (-0.4,0) -- (0.4,0) -- (1.1,0.7);
-      \end{tikzpicture}\par}
-      \scriptsize
-      \textbf{2.\ Deadband:} Zero gain for small inputs (PWM inverter dead-time, valve overlap). Cure via inverse-deadband jump ($\le$ true deadband) + $K_I$.
-    \end{column}
-    \begin{column}{0.24\textwidth}
-      {\centering
-      \begin{tikzpicture}[scale=0.68]
-        \draw[->, InkDark] (-1.2,0) -- (1.3,0);
-        \draw[->, InkDark] (0,-1.1) -- (0,1.1);
-        \draw[AccentAmber, very thick] (-1.1,-0.7) -- (0.4,-0.7) -- (0.4,0.7) -- (1.1,0.7);
-        \draw[AccentAmber, very thick] (0.4,0.7) -- (-0.4,0.7) -- (-0.4,-0.7);
-      \end{tikzpicture}\par}
-      \scriptsize
-      \textbf{3.\ Hysteresis:} On/off bang-bang band (thermostat). Uniformly stable, zero phase lag, but never quiescent; band trades error vs.\ switching rate.
-    \end{column}
-    \begin{column}{0.24\textwidth}
-      {\centering
-      \begin{tikzpicture}[scale=0.68]
-        \draw[->, InkDark] (-0.1,0) -- (2.3,0);
-        \draw[->, InkDark] (0,-0.1) -- (0,1.1);
-        \draw[AccentRed, very thick] (0,0) -- (0,0.8) -- (0.55,0.8) -- (0.55,0) -- (1.1,0) -- (1.1,0.8) -- (1.65,0.8) -- (1.65,0) -- (2.1,0);
-      \end{tikzpicture}\par}
-      \scriptsize
-      \textbf{4.\ PWM Stage:} Varies duty cycle at fixed $f_{\text{PWM}}$; low transistor loss. Inductance smooths current; dead-time creates small deadband \& ripple.
+    \begin{column}{0.48\textwidth}
+      \begin{keybox}[3.\ Gain Scheduling]
+        \scriptsize
+        Insert inverse model $1/G_{\text{est}}$ (or scale $K_{VP} \propto J^*(\theta)$):
+        \vspace{0.02cm}
+        \begin{center}
+          \begin{tikzpicture}[scale=0.52, transform shape]
+            \node (r) {\scriptsize $r$};
+            \node[sum, right=0.22cm of r] (s) {};
+            \node[smallblock, right=0.22cm of s] (kp) {$K_P$};
+            \node[smallblock, right=0.26cm of kp, draw=AccentBlue] (gs) {\color{AccentBlue}$C^*(t)$};
+            \node[smallblock, right=0.26cm of gs] (p) {$\frac{1}{C(t)s}$};
+            \node[branch, right=0.2cm of p] (by) {};
+            \node[right=0.22cm of by] (y) {\scriptsize $y$};
+            \draw[ctrl] (r) -- (s);
+            \draw[ctrl] (s) -- (kp);
+            \draw[ctrl] (kp) -- (gs);
+            \draw[ctrl] (gs) -- (p);
+            \draw[ctrl] (p) -- (y);
+            \draw[ctrl] (by) |- ($(kp.south)+(0,-0.38)$) -| node[pos=0.92, right, font=\tiny]{$-$} (s);
+          \end{tikzpicture}
+        \end{center}
+        \begin{itemize}\setlength{\itemsep}{1pt}
+          \item Cancels slow drift if predicted within $\pm 25\%$ (e.g.\ PLC scaling $K_{VP}$ from roll diameter).
+          \item Limited by supervisory update rate for fast swings.
+        \end{itemize}
+      \end{keybox}
     \end{column}
   \end{columns}
 \end{frame}
 
 %----------------------------------------------------------------------
-\begin{frame}{Static \& Dynamic Nonlinearities II: Backlash, Inertia \& Friction (Ellis 12.4)}
+% Slide 5: Nonlinearities I: Plant Saturation & Deadband
+\begin{frame}{Nonlinearities I: Plant Saturation \& Deadband (Ellis 12.4.1--12.4.2)}
   \begin{columns}[T]
-    \begin{column}{0.45\textwidth}
+    \begin{column}{0.48\textwidth}
+      {\centering
+      \begin{tikzpicture}[scale=0.66]
+        \draw[->, InkDark] (-1.8,0) -- (1.9,0) node[right, font=\tiny]{$u$};
+        \draw[->, InkDark] (0,-0.95) -- (0,1.05) node[above, font=\tiny]{$y$};
+        \draw[dashed, InkMuted] (-1.3,-0.95) -- (1.3,0.95);
+        \draw[AccentBlue, very thick] (-1.6,-0.75) -- (-0.95,-0.75) -- (0.95,0.75) -- (1.6,0.75);
+        \node[font=\tiny, AccentBlue] at (1.25,0.42) {Clamped};
+      \end{tikzpicture}\par}
+      \vspace{-0.05cm}
+      \begin{keybox}[Plant Saturation]
+        \scriptsize
+        \begin{itemize}\setlength{\itemsep}{1.5pt}
+          \item Core saturation lowers $L(i) \approx L_0 - L_2 i^2$ or motor $K_T$.
+          \item \textbf{Denominator saturation} ($1/L(i)$) \emph{raises} loop gain and erodes margins; \textbf{numerator saturation} lowers gain.
+          \item \emph{Cure:} Gain-schedule $G_C(i) = 1 - \frac{L_2}{L_0}i^2$.
+        \end{itemize}
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      {\centering
+      \begin{tikzpicture}[scale=0.66]
+        \draw[->, InkDark] (-1.8,0) -- (1.9,0) node[right, font=\tiny]{$u$};
+        \draw[->, InkDark] (0,-0.95) -- (0,1.05) node[above, font=\tiny]{$y$};
+        \draw[AccentTeal, very thick] (-1.6,-0.75) -- (-0.5,0) -- (0.5,0) -- (1.6,0.75);
+        \draw[AccentAmber, thick, dashed] (-1.45,-0.95) -- (0,-0.45) -- (0,0.45) -- (1.45,0.95);
+        \node[font=\tiny, AccentTeal] at (0.85,-0.25) {$|u|\le\delta$};
+        \node[font=\tiny, AccentAmber] at (-1.0,0.68) {Inv.\ comp.};
+      \end{tikzpicture}\par}
+      \vspace{-0.05cm}
+      \begin{keybox}[Deadband]
+        \scriptsize
+        \begin{itemize}\setlength{\itemsep}{1.5pt}
+          \item Zero gain for $|u| \le \delta$ (valve overlap, PWM dead-time) lowers small-signal gain and causes hunting.
+          \item \emph{Cure:} Inverse-deadband jump $\le \delta_{\text{true}}$ (overcompensation $> \delta_{\text{true}}$ causes oscillation) + $K_I$.
+        \end{itemize}
+      \end{keybox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+% Slide 6: Nonlinearities II: Power-Converter Saturation, PWM & Hysteresis
+\begin{frame}{Nonlinearities II: Power-Converter Saturation, PWM \& Hysteresis (Ellis 12.4.8--12.4.10)}
+  \begin{columns}[T]
+    \begin{column}{0.315\textwidth}
+      \begin{keybox}[Converter Saturation]
+        \scriptsize\raggedright
+        Actuator clamps at $\pm U_{\max}$ (gain drops to $0$).
+        \begin{itemize}\setlength{\itemsep}{1pt}
+          \item Integrator \textbf{windup} causes large overshoot while unwinding.
+          \item \textbf{Anti-windup sync:} Reset $I$-state when $|u_{\text{PI}}| > 120\%\,U_{\max}$ ($20\text{--}100\%$ margin avoids chatter), then clamp at $\pm U_{\max}$.
+        \end{itemize}
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.315\textwidth}
+      {\centering
+      \begin{tikzpicture}[scale=0.44]
+        \draw[->, InkDark] (-0.1,0) -- (3.0,0) node[right, font=\tiny]{$t$};
+        \draw[->, InkDark] (0,-0.1) -- (0,1.1) node[above, font=\tiny]{$V$};
+        \draw[AccentRed, very thick] (0,0) -- (0,0.85) -- (0.7,0.85) -- (0.7,0) -- (1.35,0) -- (1.35,0.85) -- (2.05,0.85) -- (2.05,0) -- (2.7,0);
+        \draw[dashed, AccentBlue, thick] (0,0.45) -- (2.7,0.45);
+        \node[font=\tiny, AccentBlue] at (2.2,0.64) {$V_{\text{avg}}$};
+      \end{tikzpicture}\par}
+      \vspace{-0.12cm}
+      \begin{keybox}[PWM Stage]
+        \scriptsize\raggedright
+        \begin{itemize}\setlength{\itemsep}{1pt}
+          \item Switches $\pm U_{\text{bus}}$ at fixed $f_{\text{PWM}}$; low transistor loss.
+          \item $L$ smooths pulses; adds ripple \& EMI.
+          \item \textbf{Dead-time} $t_d$ gives deadband $t_d f_{\text{PWM}} U_{\text{bus}}$.
+        \end{itemize}
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.315\textwidth}
+      {\centering
+      \begin{tikzpicture}[scale=0.44]
+        \draw[->, InkDark] (-1.5,0) -- (1.6,0) node[right, font=\tiny]{$e$};
+        \draw[->, InkDark] (0,-0.95) -- (0,1.1) node[above, font=\tiny]{$u$};
+        \draw[AccentAmber, very thick] (-1.3,-0.75) -- (0.55,-0.75) -- (0.55,0.75) -- (1.3,0.75);
+        \draw[AccentAmber, very thick] (0.55,0.75) -- (-0.55,0.75) -- (-0.55,-0.75);
+        \draw[->, AccentAmber] (0.55,-0.1) -- (0.55,0.2);
+        \draw[->, AccentAmber] (-0.55,0.2) -- (-0.55,-0.1);
+      \end{tikzpicture}\par}
+      \vspace{-0.12cm}
+      \begin{keybox}[Hysteresis (Bang-Bang)]
+        \scriptsize\raggedright
+        \begin{itemize}\setlength{\itemsep}{1pt}
+          \item Switches ON/OFF across band $\pm h$.
+          \item \textbf{Pros:} Uniformly stable, zero phase lag.
+          \item \textbf{Cons:} Never quiescent; $h$ trades error vs.\ switching rate.
+        \end{itemize}
+      \end{keybox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+% Slide 7: Nonlinearities III: Backlash / Reversal Shift & Apparent Inertia
+\begin{frame}{Nonlinearities III: Backlash / Reversal Shift \& Inertia Variation (Ellis 12.4.3--12.4.4)}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      {\centering
+      \begin{tikzpicture}[scale=0.48]
+        \draw[->, InkDark] (-1.8,0) -- (1.9,0) node[right, font=\tiny]{$u$};
+        \draw[->, InkDark] (0,-0.85) -- (0,1.05) node[above, font=\tiny]{$y$};
+        \draw[AccentBlue, very thick] (0,0) -- (1.5,0.95);
+        \draw[AccentRed, very thick] (0,0) -- (-1.6,-0.5);
+        \node[font=\tiny, AccentBlue] at (1.15,0.42) {$G_P$};
+        \node[font=\tiny, AccentRed] at (-1.05,-0.58) {$G_N \neq G_P$};
+      \end{tikzpicture}\par}
+      \vspace{-0.10cm}
+      \begin{keybox}[Backlash \& Reversal Shift]
+        \scriptsize\raggedright
+        \begin{itemize}\setlength{\itemsep}{1pt}
+          \item \textbf{Gear Backlash:} Tooth clearance creates reversal deadband and limit cycles.
+          \item \textbf{Reversal Shift:} Asymmetric gain ($G_P \neq G_N$, e.g.\ heating vs.\ cooling).
+          \item \emph{Cures:} Dual-loop encoders (backlash); polarity scheduling ($G_P \neq G_N$).
+        \end{itemize}
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      {\centering
+      \begin{tikzpicture}[scale=0.48]
+        \fill[SoftBg, draw=InkDark, thick] (0,0) circle (0.22);
+        \draw[AccentBlue, line width=2pt] (0.18,0.1) -- (1.15,0.68);
+        \fill[InkDark] (1.15,0.68) circle (0.11);
+        \draw[AccentTeal, line width=2pt] (1.15,0.68) -- (2.25,0.88);
+        \fill[AccentRed] (2.25,0.88) circle (0.16);
+        \node[font=\tiny, InkDark] at (0,-0.42) {Shoulder};
+        \node[font=\tiny, InkDark] at (1.15,0.98) {Elbow $\theta$};
+        \node[font=\tiny, AccentRed] at (2.4,0.52) {$m_{\text{load}}$};
+      \end{tikzpicture}\par}
+      \vspace{-0.10cm}
+      \begin{keybox}[Apparent Inertia Variation $J(\theta)$]
+        \scriptsize\raggedright
+        \begin{itemize}\setlength{\itemsep}{1pt}
+          \item Reflected $J(\theta)$ varies with robot pose ($\le 10\times$) or unwinding roll radius.
+          \item \emph{Cure:} Schedule $K_{VP} \propto J^*(\theta)$ in velocity loop.
+          \item \emph{Limit:} High $J_L/J_M$ triggers resonance before full gain restoration.
+        \end{itemize}
+      \end{keybox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+% Slide 8: Nonlinearities IV: Friction Models & Stick-Slip
+\begin{frame}{Nonlinearities IV: Friction Models \& Stick-Slip (Ellis 12.4.5)}
+  \begin{columns}[T]
+    \begin{column}{0.46\textwidth}
       {\centering
       \begin{tikzpicture}
         \begin{axis}[
-          scale only axis, width=3.8cm, height=1.02cm,
-          xmin=-3, xmax=3, ymin=-2.1, ymax=2.1,
+          scale only axis, width=4.4cm, height=2.0cm,
+          xmin=-3.1, xmax=3.2, ymin=-2.1, ymax=2.2,
           xtick=\empty, ytick=\empty,
-          xlabel={\scriptsize $\omega$}, ylabel={\scriptsize $\tau_f$},
-          axis lines=center
+          axis lines=center,
+          clip=false
         ]
           \addplot[AccentBlue, very thick, domain=0.04:2.8, samples=60] {0.8 + 0.6*exp(-3*x) + 0.25*x};
           \addplot[AccentBlue, very thick, domain=-2.8:-0.04, samples=60] {-0.8 - 0.6*exp(3*x) + 0.25*x};
           \draw[AccentBlue, very thick] (axis cs:0,-1.4) -- (axis cs:0,1.4);
-          \node[font=\tiny, AccentRed] at (axis cs:0.95,1.55) {Stribeck};
-          \node[font=\tiny, InkMuted] at (axis cs:1.95,0.7) {Coulomb+Viscous};
+          \node[font=\tiny, InkDark, anchor=west] at (axis cs:3.15,0) {$\omega$};
+          \node[font=\tiny, InkDark, anchor=south] at (axis cs:0,2.15) {$\tau_f$};
+          \node[font=\tiny, AccentRed, anchor=west] at (axis cs:0.35,1.62) {Stribeck ($\tau_{\text{stic}}$)};
+          \node[font=\tiny, AccentTeal, anchor=north west] at (axis cs:1.35,0.85) {$\tau_C + B\omega$};
         \end{axis}
       \end{tikzpicture}\par}
-      \vspace{-0.05cm}
-      \scriptsize
-      \textbf{Stick-Slip:} Negative Stribeck slope ($\tau_{\text{stic}} > \tau_{\text{Coul}}$) + compliance causes limit cycles unless $\tau_{\text{stic}} < 0.7\,\tau_{\text{Coul}}$.
-    \end{column}
-    \begin{column}{0.51\textwidth}
-      \begin{keybox}[Backlash, Varying Inertia \& Friction Compensation]
+      \vspace{0.02cm}
+      \begin{takeaway}
         \scriptsize
-        \begin{itemize}\setlength{\itemsep}{0pt}
-          \item \textbf{Backlash / Reversal Shift:} Gear deadband or asymmetric gain ($G_P \neq G_N$); use dual-loop or polarity scheduling.
-          \item \textbf{Apparent Inertia $J(\theta)$:} Robot arm/roll changes reflected $J$; scale $K_{VP} \propto J^*(\theta)$.
-          \item \textbf{FF Friction:} $\tau_{\text{ff}} = \hat{\tau}_C\operatorname{sgn}(\omega_{\text{cmd}}) + \hat{B}\omega_{\text{fb}}$ ($\omega_{\text{cmd}}$ avoids chatter).
+        \textbf{Stick-Slip Threshold:} Eliminated if $\tau_{\text{stic}} < 0.7\,\tau_C$; compliant couplings worsen windup before breakaway.
+      \end{takeaway}
+    \end{column}
+    \begin{column}{0.50\textwidth}
+      \begin{keybox}[Friction Components \& Micro-Dynamics]
+        \scriptsize
+        \begin{itemize}\setlength{\itemsep}{1pt}
+          \item \textbf{Coulomb ($\tau_C\operatorname{sgn}\omega$):} Constant sliding torque; jumps at zero.
+          \item \textbf{Viscous ($B\omega$):} Linear damping proportional to speed.
+          \item \textbf{Stribeck ($<0.1\text{ RPM}$):} Negative slope ($\tau_{\text{stic}} \to \tau_C$) acts as negative damping $\implies \sim 1\text{ Hz}$ stick-slip cycles.
+          \item \textbf{Dahl Effect:} Elastic bristles ($\sim 10^{-5}\text{ m}$) give $\tau_f \propto \Delta P$ before breakaway.
         \end{itemize}
       \end{keybox}
     \end{column}
@@ -143,36 +316,50 @@
 \end{frame}
 
 %----------------------------------------------------------------------
-\begin{frame}{Nonlinear Intuition \& Describing Function Analysis}
-  \footnotesize
-  For nonlinearity $y = \phi(x)$ with $x = A\sin\omega t$, fundamental harmonic gain is $N(A) = \frac{B_1 + jA_1}{A}$; limit-cycle balance is $L(j\omega) = -\frac{1}{N(A)}$.
-  \vspace{-0.16cm}
+% Slide 9: Feed-Forward Friction Compensation & Dither
+\begin{frame}{Feed-Forward Friction Compensation \& High-Frequency Dither}
+  \begin{center}
+    \begin{tikzpicture}[scale=0.60, transform shape]
+      \node (wc) {\scriptsize $\omega_{\text{cmd}}$};
+      \node[sum, right=0.4cm of wc] (s1) {};
+      \node[smallblock, right=0.4cm of s1] (vc) {Vel.\ PI};
+      \node[sum, right=0.45cm of vc] (s2) {};
+      \node[smallblock, right=0.4cm of s2] (cc) {Cur.\ Loop};
+      \node[smallblock, right=0.4cm of cc] (m) {Motor};
+      \node[branch, right=0.3cm of m] (bw) {};
+      \node[right=0.3cm of bw] (w) {\scriptsize $\omega$};
+      \node[smallblock, above=0.38cm of vc, draw=AccentBlue] (fc) {\color{AccentBlue}$\hat{\tau}_C\operatorname{sgn}(\omega_{\text{cmd}})$};
+      \node[smallblock, below=0.38cm of cc, draw=AccentTeal] (fb) {\color{AccentTeal}$\hat{B}\,\omega_{\text{fb}}$};
+      \draw[ctrl] (wc) -- (s1);
+      \draw[ctrl] (s1) -- (vc);
+      \draw[ctrl] (vc) -- (s2);
+      \draw[ctrl] (s2) -- (cc);
+      \draw[ctrl] (cc) -- (m);
+      \draw[ctrl] (m) -- (w);
+      \draw[ctrlblue] ($(wc)!0.45!(s1)$) |- (fc);
+      \draw[ctrlblue] (fc) -| node[pos=0.9, right, font=\tiny]{$+$} (s2);
+      \draw[ctrl] (bw) |- ($(fb.south)+(0,-0.2)$) -| (s1);
+      \draw[ctrl, AccentTeal] (bw) |- (fb);
+      \draw[ctrl, AccentTeal] (fb) -| node[pos=0.9, left, font=\tiny]{$+$} (s2);
+    \end{tikzpicture}
+  \end{center}
+  \vspace{-0.08cm}
   \begin{columns}[T]
-    \begin{column}{0.45\textwidth}
-      {\centering
-      \begin{tikzpicture}[scale=0.40]
-        \draw[->, InkDark] (-2.7,0) -- (0.7,0) node[right, font=\tiny]{Re};
-        \draw[->, InkDark] (0,-1.35) -- (0,0.85) node[above, font=\tiny]{Im};
-        \draw[very thick, AccentBlue, postaction={decorate},
-          decoration={markings, mark=at position 0.52 with {\arrow{Stealth}}}]
-          (-0.2,-1.2) .. controls (-1.8,-1.15) and (-2.1,-0.32) .. (-1.65,0) .. controls (-1.1,0.3) and (-0.25,0.1) .. (0,0);
-        \draw[very thick, AccentRed, ->] (-0.95,0) -- (-2.55,0) node[above left, font=\tiny]{$-\frac{1}{N(A)}$};
-        \fill[AccentAmber] (-1.65,0) circle (2.4pt);
-        \node[below left, font=\tiny, AccentAmber] at (-1.45,-0.05) {Limit cycle $(A^*,\omega^*)$};
-        \fill[InkDark] (-0.95,0) circle (1.8pt) node[above, font=\tiny]{$-1$};
-        \node[font=\tiny, AccentBlue] at (-1.9,-0.95) {$L(j\omega)$};
-      \end{tikzpicture}\par}
-    \end{column}
-    \begin{column}{0.51\textwidth}
-      \begin{keybox}[Saturation Gain Reduction \& Limit Cycles]
+    \begin{column}{0.48\textwidth}
+      \begin{keybox}[Command vs.\ Feedback Compensation]
         \scriptsize
-        \begin{itemize}\setlength{\itemsep}{0pt}
-          \item \textbf{Ideal Saturation ($\pm\Delta$):} Gain drops for $A > \Delta$:
-            \vspace{-3pt}
-            {\tiny\[
-              N(A) = \frac{2}{\pi}\!\left(\arcsin\frac{\Delta}{A} + \frac{\Delta}{A}\sqrt{1 - \frac{\Delta^2}{A^2}}\right) \in (0, 1]
-            \]}
-          \item \textbf{Nyquist Intersection:} $-1/N(A)$ traces $(-\infty, -1]$ on the negative real axis. Crossing $L(j\omega)$ predicts a \textbf{limit cycle} $(A^*, \omega^*)$ (stable if growing $A$ exits).
+        \begin{itemize}\setlength{\itemsep}{2pt}
+          \item \textbf{Coulomb FF:} Inject $\hat{\tau}_C \operatorname{sgn}(\omega_{\text{cmd}})$ using \emph{commanded} speed; using $\omega_{\text{fb}}$ causes violent sign-flip chatter at zero speed!
+          \item \textbf{Viscous FF:} Cancel damping cleanly via $\hat{B}\,\omega_{\text{fb}}$.
+        \end{itemize}
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{keybox}[Mitigating Stiction \& Stick-Slip]
+        \scriptsize
+        \begin{itemize}\setlength{\itemsep}{2pt}
+          \item \textbf{High-Frequency Dither:} Add small high-frequency oscillation (above mechanical BW) to prevent settling into static stiction.
+          \item \textbf{Mechanical / Sensing:} Use roller bearings, way lubricants, stiff couplings, or a tiny rest deadband.
         \end{itemize}
       \end{keybox}
     \end{column}
@@ -180,75 +367,310 @@
 \end{frame}
 
 %----------------------------------------------------------------------
+% Slide 10: Describing Function Analysis
+\begin{frame}{Describing Function Analysis ($N(A)$): Theory \& Saturation Derivation}
+  \begin{columns}[T]
+    \begin{column}{0.53\textwidth}
+      \begin{keybox}[Fundamental Harmonic Gain for Odd $\phi(x)$]
+        \scriptsize\raggedright
+        For $x(t) = A\sin\omega t$, keep fundamental $B_1\sin\omega t + A_1\cos\omega t$:
+        \abovedisplayskip=1pt \belowdisplayskip=1pt
+        {\scriptsize\[
+          N(A) = \frac{Y_1}{A}\angle\phi_1 = \frac{B_1 + j A_1}{A}
+        \]}
+        where $B_1 = \frac{1}{\pi}\int_0^{2\pi}\phi(A\sin\theta)\sin\theta\,d\theta$.
+        For \textbf{ideal saturation} ($\pm\Delta$, slope $1$, $A > \Delta$, $\alpha = \arcsin\frac{\Delta}{A}$, $A_1 = 0$):
+        \abovedisplayskip=1pt \belowdisplayskip=1pt
+        {\tiny\begin{align*}
+          N(A) &= \frac{4}{\pi A}\!\left(\int_0^\alpha A\sin^2\theta\,d\theta + \int_\alpha^{\pi/2}\!\!\Delta\sin\theta\,d\theta\right) \\
+          &= \frac{2}{\pi}\!\left(\arcsin\frac{\Delta}{A} + \frac{\Delta}{A}\sqrt{1 - \frac{\Delta^2}{A^2}}\right) \in (0, 1]
+        \end{align*}}
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.43\textwidth}
+      {\centering
+      \begin{tikzpicture}
+        \begin{axis}[
+          scale only axis, width=4.2cm, height=2.55cm,
+          xmin=0, xmax=5, ymin=0, ymax=1.15,
+          xlabel={\scriptsize Normalized Amplitude $A/\Delta$},
+          ylabel={\scriptsize $N(A)$},
+          xlabel style={yshift=2pt}, ylabel style={yshift=-2pt},
+          xtick={0,1,2,3,4,5}, ytick={0,0.5,1},
+          tick label style={font=\tiny},
+          grid=both, grid style={BorderGray!50}
+        ]
+          \addplot[AccentBlue, very thick, domain=0:1, samples=5] {1};
+          \addplot[AccentBlue, very thick, domain=1.001:5, samples=80]
+            {(2/pi)*(rad(asin(1/x)) + (1/x)*sqrt(1 - 1/(x^2)))};
+          \draw[dashed, InkMuted] (axis cs:1,0) -- (axis cs:1,1);
+          \node[font=\tiny, AccentBlue, anchor=west] at (axis cs:1.3,0.85) {$N(A)\to \frac{4\Delta}{\pi A}$};
+        \end{axis}
+      \end{tikzpicture}\par}
+      \vspace{0.02cm}
+      \scriptsize
+      Single-valued odd $\phi(x) \implies A_1 = 0$ (zero phase shift); hysteresis/backlash adds negative phase $\phi_1 < 0$.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+% Slide 11: Predicting Nonlinear Limit Cycles via Nyquist
+\begin{frame}{Predicting Nonlinear Limit Cycles via Nyquist ($L(j\omega) = -1/N(A)$)}
+  \begin{columns}[T]
+    \begin{column}{0.46\textwidth}
+      {\centering
+      \begin{tikzpicture}[scale=0.60]
+        \draw[->, InkDark] (-3.2,0) -- (0.8,0) node[right, font=\tiny]{Re};
+        \draw[->, InkDark] (0,-1.65) -- (0,1.05) node[above, font=\tiny]{Im};
+        \draw[very thick, AccentBlue, postaction={decorate},
+          decoration={markings, mark=at position 0.45 with {\arrow{Stealth}}, mark=at position 0.78 with {\arrow{Stealth}}}]
+          (-0.2,-1.5) .. controls (-2.0,-1.5) and (-2.55,-0.4) .. (-2.0,0)
+          .. controls (-1.4,0.4) and (-0.35,0.2) .. (0,0);
+        \draw[very thick, AccentRed, ->] (-0.95,0) -- (-3.0,0) node[above, font=\tiny]{$-1/N(A)$ ($A\uparrow$)};
+        \fill[InkDark] (-0.95,0) circle (2pt) node[above, font=\tiny]{$-1$};
+        \fill[AccentAmber] (-2.0,0) circle (2.8pt);
+        \node[below left, font=\tiny, AccentAmber] at (-1.85,-0.08) {Limit cycle $(A^*,\omega^*)$};
+        \node[font=\tiny, AccentBlue] at (-2.2,-1.15) {$L(j\omega)$};
+      \end{tikzpicture}\par}
+      \vspace{0.06cm}
+      \scriptsize
+      \textbf{Harmonic Balance:} $1 + N(A)L(j\omega) = 0 \iff L(j\omega) = -\frac{1}{N(A)}$.
+    \end{column}
+    \begin{column}{0.50\textwidth}
+      \begin{keybox}[Limit-Cycle Existence \& Stability]
+        \scriptsize\raggedright
+        \begin{itemize}\setlength{\itemsep}{1.5pt}
+          \item \textbf{Intersection:} Crossing of $L(j\omega)$ and $-1/N(A)$ predicts oscillation $(A^*, \omega^*)$.
+          \item \textbf{Stable Limit Cycle:} If $A^* + \delta A$ moves $-1/N(A)$ \emph{outside} the $L(j\omega)$ encirclement, $A$ decays back to $A^*$.
+          \item \textbf{Unstable Limit Cycle:} If $A^* + \delta A$ moves $-1/N(A)$ \emph{inside}, amplitude diverges.
+          \item \textbf{Filtering Hypothesis:} Assumes $L(j\omega)$ attenuates higher harmonics $3\omega^*, 5\omega^*$.
+        \end{itemize}
+      \end{keybox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%======================================================================
 \section{Motion Sensors \& Electric Servomotors}
 
-\begin{frame}{Motion Feedback Sensors: Encoders vs.\ Resolvers (Ellis Ch.\ 14)}
+%----------------------------------------------------------------------
+% Slide 12: Motion Feedback Sensors I: Encoders
+\begin{frame}{Motion Sensors I: Optical Encoders, Quadrature \& $1/T$ Interpolation (Ellis 14.1--14.2, 14.5)}
   \begin{columns}[T]
     \begin{column}{0.48\textwidth}
-      \begin{keybox}[Optical Encoders]
+      \begin{keybox}[Quadrature \& Sine Encoders]
         \scriptsize
-        \begin{itemize}\setlength{\itemsep}{1pt}
-          \item \textbf{Quadrature (A-quad-B):} $90^\circ$ channels give $4\times$ counts ($1000\text{ lines} \to 4000\text{ cts/rev}$); negligible lag.
-          \item \textbf{$1/T$ Interpolation:} Time edges via $\mu\text{s}$ timer: $v_N = \frac{P_N - P_{N-1}}{t_N - t_{N-1}}$, removing sample-beating noise.
-          \item \textbf{Sine Encoders:} Interpolate analog $\sin/\cos$ $250\text{--}1000\times$ ($\ge 10^6\text{ cts/rev}$) without MHz limits.
+        \begin{itemize}\setlength{\itemsep}{2pt}
+          \item \textbf{A-quad-B Decoding:} $90^\circ$ channels yield $4\times$ edges/line ($1000\text{ lines} \to 4000\text{ cts/rev}$) + direction; negligible lag.
+          \item \textbf{MHz Limit:} $20{,}000\text{ lines}$ at $3000\text{ RPM} = 1\text{ MHz}$ output cap.
+          \item \textbf{Sine Encoders:} Analog $\sin/\cos$ ($500\text{--}2000\text{ lines/rev}$) interpolated $250\text{--}1000\times$ ($\ge 10^6\text{ cts/rev}$) without slot-fringing or MHz cable limits.
         \end{itemize}
       \end{keybox}
     \end{column}
     \begin{column}{0.48\textwidth}
-      \begin{keybox}[Resolvers \& R-to-D Conversion (RDC)]
+      {\centering
+      \begin{tikzpicture}[scale=0.62]
+        \draw[->, InkDark] (0,0) -- (4.4,0) node[right, font=\tiny]{$t$};
+        \draw[->, InkDark] (0,0) -- (0,1.75) node[above, font=\tiny]{$P$};
+        \draw[dashed, InkMuted] (0.2,0) -- (4.1,1.65);
+        \draw[AccentBlue, thick] (0.2,0) -| (0.9,0.38) -| (1.7,0.76) -| (2.5,1.14) -| (3.3,1.52) -- (4.1,1.52);
+        \draw[AccentRed, dashed] (0.5,0) -- (0.5,1.6) node[above, font=\tiny]{$k{-}1$};
+        \draw[AccentRed, dashed] (2.9,0) -- (2.9,1.6) node[above, font=\tiny]{$k$};
+        \draw[<->, AccentTeal, thick] (0.9,0.2) -- (3.3,0.2) node[midway, below, font=\tiny]{$t_N - t_{N-1}$};
+      \end{tikzpicture}\par}
+      \vspace{-0.05cm}
+      \begin{keybox}[$1/T$ Clock-Pulse Interpolation]
         \scriptsize
-        \begin{itemize}\setlength{\itemsep}{1pt}
-          \item \textbf{Rotating Transformer:} Rugged, brushless, tolerates heat/dirt; outputs carrier-modulated $\sin\theta,\cos\theta$.
-          \item \textbf{Tracking RDC:} PI loop drives $\sin(\theta_{\text{res}}-\theta_{\text{RD}})\approx 0$:
-            $\frac{P_{\text{RD}}}{P_{\text{RES}}}=\frac{K_{PRD}s+K_{IRD}}{s^2+K_{PRD}s+K_{IRD}}$ (2nd-order LPF, $300\text{--}600\text{ Hz}$ BW).
-          \item \textbf{Multispeed ($N\times$):} Cuts error by $N$, but raises ripple freq.\ $N\times$ and caps max RPM.
-        \end{itemize}
+        Hardware timer ($\sim 1\;\mu\text{s}$) timestamps exact encoder edges:
+        \abovedisplayskip=1pt \belowdisplayskip=1pt
+        \[
+          v_N = \frac{P_N - P_{N-1}}{t_N - t_{N-1}}
+        \]
+        Removes fixed-sample beating noise; adds lag at low speed.
       \end{keybox}
     \end{column}
   \end{columns}
 \end{frame}
 
 %----------------------------------------------------------------------
-\begin{frame}{Resolution Noise, High Gain \& Cyclic Torque Ripple (Ellis 14.4–14.7)}
-  \begin{columns}[T]
-    \begin{column}{0.48\textwidth}
-      \begin{keybox}[Encoder Quantization \& Gain Amplification]
-        \scriptsize
-        \begin{itemize}\setlength{\itemsep}{1.5pt}
-          \item \textbf{Quantization Pulses:} Simple differences $(P_N - P_{N-1})/T$ emit a $T$-wide spike at each 1-count step.
-          \item \textbf{Gain Amplification:} High-BW servos need large $K_{VP}$ (or $K_{PD}$), and $K_{VP} \propto J$ $\implies$ current spikes scale with $K_{VP}/\Delta P$!
-          \item \textbf{Trade-off:} LPF smoothing cuts noise but adds phase lag.
-        \end{itemize}
-      \end{keybox}
-    \end{column}
-    \begin{column}{0.48\textwidth}
-      \begin{keybox}[Cyclic Error \& Torque Ripple]
-        \scriptsize
-        \begin{itemize}\setlength{\itemsep}{1.5pt}
-          \item \textbf{Harmonic Error:} Cyclic error $P_E = P_{\text{peak}}\cos(NP)$ gives velocity error $V_{E,\text{peak}}/V = N\,P_{\text{peak}}$.
-          \item \textbf{Torque Ripple:} $\frac{T_M(s)}{P_E(s)} \approx \frac{s^2 K_{VP} K_T}{s + 2\pi f_{BW}}$ ($\approx s^2 J$ for $f \ll f_{BW}$, $\approx s K_{VP} K_T$ for $f \gg f_{BW}$).
-          \item \textbf{Paradox:} High gain smooths \emph{measured} $V_F$ by injecting real \textbf{motor torque ripple}!
-        \end{itemize}
-      \end{keybox}
-    \end{column}
-  \end{columns}
-\end{frame}
-
-%----------------------------------------------------------------------
-\begin{frame}{Electric Servomotors I: PM Brush Motors, $K_T$ \& Back-EMF (Ellis 15.4–15.5)}
+% Slide 13: Motion Feedback Sensors II: Resolvers & RDC
+\begin{frame}{Motion Sensors II: Resolvers \& Software R-to-D Conversion (Ellis 14.3)}
   \begin{center}
-    \begin{tikzpicture}[scale=0.42]
+    \begin{tikzpicture}[scale=0.64, transform shape]
+      \node (pr) {\scriptsize $P_{\text{RES}}$};
+      \node[sum, right=0.45cm of pr] (s) {};
+      \node[smallblock, right=1.65cm of s, draw=AccentBlue] (pi) {\color{AccentBlue}$K_{PRD} + \frac{K_{IRD}}{s}$};
+      \node[smallblock, right=0.75cm of pi] (int) {VCO / $\frac{1}{s}$};
+      \node[branch, right=0.40cm of int] (bo) {};
+      \node[right=0.40cm of bo] (po) {\scriptsize $P_{\text{RD}}$};
+      \draw[ctrl] (pr) -- (s);
+      \draw[ctrl] (s) -- node[above, font=\tiny]{$\sin(P_{\text{RES}}{-}P_{\text{RD}})$} (pi);
+      \draw[ctrl] (pi) -- node[above, font=\tiny]{$V_{\text{RD}}$} (int);
+      \draw[ctrl] (int) -- (po);
+      \draw[ctrl] (bo) |- ($(pi.south)+(0,-0.38)$) -| node[pos=0.92, right, font=\tiny]{$-$} (s);
+    \end{tikzpicture}
+  \end{center}
+  \vspace{-0.06cm}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{keybox}[Tracking RDC Dynamics]
+        \scriptsize
+        \begin{itemize}\setlength{\itemsep}{1.5pt}
+          \item Rotating transformer (rugged, immune to oil/heat/shock) outputs carrier-modulated $\sin P_{\text{RES}}, \cos P_{\text{RES}}$.
+          \item For small error $\sin(P_{\text{RES}} - P_{\text{RD}}) \approx P_{\text{RES}} - P_{\text{RD}}$:
+            \abovedisplayskip=1pt \belowdisplayskip=1pt
+            \[
+              \frac{P_{\text{RD}}(s)}{P_{\text{RES}}(s)} = \frac{K_{PRD}s + K_{IRD}}{s^2 + K_{PRD}s + K_{IRD}}
+            \]
+          \item Acts as a \textbf{2nd-order LPF} ($300\text{--}600\text{ Hz}$ BW hardware).
+        \end{itemize}
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{keybox}[Speed Cap, Multispeed \& Software RDC]
+        \scriptsize
+        \begin{itemize}\setlength{\itemsep}{1.5pt}
+          \item \textbf{Count-Rate Cap:} $N\times$ resolver, $b$-bit hardware RDC, clock $f_{\max} \implies V_{\max} = \frac{f_{\max}}{N \cdot 2^b}\times 60\text{ RPM}$.
+          \item \textbf{Multispeed ($N\times$):} Cuts error $\sim N\times$, lowers $V_{\max}$ by $N$, and raises ripple frequency $N\times$.
+          \item \textbf{Software RDC:} Removes RDC chip \& count-rate speed cap; user-tunable BW ($100\text{--}1200\text{ Hz}$).
+        \end{itemize}
+      \end{keybox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+% Slide 14: Resolution Noise, Gain Amplification & Filtering
+\begin{frame}{Resolution Noise, Derivative Gain Amplification \& Filtering (Ellis 14.4)}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{keybox}[Quantized Differentiation Noise]
+        \scriptsize
+        Simple differences $v[k] = \frac{P[k] - P[k-1]}{T_s}$ emit a $T_s$-wide spike at every 1-count encoder step $\Delta\theta$:
+        \abovedisplayskip=1pt \belowdisplayskip=1pt
+        \[
+          \Delta v_{\text{spike}} = \frac{\Delta\theta}{T_s}
+          \quad\Longrightarrow\quad
+          \Delta I_{\text{spike}} = K_{VP}\,\frac{\Delta\theta}{T_s}
+        \]
+        \begin{itemize}\setlength{\itemsep}{2pt}
+          \item \textbf{High-BW / High-$J$ Penalty:} Raising BW or inertia $J$ forces larger $K_{VP}$ (or $K_{PD}$), amplifying quantization spikes directly into motor current!
+          \item Industrial servos typically use $1000\text{--}8000\text{ lines/rev}$.
+        \end{itemize}
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{keybox}[Three Filtering Locations \& Trade-Off]
+        \scriptsize
+        \begin{enumerate}\setlength{\itemsep}{2pt}
+          \item \textbf{Feedback Path LPF:} Smooths $v[k]$ (e.g.\ $440\text{ Hz}$ 1-pole); halves spikes but adds loop phase lag.
+          \item \textbf{Forward Path LPF:} Placed after PI ($K_{VP}(1+\tfrac{K_{VI}}{s})$), e.g.\ $800\text{ Hz}$ 2-pole LPF; attenuates proportional spikes.
+          \item \textbf{Current Loop (Implicit):} $800\text{--}2500\text{ Hz}$ current loop smooths $I_c \to I_f$.
+        \end{enumerate}
+        \vspace{0.03cm}
+        \textbf{Trade-Off:} Coarse resolution $\to$ lower LPF cutoff $\to$ higher phase lag $\to$ lower maximum $K_{VP}$.
+      \end{keybox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+% Slide 15: Cyclic Sensor Error -> Velocity & Torque Ripple
+\begin{frame}{Cyclic Sensor Error $\to$ Velocity Ripple \& Torque Ripple (Ellis 14.6--14.7)}
+  \begin{columns}[T]
+    \begin{column}{0.49\textwidth}
+      \begin{keybox}[Harmonic Error \& Ripple Transfer Function]
+        \scriptsize\raggedright
+        Cyclic error $P_E = P_{\text{peak}}\cos(NP)$ at harmonic $N$ yields velocity ripple:
+        \abovedisplayskip=1pt \belowdisplayskip=1pt
+        \[
+          \frac{V_{E,\text{peak}}}{V} = N\,P_{\text{peak}} \quad (\text{rad})
+        \]
+        Under proportional velocity loop ($f_{\text{BW}} \approx \frac{K_{VP}K_T}{2\pi J}$):
+        \abovedisplayskip=1pt \belowdisplayskip=1pt
+        \[
+          \frac{T_M(s)}{P_E(s)} \approx \frac{s^2 K_{VP}K_T}{s + 2\pi f_{\text{BW}}}
+        \]
+        \begin{itemize}\setlength{\itemsep}{1pt}
+          \item Low freq ($f \ll f_{\text{BW}}$): $G_{\text{ripple}} \approx s^2 J$ (scales as $f^2 J$).
+          \item High freq ($f \gg f_{\text{BW}}$): $G_{\text{ripple}} \approx s K_{VP}K_T$.
+        \end{itemize}
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      \begin{keybox}[Engineering Paradox \& Insights]
+        \scriptsize\raggedright
+        \begin{itemize}\setlength{\itemsep}{2pt}
+          \item \textbf{Measurement Paradox:} Raising $K_{VP}$ smooths \emph{measured} $V_F$ by injecting real \textbf{motor torque ripple} ($I_F$ reveals true ripple!).
+          \item \textbf{Multispeed Resolvers:} Cutting $P_{\text{peak}}$ by $N$ raises frequency $N\times$; below $f_{\text{BW}}$, $s^2$ increases torque ripple by $N^2 / N = N$!
+          \item \textbf{Typical Errors:} Encoders $1\text{--}10'$; resolvers $15\text{--}20'$ ($4\text{--}10'$ sensor + $2\text{--}20'$ RDC + $3\text{--}5'$ frameless mount).
+        \end{itemize}
+      \end{keybox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+% Slide 16: Electric Servomotors I: KT, Back-EMF & Ratings
+\begin{frame}{Electric Servomotors I: Torque ($K_T$), Back-EMF ($K_e$) \& Ratings (Ellis 15.3--15.5)}
+  \begin{columns}[T]
+    \begin{column}{0.49\textwidth}
+      \begin{keybox}[Electromagnetic Torque \& Electrical Model]
+        \scriptsize
+        \begin{itemize}\setlength{\itemsep}{2pt}
+          \item \textbf{Torque Law:} $T_E \propto \Phi_T\Phi_F\sin\theta_E$; locking $\theta_E = 90^\circ$ gives $T_E = K_T I$ (drops $\sim 20\%$ at peak $I$ via saturation).
+          \item \textbf{Armature Balance:}
+            \abovedisplayskip=1pt \belowdisplayskip=1pt
+            \[
+              U = I R + L\frac{dI}{dt} + K_e\,\omega \;\; (K_T = K_e \text{ in SI})
+            \]
+          \item \textbf{Time Constants:} Open-loop $\tau_e = L/R$ ($\sim 3\text{ ms}$, $50\text{--}100\text{ Hz}$) $\ll$ closed-loop current BW ($0.8\text{--}2.5\text{ kHz}$), and $\tau_e \ll \tau_m$.
+        \end{itemize}
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      {\centering
+      \begin{tikzpicture}
+        \begin{axis}[
+          scale only axis, width=3.65cm, height=1.80cm,
+          xmin=0, xmax=22, ymin=0, ymax=2700,
+          xlabel={\scriptsize Torque $T$ (N$\cdot$m)},
+          ylabel={\scriptsize Speed (RPM)},
+          xlabel style={yshift=2pt}, ylabel style={yshift=-2pt},
+          tick label style={font=\tiny},
+          grid=both, grid style={BorderGray!50}
+        ]
+          \addplot[AccentBlue, very thick] coordinates {(0,2500) (16,2500) (20,1700) (20,0)};
+          \addplot[AccentTeal, very thick, fill=SoftBlueBg, fill opacity=0.45] coordinates {(0,2500) (7,2500) (7,0) (0,0)};
+          \node[font=\tiny, AccentTeal] at (axis cs:3.5,1100) {Cont.};
+          \node[font=\tiny, AccentBlue] at (axis cs:13.5,1100) {Peak ($T_P$)};
+          \node[font=\tiny, AccentRed] at (axis cs:13.5,2220) {Bus limit};
+        \end{axis}
+      \end{tikzpicture}\par}
+      \vspace{0.02cm}
+      \scriptsize
+      \textbf{Thermal \& Speed Limits:} Continuous $T_C$ avoids overheating; peak $T_P$ (1--2 min) avoids demagnetization; no-load speed hits $K_e\omega = U_{\text{bus}}$.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+% Slide 17: Electric Servomotors II: PM Brush Motors
+\begin{frame}{Electric Servomotors II: PM Brush Motors \& Current/Voltage Loops (Ellis 15.5)}
+  \begin{center}
+    \begin{tikzpicture}[scale=0.52, transform shape]
       \node (ic) {\scriptsize $I_C$};
-      \node[sum, right=0.3cm of ic, minimum size=0.32cm] (s1) {};
-      \node[smallblock, right=0.3cm of s1] (pi) {PI+$K_M$};
-      \node[sum, right=0.3cm of pi, minimum size=0.32cm] (s2) {};
-      \node[smallblock, right=0.3cm of s2] (elec) {$\frac{1}{Ls+R}$};
-      \node[branch, right=0.25cm of elec] (bi) {};
-      \node[smallblock, right=0.3cm of bi] (kt) {$K_T$};
-      \node[smallblock, right=0.3cm of kt] (mech) {$\frac{1}{Js}$};
-      \node[branch, right=0.25cm of mech] (bv) {};
-      \node[right=0.25cm of bv] (v) {\scriptsize $\omega$};
-      \node[smallblock, below=0.25cm of kt] (kb) {$K_B$};
+      \node[sum, right=0.35cm of ic] (s1) {};
+      \node[smallblock, right=0.35cm of s1, draw=AccentBlue] (pi) {\color{AccentBlue}PI + $K_M$};
+      \node[sum, right=0.35cm of pi] (s2) {};
+      \node[smallblock, right=0.35cm of s2] (elec) {$\frac{1}{Ls + R}$};
+      \node[branch, right=0.28cm of elec] (bi) {};
+      \node[smallblock, right=0.35cm of bi] (kt) {$K_T$};
+      \node[smallblock, right=0.35cm of kt] (mech) {$\frac{1}{Js}$};
+      \node[branch, right=0.28cm of mech] (bv) {};
+      \node[right=0.28cm of bv] (v) {\scriptsize $\omega$};
+      \node[smallblock, below=0.28cm of kt] (kb) {$K_e$};
       \draw[ctrl] (ic) -- (s1);
       \draw[ctrl] (s1) -- (pi);
       \draw[ctrl] (pi) -- node[above, font=\tiny]{$U$} (s2);
@@ -256,28 +678,28 @@
       \draw[ctrl] (elec) -- node[above, font=\tiny]{$I$} (kt);
       \draw[ctrl] (kt) -- node[above, font=\tiny]{$T_E$} (mech);
       \draw[ctrl] (mech) -- (v);
-      \draw[ctrl] (bi) |- ($(s1.south)+(0,-0.32)$) -| node[pos=0.92, right, font=\tiny]{$-$} (s1);
+      \draw[ctrl] (bi) |- ($(s1.south)+(0,-0.35)$) -| node[pos=0.92, right, font=\tiny]{$-$} (s1);
       \draw[ctrl] (bv) |- (kb);
       \draw[ctrl] (kb) -| node[pos=0.92, right, font=\tiny]{$-$} (s2);
     \end{tikzpicture}
   \end{center}
-  \vspace{-0.40cm}
+  \vspace{-0.14cm}
   \begin{columns}[T]
     \begin{column}{0.48\textwidth}
-      \begin{keybox}[Torque Production \& Back-EMF]
+      \begin{keybox}[Current Control vs.\ Voltage Modulation]
         \scriptsize
-        \begin{itemize}\setlength{\itemsep}{0.5pt}
-          \item \textbf{Torque:} $T_E \propto \Phi_T\Phi_F\sin\theta_E$; brushes lock $\theta_E \approx 90^\circ \implies T_E = K_T I$ ($\theta_E = \frac{P}{2}\theta_M$).
-          \item \textbf{Armature:} $U = I R + L\dot{I} + K_B \omega$ ($K_T = K_B$ in SI); max speed at $K_B\omega = U_{\text{bus}}$.
+        \begin{itemize}\setlength{\itemsep}{1.5pt}
+          \item \textbf{Current Loop:} PI loop around H-bridge PWM ($8\text{--}16\text{ kHz}$ iron-core; $\le 100\text{ kHz}$ air-core) gives fast torque source $T_E = K_T I_C$ and limits reversal BEMF surges.
+          \item \textbf{Voltage-Only Mode:} Limited by slow $\tau_e = L/R$ lag; unsafe at high bus voltage ($>48\text{ V}$).
         \end{itemize}
       \end{keybox}
     \end{column}
     \begin{column}{0.48\textwidth}
-      \begin{keybox}[Time Constants \& PWM Current Loop]
+      \begin{keybox}[Brush PM Strengths \& Weaknesses]
         \scriptsize
-        \begin{itemize}\setlength{\itemsep}{0.5pt}
-          \item \textbf{Time Constants:} Open-loop $\tau_e = L/R$ ($\sim 3\text{ ms}$) $\ll$ $0.8\text{--}2\text{ kHz}$ current BW.
-          \item \textbf{Current Loop:} PI + PWM gives torque source $T_E = K_T I_C$ ($\sim 20\%$ $K_T$ saturation).
+        \begin{itemize}\setlength{\itemsep}{1.5pt}
+          \item \textbf{Strengths:} Mechanical commutator locks $\theta_E \approx 90^\circ$ (4 transistors, 1 current sensor whose DC offset causes zero torque ripple).
+          \item \textbf{Weaknesses:} Brush wear/debris, arcing EMI, heavy wound rotor ($J_M$ high), poor cooling, top-speed cap.
         \end{itemize}
       \end{keybox}
     \end{column}
@@ -285,37 +707,32 @@
 \end{frame}
 
 %----------------------------------------------------------------------
-\begin{frame}{Electric Servomotors II: Brushless PM \& $dq$ Vector Control (Ellis 15.6)}
+% Slide 18: Electric Servomotors III: Brushless PM & Sinusoidal Commutation
+\begin{frame}{Electric Servomotors III: Brushless PM \& Sinusoidal Commutation (Ellis 15.6)}
   \begin{columns}[T]
     \begin{column}{0.48\textwidth}
-      \begin{keybox}[Sinusoidal Commutation vs.\ $dq$ Frame]
+      \begin{keybox}[Electronic Sinusoidal Commutation]
         \scriptsize
-        \begin{itemize}\setlength{\itemsep}{1pt}
-          \item \textbf{Phase Control:} Commands 3-phase sines $I_A, I_B, I_C$; current-loop lag cuts torque by $\sin(90^\circ - \theta_{\text{lag}})$.
-          \item \textbf{Clarke/Park $dq$-Frame:} Maps $(I_A, I_B, I_C)$ to rotor-frame DC $(I_D, I_Q)$ ($\phi{=}\frac{2\pi}{3}$):
-            {\tiny\[
-              \begin{aligned}
-                I_Q &= I_A\sin\theta_E{+}I_B\sin(\theta_E{-}\phi){+}I_C\sin(\theta_E{-}2\phi) \\
-                I_D &= I_A\cos\theta_E{+}I_B\cos(\theta_E{-}\phi){+}I_C\cos(\theta_E{-}2\phi)
-              \end{aligned}
-            \]}
-            Commutation sits \emph{inside} PI loops $\implies$ zero AC lag!
-        \end{itemize}
+        Rotor magnets spin inside 3-phase stator windings ($120^\circ$ electrical apart); electrical angle scales by pole pairs:
+        \abovedisplayskip=1pt \belowdisplayskip=1pt
+        \[
+          \theta_E = \frac{P}{2}\,\theta_M
+        \]
+        Sinusoidal currents maintain stator flux orthogonal to $\Phi_F$:
+        \abovedisplayskip=1pt \belowdisplayskip=1pt
+        {\tiny\begin{align*}
+          I_A &= I_S\sin\theta_E,\quad I_B = I_S\sin(\theta_E{-}120^\circ), \\
+          I_C &= I_S\sin(\theta_E{-}240^\circ) \quad (I_A + I_B + I_C = 0)
+        \end{align*}}
       \end{keybox}
     \end{column}
     \begin{column}{0.48\textwidth}
-      \begin{keybox}[$dq$ Equations, Field Weakening \& IPM Torque]
+      \begin{keybox}[Phase Control vs.\ Lag \& Sensor Offset]
         \scriptsize
-        \begin{itemize}\setlength{\itemsep}{1pt}
-          \item \textbf{Motor $dq$ Voltage Balance:}
-            {\tiny\[
-              \begin{aligned}
-                V_Q &= I_Q R + L_Q\dot{I}_Q + K_B\omega + I_D L_D \tfrac{P}{2}\omega \\
-                V_D &= I_D R + L_D\dot{I}_D - I_Q L_Q \tfrac{P}{2}\omega
-              \end{aligned}
-            \]}
-          \item \textbf{Field Weakening ($I_D < 0$):} Opposes $\Phi_F$, cutting BEMF to spin above base speed.
-          \item \textbf{IPM Reluctance:} $T_E = K_T I_Q + \frac{3}{2}P I_Q I_D(L_D{-}L_Q)$.
+        \begin{itemize}\setlength{\itemsep}{2pt}
+          \item \textbf{Phase Control:} Commutation sits \emph{outside} A/B/C current loops, which must track AC sines at $\omega_E = \frac{P}{2}\omega_M$.
+          \item \textbf{Current-Loop Lag:} Lag $\theta_{\text{lag}}$ cuts torque to $\sin(90^\circ - \theta_{\text{lag}})$; angle advance $\theta_A = \theta_{\text{lag}}$ fixes angle (not attenuation!).
+          \item \textbf{Sensor Offset:} A $1\text{--}2\%$ DC offset in phase current sensors creates torque ripple at $\omega_E$ (don't oversize drives!).
         \end{itemize}
       \end{keybox}
     \end{column}
@@ -323,166 +740,340 @@
 \end{frame}
 
 %----------------------------------------------------------------------
-\section{Compliance, Resonance \& Position Control}
+% Slide 19: Clarke/Park dq-Frame Vector Control & Field Weakening
+\begin{frame}{Clarke/Park $dq$-Frame Vector Control \& Field Weakening (Ellis 15.6.4--15.8)}
+  \begin{columns}[T]
+    \begin{column}{0.50\textwidth}
+      \begin{keybox}[Rotor-Frame $dq$ Vector Control]
+        \scriptsize\raggedright
+        Map 3-phase currents to rotor-frame DC $(I_Q, I_D)$ ($\phi{=}\frac{2\pi}{3}$):
+        \abovedisplayskip=1pt \belowdisplayskip=1pt
+        {\tiny\begin{align*}
+          I_Q &= \tfrac{2}{3}\big[I_A\sin\theta_E{+}I_B\sin(\theta_E{-}\phi){+}I_C\sin(\theta_E{-}2\phi)\big] \\
+          I_D &= \tfrac{2}{3}\big[I_A\cos\theta_E{+}I_B\cos(\theta_E{-}\phi){+}I_C\cos(\theta_E{-}2\phi)\big]
+        \end{align*}}
+        \vspace{-0.18cm}
+        \begin{itemize}\setlength{\itemsep}{1pt}
+          \item Commutation sits \emph{inside} $I_D, I_Q$ PI loops $\implies$ DC steady state, zero AC tracking lag or attenuation!
+          \item {\tiny$V_Q = I_Q R + L_Q\dot{I}_Q + K_e\omega + I_D L_D \tfrac{P}{2}\omega$},\\
+                {\tiny$V_D = I_D R + L_D\dot{I}_D - I_Q L_Q \tfrac{P}{2}\omega$}
+        \end{itemize}
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \begin{keybox}[Field Weakening, IPM \& Motor Types]
+        \scriptsize\raggedright
+        \begin{itemize}\setlength{\itemsep}{1pt}
+          \item \textbf{Field Weakening ($I_D < 0$):} Opposes $\Phi_F$, lowering BEMF to spin above base speed.
+          \item \textbf{IPM Reluctance Torque:}
+            \abovedisplayskip=0pt \belowdisplayskip=1pt
+            \[
+              T_E = K_T I_Q + \frac{3}{2}P\,I_Q I_D (L_D - L_Q)
+            \]
+          \item \textbf{Six-Step:} Coarse $60^\circ$ Hall sensors, 1 current loop, low cost, high torque ripple.
+          \item \textbf{Induction / Reluctance:} No magnets, passive field weakening, slower torque response.
+        \end{itemize}
+      \end{keybox}
+    \end{column}
+  \end{columns}
+\end{frame}
 
-\begin{frame}{Compliance \& Mechanical Resonance: Two-Inertia Model (Ellis Ch.\ 16)}
+%======================================================================
+\section{Compliance \& Mechanical Resonance}
+
+%----------------------------------------------------------------------
+% Slide 20: Two-Inertia Model Derivation
+\begin{frame}{Compliance \& Mechanical Resonance: Two-Inertia Model (Ellis 16.1)}
   \begin{center}
-    \begin{tikzpicture}[scale=0.48]
-      \node[block, minimum width=0.95cm, minimum height=0.62cm] (Jm) {$J_M$};
-      \node[right=1.35cm of Jm, block, minimum width=0.95cm, minimum height=0.62cm] (Jl) {$J_L$};
-      \draw[ctrlblue] ($(Jm.west)+(-0.7,0)$) -- node[above, font=\tiny]{$T_E$} (Jm.west);
-      \draw[InkDark, thick] ($(Jm.east)+(0,0.13)$) -- ++(0.26,0) -- ++(0.06,0.10) -- ++(0.12,-0.20) -- ++(0.12,0.20) -- ++(0.12,-0.20) -- ++(0.06,0.10) -- ($(Jl.west)+(0,0.13)$);
+    \begin{tikzpicture}[scale=0.52, transform shape]
+      \node[block, minimum width=1.0cm, minimum height=0.64cm] (Jm) {$J_M$};
+      \node[right=1.6cm of Jm, block, minimum width=1.0cm, minimum height=0.64cm] (Jl) {$J_L$};
+      \draw[ctrlblue] ($(Jm.west)+(-0.8,0)$) -- node[above, font=\tiny]{$T_E$} (Jm.west);
+      \draw[InkDark, thick] ($(Jm.east)+(0,0.14)$) -- ++(0.30,0) -- ++(0.08,0.10) -- ++(0.14,-0.20) -- ++(0.14,0.20) -- ++(0.14,-0.20) -- ++(0.14,0.20) -- ++(0.08,-0.10) -- ($(Jl.west)+(0,0.14)$);
       \node[above, font=\tiny] at ($(Jm.east)!0.5!(Jl.west)+(0,0.18)$) {$K_s$};
-      \draw[InkDark, thick] ($(Jm.east)+(0,-0.13)$) -- ++(0.50,0);
-      \draw[InkDark, thick] ($(Jm.east)+(0.50,-0.22)$) rectangle ++(0.30,0.18);
-      \draw[InkDark, thick] ($(Jm.east)+(0.80,-0.13)$) -- ($(Jl.west)+(0,-0.13)$);
-      \node[below, font=\tiny] at ($(Jm.east)!0.5!(Jl.west)+(0,-0.20)$) {$B_s$ ($K_{CV}$)};
-      \node[above, font=\tiny] at (Jm.north) {$\theta_M$};
-      \node[above, font=\tiny] at (Jl.north) {$\theta_L$};
+      \draw[InkDark, thick] ($(Jm.east)+(0,-0.14)$) -- ++(0.58,0);
+      \draw[InkDark, thick] ($(Jm.east)+(0.58,-0.23)$) rectangle ++(0.34,0.18);
+      \draw[InkDark, thick] ($(Jm.east)+(0.92,-0.14)$) -- ($(Jl.west)+(0,-0.14)$);
+      \node[below, font=\tiny] at ($(Jm.east)!0.5!(Jl.west)+(0,-0.21)$) {$B_s\,(K_{CV})$};
+      \node[above, font=\tiny] at (Jm.north) {$\theta_M,\;\Omega_M$};
+      \node[above, font=\tiny] at (Jl.north) {$\theta_L,\;\Omega_L$};
     \end{tikzpicture}
   \end{center}
-  \vspace{-0.28cm}
-  \begin{keybox}[Motor-Feedback Plant Transfer Function \& Instability Modes]
-    \scriptsize
-    {\scriptsize\[
-      \frac{\theta_M(s)}{T_E(s)} = \frac{1}{(J_M + J_L)s^2} \cdot
-      \frac{J_L s^2 + B_s s + K_s}{\frac{J_M J_L}{J_M + J_L}s^2 + B_s s + K_s},
-      \qquad
-      \bm{\omega_{ar} = \sqrt{\frac{K_s}{J_L}}}, \qquad
-      \bm{\omega_r = \sqrt{K_s\,\frac{J_M + J_L}{J_M J_L}}}
-    \]}
-    \vspace{-0.1cm}
-    \begin{itemize}\setlength{\itemsep}{0.5pt}
-      \item \textbf{Tuned Resonance (low $B_s$):} Narrow $+20\text{--}40\text{ dB}$ spike at $\omega_r$ causes pure-pitch oscillation.
-      \item \textbf{Inertial-Reduction ($\omega > \omega_r$):} Load decouples ($J \to J_M$), raising loop gain by $\frac{J_M+J_L}{J_M}$!
-    \end{itemize}
-  \end{keybox}
+  \vspace{-0.14cm}
+  \begin{columns}[T]
+    \begin{column}{0.53\textwidth}
+      \begin{keybox}[Coupled Dynamics \& Motor-Feedback TF]
+        \scriptsize\raggedright
+        With coupling torque $\tau_s = (B_s s + K_s)(\theta_M - \theta_L)$:
+        \abovedisplayskip=1pt \belowdisplayskip=1pt
+        {\tiny\[\setlength{\arraycolsep}{2pt}
+          \begin{bmatrix} J_M s^2{+}B_s s{+}K_s & -(B_s s{+}K_s) \\ -(B_s s{+}K_s) & J_L s^2{+}B_s s{+}K_s \end{bmatrix}\!
+          \begin{bmatrix} \theta_M \\ \theta_L \end{bmatrix}
+          = \begin{bmatrix} T_E \\ 0 \end{bmatrix}
+        \]}
+        Inverting gives motor velocity plant ($\Omega_M = s\theta_M$):
+        \abovedisplayskip=1pt \belowdisplayskip=1pt
+        {\tiny\[
+          \frac{\Omega_M(s)}{T_E(s)} = \frac{1}{(J_M{+}J_L)s} \cdot
+          \frac{J_L s^2 + B_s s + K_s}{\frac{J_M J_L}{J_M{+}J_L}s^2 + B_s s + K_s}
+        \]}
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.43\textwidth}
+      \begin{keybox}[Motor vs.\ Load Feedback]
+        \scriptsize\raggedright
+        For load-side sensing:
+        \abovedisplayskip=1pt \belowdisplayskip=1pt
+        {\tiny\[
+          \frac{\Omega_L(s)}{T_E(s)} = \frac{1}{(J_M{+}J_L)s}\cdot
+          \frac{B_s s + K_s}{\frac{J_M J_L}{J_M{+}J_L}s^2 + B_s s + K_s}
+        \]}
+        \begin{itemize}\setlength{\itemsep}{1pt}
+          \item \textbf{No anti-resonant zero} ($s^2$ lost in numerator).
+          \item Adds \textbf{$90^\circ$ more HF phase lag} than motor feedback $\implies$ far harder to stabilize!
+        \end{itemize}
+      \end{keybox}
+    \end{column}
+  \end{columns}
 \end{frame}
 
 %----------------------------------------------------------------------
-\begin{frame}{Five Cures for Mechanical Resonance \& Bi-Quad Notch (Ellis 16.3)}
+% Slide 21: Anti-Resonant Zero vs. Resonant Pole & Bode Signature
+\begin{frame}{Anti-Resonant Zero ($\omega_{ar}$) vs.\ Resonant Pole ($\omega_r$) \& Bode Signature}
+  \begin{columns}[T]
+    \begin{column}{0.46\textwidth}
+      \begin{keybox}[Characteristic Frequencies]
+        \scriptsize
+        \abovedisplayskip=1pt \belowdisplayskip=1pt
+        \[
+          \bm{\omega_{ar} = \sqrt{\frac{K_s}{J_L}}},
+          \qquad
+          \bm{\omega_r = \sqrt{K_s\,\frac{J_M + J_L}{J_M J_L}}}
+        \]
+        \vspace{-0.08cm}
+        \begin{itemize}\setlength{\itemsep}{1pt}
+          \item \textbf{Anti-Resonance ($\omega_{ar}$):} Load oscillates while motor locks (deep notch, $+180^\circ$ phase lead).
+          \item \textbf{Resonance ($\omega_r > \omega_{ar}$):} Motor and load oppose; inertia plunges (sharp peak, $-180^\circ$ lag).
+          \item Always $\frac{\omega_r}{\omega_{ar}} = \sqrt{1 + \frac{J_L}{J_M}}$.
+        \end{itemize}
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.50\textwidth}
+      {\centering
+      \begin{tikzpicture}
+        \begin{axis}[
+          scale only axis, width=4.2cm, height=1.08cm,
+          xmode=log, xmin=10, xmax=800, ymin=-50, ymax=25,
+          ytick={-40,-20,0,20}, ylabel={\tiny $|\Omega_M/T_E|$ (dB)},
+          xticklabels=\empty, ylabel style={yshift=-2pt},
+          tick label style={font=\tiny},
+          axis lines=left, grid=both, grid style={BorderGray!50}
+        ]
+          \addplot[dashed, InkMuted, thick, domain=10:800, samples=40] {20*log10(50/(2*pi*x))};
+          \addplot[AccentBlue, very thick, domain=10:800, samples=180]
+            {20*log10(50/(2*pi*x)) + 10*log10(((1-(x/53.1)^2)^2 + (2*0.025*x/53.1)^2)/((1-(x/167.8)^2)^2 + (2*0.07*x/167.8)^2))};
+          \node[font=\tiny, AccentTeal] at (axis cs:38,-42) {$f_{ar}$};
+          \node[font=\tiny, AccentRed] at (axis cs:215,15) {$f_r$};
+        \end{axis}
+      \end{tikzpicture}\\[-2pt]
+      \begin{tikzpicture}
+        \begin{axis}[
+          scale only axis, width=4.2cm, height=1.05cm,
+          xmode=log, xmin=10, xmax=800, ymin=-120, ymax=100,
+          ytick={-90,0,90}, xlabel={\tiny Frequency $f$ (Hz)}, ylabel={\tiny Phase ($^\circ$)},
+          xlabel style={yshift=2pt}, ylabel style={yshift=-2pt},
+          tick label style={font=\tiny},
+          axis lines=left, grid=both, grid style={BorderGray!50}
+        ]
+          \addplot[AccentTeal, very thick, domain=10:800, samples=180]
+            {-90 + atan2(2*0.025*x/53.1, 1-(x/53.1)^2) - atan2(2*0.07*x/167.8, 1-(x/167.8)^2)};
+        \end{axis}
+      \end{tikzpicture}\par}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+% Slide 22: Tuned Resonance vs. Inertial-Reduction Instability
+\begin{frame}{Tuned Resonance vs.\ Inertial-Reduction Instability ($J_L/J_M$ Mismatch, Ellis 16.2)}
   \begin{columns}[T]
     \begin{column}{0.48\textwidth}
-      \begin{keybox}[Five Practical Cures]
-        \scriptsize
-        \begin{enumerate}\setlength{\itemsep}{0pt}
-          \item \textbf{Inertia Matching:} Lower $J_L/J_M$ via gear ratio ($J_L/N^2$) or motor ($\le 3\text{--}5$).
-          \item \textbf{Stiffen Drive:} Shorten shafts, widen belts ($\frac{1}{K_s}{=}\sum\frac{1}{K_i}$); metal cuts $B_s$.
-          \item \textbf{Damping:} Polymer couplings or ferrofluid dampers raise $B_s$.
-          \item \textbf{LPF / Lag:} Cuts high-freq gain, adds phase lag.
-          \item \textbf{Bi-Quad / Notch:} Cancels $\omega_r$ peak with low phase loss.
-        \end{enumerate}
+      \begin{keybox}[1.\ Tuned Resonance (Low $B_s$)]
+        \scriptsize\raggedright
+        \begin{itemize}\setlength{\itemsep}{1.5pt}
+          \item Rigid steel machines have tiny damping $B_s$.
+          \item Narrow $+20\text{--}40\text{ dB}$ spike at $\omega_r$ cuts GM above first phase crossover.
+          \item Emits a \textbf{pure tuning-fork pitch} locked at $f_r$.
+          \item Stiction at rest locks $J_L \to \infty$, dropping resonance to $\sqrt{K_s/J_M}$ (oscillates on stop).
+        \end{itemize}
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{keybox}[2.\ Inertial-Reduction Instability ($\omega > \omega_r$)]
+        \scriptsize\raggedright
+        \begin{itemize}\setlength{\itemsep}{1.5pt}
+          \item Above $\omega_r$, compliance decouples load ($s^2$ dominates):
+            \abovedisplayskip=1pt \belowdisplayskip=1pt
+            \[
+              \frac{\Omega_M(s)}{T_E(s)} \xrightarrow{\omega \gg \omega_r} \frac{1}{J_M s}
+              \quad\text{(vs.\ }\frac{1}{(J_M{+}J_L)s}\text{)}
+            \]
+          \item HF gain jumps by $1 + \frac{J_L}{J_M}$ ($+20\log_{10}(1 + J_L/J_M)\text{ dB}$).
+          \item Oscillates above $f_r$ (3rd gain crossover) with a rough grinding tone.
+        \end{itemize}
+      \end{keybox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+% Slide 23: Five Cures for Mechanical Resonance I: Hardware & Damping
+\begin{frame}{Five Cures for Mechanical Resonance I: Hardware \& Damping (Ellis 16.3.1--16.3.3)}
+  \begin{columns}[T]
+    \begin{column}{0.315\textwidth}
+      \begin{keybox}[1.\ Inertia Matching]
+        \scriptsize\raggedright
+        Shrink $J_L / J_M$ to cut HF gain jump $1 + J_L/J_M$:
+        \begin{itemize}\setlength{\itemsep}{1pt}
+          \item Gear ratio $N$ scales load inertia as $J_L / N^2$.
+          \item Medium-inertia motors raise $J_M$ (trades accel).
+          \item \emph{Target:} $J_L/J_M \le 3\text{--}5$ (std), $\le 1$ (nimble), $\le 0.7$ (fast).
+        \end{itemize}
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.315\textwidth}
+      \begin{keybox}[2.\ Stiffen Transmission]
+        \scriptsize\raggedright
+        Series springs add via compliance:
+        \abovedisplayskip=0pt \belowdisplayskip=1pt
+        \[
+          \frac{1}{K_s} = \frac{1}{K_{\text{cp}}} + \frac{1}{K_{\text{gr}}} + \frac{1}{K_{\text{sc}}}
+        \]
+        \begin{itemize}\setlength{\itemsep}{1pt}
+          \item Fix weakest link (wider belts, thicker shafts, rigid frame).
+          \item \emph{Caution:} Moderate $K_s$ rise can cut GM or lose polymer damping $B_s$.
+        \end{itemize}
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.315\textwidth}
+      \begin{keybox}[3.\ Increase Damping]
+        \scriptsize\raggedright
+        Raise cross-coupled damping $B_s$:
+        \begin{itemize}\setlength{\itemsep}{1pt}
+          \item Directly flattens narrow tuned-resonance peaks at $\omega_r$.
+          \item Elastomer couplings or ferrofluidic dampers.
+          \item \emph{Field risk:} Seals loosen after break-in, dropping $B_s$.
+        \end{itemize}
+      \end{keybox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+% Slide 24: Five Cures for Mechanical Resonance II: Filters
+\begin{frame}{Five Cures for Mechanical Resonance II: Low-Pass \& Bi-Quad Notch Filters (Ellis 16.3.4)}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{keybox}[4.\ 1st-Order LPF/Lag vs.\ 5.\ Bi-Quad (Pre-Current Loop)]
+        \scriptsize\raggedright
+        \begin{itemize}\setlength{\itemsep}{1pt}
+          \item \textbf{1st-Order LPF / Lag:} $\frac{1}{s/\omega_c + 1}$ or $\frac{s/\omega_1 + 1}{s/\omega_2 + 1}$ ($\omega_2 < \omega_1$); cuts broadband HF gain but erodes PM.
+          \item \textbf{Bi-Quad Notch:} Cancels tuned $\omega_r$ peak with tiny low-freq lag:
+            \abovedisplayskip=0pt \belowdisplayskip=0pt
+            \[
+              F_{\text{bq}}(s) = \frac{\omega_D^2}{\omega_N^2}\cdot\frac{s^2 + 2\zeta_N\omega_N s + \omega_N^2}{s^2 + 2\zeta_D\omega_D s + \omega_D^2}
+            \]
+            Set $\omega_N{=}\omega_D{=}\omega_r$, $\zeta_N{\ll}\zeta_D$ (sensitive to $\omega_r$ drift).
+        \end{itemize}
       \end{keybox}
     \end{column}
     \begin{column}{0.48\textwidth}
       {\centering
       \begin{tikzpicture}
         \begin{axis}[
-          scale only axis, width=4.2cm, height=0.82cm,
+          scale only axis, width=4.05cm, height=0.88cm,
           xmode=log, xmin=20, xmax=800, ymin=-25, ymax=5,
-          ytick={-20,0}, ylabel={\tiny Mag (dB)}, xticklabels=\empty,
-          tick label style={font=\tiny},
-          axis lines=left, grid=major, grid style={BorderGray!50}
+          ytick={-20,-10,0}, ylabel={\tiny Mag (dB)}, xticklabels=\empty,
+          ylabel style={yshift=-2pt}, tick label style={font=\tiny},
+          axis lines=left, grid=both, grid style={BorderGray!50}
         ]
-          \addplot[AccentBlue, very thick, domain=20:800, samples=100]
+          \addplot[AccentBlue, very thick, domain=20:800, samples=120]
             {10*log10(((1-(x/168)^2)^2 + (2*0.05*x/168)^2)/((1-(x/168)^2)^2 + (2*0.5*x/168)^2))};
-          \node[font=\tiny, AccentBlue] at (axis cs:340,-17) {$-20\text{ dB}$ at $f_r$};
+          \addplot[AccentRed, dashed, thick, domain=20:800, samples=80]
+            {-10*log10(1 + (x/50)^2)};
+          \node[font=\tiny, AccentBlue, anchor=east] at (axis cs:760,-9.5) {Bi-Quad};
+          \node[font=\tiny, AccentRed, anchor=east] at (axis cs:105,-14) {50 Hz LPF};
         \end{axis}
       \end{tikzpicture}\\[-2pt]
       \begin{tikzpicture}
         \begin{axis}[
-          scale only axis, width=4.2cm, height=0.82cm,
-          xmode=log, xmin=20, xmax=800, ymin=-70, ymax=70,
-          ytick={-45,0,45}, xlabel={\tiny $f$ (Hz)}, ylabel={\tiny Phase ($^\circ$)},
-          tick label style={font=\tiny},
-          axis lines=left, grid=major, grid style={BorderGray!50}
+          scale only axis, width=4.05cm, height=0.86cm,
+          xmode=log, xmin=20, xmax=800, ymin=-90, ymax=70,
+          ytick={-90,-45,0,45}, xlabel={\tiny Frequency $f$ (Hz)}, ylabel={\tiny Phase ($^\circ$)},
+          xlabel style={yshift=2pt}, ylabel style={yshift=-2pt}, tick label style={font=\tiny},
+          axis lines=left, grid=both, grid style={BorderGray!50}
         ]
-          \addplot[AccentTeal, very thick, domain=20:800, samples=100]
+          \addplot[AccentTeal, very thick, domain=20:800, samples=120]
             {atan2(2*0.05*x/168, 1-(x/168)^2) - atan2(2*0.5*x/168, 1-(x/168)^2)};
+          \addplot[AccentRed, dashed, thick, domain=20:800, samples=80]
+            {-atan2(x/50, 1)};
         \end{axis}
       \end{tikzpicture}\par}
-      \vspace{-3pt}
-      \tiny
-      $F_{\text{bq}}(s) = \frac{\omega_D^2}{\omega_N^2}\frac{s^2 + 2\zeta_N\omega_N s + \omega_N^2}{s^2 + 2\zeta_D\omega_D s + \omega_D^2}$ ($\omega_N{=}\omega_D{=}\omega_r,\; \zeta_N{\ll}\zeta_D$).
     \end{column}
   \end{columns}
 \end{frame}
 
+%======================================================================
+\section{Position Loops \& Motion Observers}
+
 %----------------------------------------------------------------------
-\begin{frame}{Cascaded Position-Control Loops: P/PI, PI/P \& PID (Ellis Ch.\ 17)}
-  Motion plants have a \textbf{double integrator} ($K_T / (Js^2)$), so position loops cascade or add derivative damping:
-  \vspace{-0.1cm}
+% Slide 25: Cascaded Motion Loops
+\begin{frame}{Cascaded Motion Loops: Current $\to$ Velocity $\to$ Position Hierarchy (Ellis Ch.\ 17)}
   \begin{center}
-    \begin{tikzpicture}[scale=0.72]
+    \begin{tikzpicture}[scale=0.52, transform shape]
       \node (pc) {\scriptsize $P_C$};
-      \node[sum, right=0.25cm of pc, minimum size=0.32cm] (s1) {};
-      \node[smallblock, right=0.25cm of s1, minimum width=0.85cm, draw=AccentBlue] (kpp) {\color{AccentBlue}$K_{PP}$};
-      \node[sum, right=0.28cm of kpp, minimum size=0.32cm] (s2) {};
-      \node[smallblock, right=0.25cm of s2, minimum width=1.15cm, draw=AccentTeal] (pi) {\color{AccentTeal}$K_{VP}(1+\frac{K_{VI}}{s})$};
-      \node[smallblock, right=0.28cm of pi, minimum width=0.95cm] (cur) {Current\\Loop};
-      \node[smallblock, right=0.28cm of cur, minimum width=0.8cm] (vel) {$\frac{K_T}{Js}$};
-      \node[branch, right=0.22cm of vel] (bv) {};
-      \node[smallblock, right=0.28cm of bv, minimum width=0.65cm] (pos) {$\frac{1}{s}$};
-      \node[branch, right=0.22cm of pos] (bp) {};
+      \node[sum, right=0.22cm of pc] (s1) {};
+      \node[smallblock, right=0.25cm of s1, draw=AccentBlue] (pos) {\color{AccentBlue}Position\\[-1pt]\color{AccentBlue}Loop};
+      \node[sum, right=0.32cm of pos] (s2) {};
+      \node[smallblock, right=0.25cm of s2, draw=AccentTeal] (vel) {\color{AccentTeal}Velocity\\[-1pt]\color{AccentTeal}Loop};
+      \node[smallblock, right=0.32cm of vel, draw=AccentAmber] (cur) {\color{AccentAmber}Current\\[-1pt]\color{AccentAmber}Loop};
+      \node[smallblock, right=0.32cm of cur] (m1) {$\frac{K_T}{Js}$};
+      \node[branch, right=0.22cm of m1] (bv) {};
+      \node[smallblock, right=0.28cm of bv] (m2) {$\frac{1}{s}$};
+      \node[branch, right=0.22cm of m2] (bp) {};
       \node[right=0.25cm of bp] (pm) {\scriptsize $P_M$};
       \draw[ctrl] (pc) -- (s1);
-      \draw[ctrl] (s1) -- (kpp);
-      \draw[ctrl] (kpp) -- node[above, font=\tiny]{$V_\alpha$} (s2);
-      \draw[ctrl] (s2) -- (pi);
-      \draw[ctrl] (pi) -- node[above, font=\tiny]{$I_C$} (cur);
-      \draw[ctrl] (cur) -- (vel);
-      \draw[ctrl] (vel) -- node[above, font=\tiny]{$V_M$} (pos);
-      \draw[ctrl] (pos) -- (pm);
-      \draw[ctrl] (bv) |- ($(pi.south)+(0,-0.36)$) -| node[pos=0.92, right, font=\tiny]{$-$} (s2);
-      \draw[ctrl] (bp) |- ($(pi.south)+(0,-0.66)$) -| node[pos=0.92, right, font=\tiny]{$-$} (s1);
+      \draw[ctrl] (s1) -- (pos);
+      \draw[ctrl] (pos) -- node[above, font=\tiny]{$V_\alpha$} (s2);
+      \draw[ctrl] (s2) -- (vel);
+      \draw[ctrl] (vel) -- node[above, font=\tiny]{$I_C$} (cur);
+      \draw[ctrl] (cur) -- node[above, font=\tiny]{$I_F$} (m1);
+      \draw[ctrl] (m1) -- node[above, font=\tiny]{$V_M$} (m2);
+      \draw[ctrl] (m2) -- (pm);
+      \draw[ctrl] (bv) |- ($(vel.south)+(0,-0.34)$) -| node[pos=0.92, right, font=\tiny]{$-$} (s2);
+      \draw[ctrl] (bp) |- ($(vel.south)+(0,-0.62)$) -| node[pos=0.92, right, font=\tiny]{$-$} (s1);
     \end{tikzpicture}
   \end{center}
-  \vspace{-0.15cm}
-  \begin{center}
-    \scriptsize
-    \setlength{\tabcolsep}{3pt}
-    \begin{tabular}{@{}llll@{}}
-      \toprule
-      \textbf{Structure} & \textbf{Ramp Error} & \textbf{Overshoot \& Integral} & \textbf{Drives} \\
-      \midrule
-      \textbf{P / PI} & Nonzero ($0$ if $K_{VF}=1$) & $K_{VI}$ in inner loop $\implies$ no overshoot & Pos., Vel., Cur. \\
-      \textbf{PI / P} & Zero ($K_{PI} > 0$) & $K_{PI}$ causes overshoot without $K_{AF}$ & Pos., Vel., Cur. \\
-      \textbf{PID (single)} & Zero ($K_{PI} > 0$) & Prone to overshoot (move-reset $I$ or $K_{VF}<0$) & Pos.\ or Cur.\ only \\
-      \bottomrule
-    \end{tabular}
-  \end{center}
-\end{frame}
-
-%----------------------------------------------------------------------
-\begin{frame}{Feed-Forward \& Dual-Loop Position Control (Ellis 17.1.3–17.4.3)}
+  \vspace{-0.12cm}
   \begin{columns}[T]
-    \begin{column}{0.53\textwidth}
-      \begin{keybox}[Velocity \& Acceleration Feed-Forward]
-        \scriptsize
-        Inject $V_C$ ($K_{VF}$) \& $A_C$ ($K_{AF}$), where $K_0 = K_{VP}K_{VI}K_{PP}$:
-        \vspace{-3pt}
-        {\tiny\[
-          \begin{aligned}
-            \frac{P_F}{P_C} &= \frac{N_{FF}(s)}{D(s)} \\
-            N_{FF}(s) &= K_{AF}s^3 + K_{VP}K_{VF}s^2 \\
-                      &\quad + K_{VP}(K_{VI}K_{VF}{+}K_{PP})s + K_0 \\
-            D(s) &= \tfrac{J}{K_T}s^3 + K_{VP}s^2 + K_{VP}(K_{VI}{+}K_{PP})s + K_0
-          \end{aligned}
-        \]}
-        \vspace{-8pt}
-        \begin{itemize}\setlength{\itemsep}{0pt}
-          \item Leaves denominator \textbf{unchanged} (no stability loss).
-          \item Ideal $K_{VF}{=}1,\; K_{AF}{=}J/K_T$ gives unity tracking ($70\text{--}90\%$ practical).
-        \end{itemize}
+    \begin{column}{0.48\textwidth}
+      \begin{keybox}[Bandwidth Separation Principle]
+        \scriptsize\raggedright
+        Double-integrating plants ($K_T / (Js^2)$) require nested damping loops or derivative action:
+        \abovedisplayskip=1pt \belowdisplayskip=1pt
+        \[
+          f_{\text{cur}} \gg f_{\text{vel}} \gg f_{\text{pos}}
+        \]
+        Typical values: $f_{\text{cur}} \approx 800\text{--}2000\text{ Hz}$ ($4\text{--}8\times$ sample rate), $f_{\text{vel}} \approx 75\text{--}250\text{ Hz}$, $f_{\text{pos}} \approx 20\text{--}60\text{ Hz}$ (no FF).
       \end{keybox}
     \end{column}
-    \begin{column}{0.43\textwidth}
-      \begin{keybox}[Dual-Loop Position Control]
-        \scriptsize
-        \begin{itemize}\setlength{\itemsep}{2pt}
-          \item \textbf{Sensor Split:} Close inner velocity loop on the \textbf{motor encoder}, and outer position loop on a \textbf{load encoder}!
-          \item \textbf{Benefits:} Removes lead-screw pitch error and cancels \textbf{backlash} inside the position loop.
-          \item \textbf{Caution:} Outer-loop compliance still bounds $K_{PP}, K_{VI}$.
+    \begin{column}{0.48\textwidth}
+      \begin{keybox}[Three Drive Configurations (Ellis 17.4.1)]
+        \scriptsize\raggedright
+        \begin{itemize}\setlength{\itemsep}{1.5pt}
+          \item \textbf{Current Drive:} Drive closes current + commutation; controller closes velocity \& position.
+          \item \textbf{Velocity Drive:} Drive closes current + velocity; offloads central controller (cascaded P/PI or PI/P only).
+          \item \textbf{Positioning Drive:} All loops closed inside drive via fieldbus.
         \end{itemize}
       \end{keybox}
     \end{column}
@@ -490,68 +1081,314 @@
 \end{frame}
 
 %----------------------------------------------------------------------
-\begin{frame}{Motion Observers: Zero-Lag Velocity \& Acceleration (Ellis Ch.\ 18)}
+% Slide 26: P/PI Position Control
+\begin{frame}{P/PI Position Control: Transfer Function \& Step-by-Step Tuning (Ellis 17.1.1--17.1.2)}
+  \begin{columns}[T]
+    \begin{column}{0.51\textwidth}
+      \begin{keybox}[P/PI Closed-Loop Transfer Function]
+        \scriptsize\raggedright
+        Ignoring HF current loop ($K_0 = K_{VP}K_{VI}K_{PP}$):
+        \abovedisplayskip=1pt \belowdisplayskip=1pt
+        {\tiny\begin{align*}
+          \frac{P_F(s)}{P_C(s)} &= \frac{K_{VP}K_{PP}s + K_0}{D(s)} \\
+          D(s) &= \tfrac{J}{K_T}s^3 + K_{VP}s^2 + K_{VP}(K_{VI}{+}K_{PP})s + K_0
+        \end{align*}}
+        \vspace{-0.20cm}
+        \begin{itemize}\setlength{\itemsep}{1pt}
+          \item Inner PI acts as $0^\circ$-lag actuator into $\frac{1}{s}$; outer $P$ holds position.
+          \item \textbf{$K_{PP}$ Units:} $\text{rad/s}$ ($\omega_{\text{BW}} \approx K_{PP}$).
+          \item \textbf{Drawback:} Ramp error unless $K_{VF} = 1$.
+        \end{itemize}
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      \begin{keybox}[Two-Stage Tuning Procedure]
+        \scriptsize\raggedright
+        \begin{enumerate}\setlength{\itemsep}{1.5pt}
+          \item \textbf{Tune Velocity PI First} (position loop open):
+            \begin{itemize}\setlength{\itemsep}{0.5pt}
+              \item Zero $K_{VI}$; raise $K_{VP}$ to HF limit with $0\%$ overshoot.
+              \item Raise $K_{VI}$ for $\sim 4\text{--}5\%$ step overshoot.
+            \end{itemize}
+          \item \textbf{Close \& Tune Position P ($K_{PP}$):}
+            \begin{itemize}\setlength{\itemsep}{0.5pt}
+              \item Apply max non-saturating trapezoid move.
+              \item Raise $K_{PP}$ just below overshoot (avoids backlash).
+            \end{itemize}
+        \end{enumerate}
+      \end{keybox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+% Slide 27: Velocity & Acceleration Feed-Forward in P/PI Loops
+\begin{frame}{Velocity \& Acceleration Feed-Forward in P/PI Loops (Ellis 17.1.3--17.1.6)}
   \begin{center}
-    \begin{tikzpicture}[scale=0.58]
-      \node (if) {\scriptsize $I_F$};
-      \node[smallblock, right=0.25cm of if] (ke) {$\frac{K_{T,\text{est}}}{J_{T,\text{est}}}$};
-      \node[sum, right=0.28cm of ke, minimum size=0.30cm] (sa) {};
-      \node[smallblock, right=0.28cm of sa] (i1) {$\frac{Tz}{z-1}$};
-      \node[branch, right=0.28cm of i1] (bvo) {};
-      \node[smallblock, right=0.28cm of bvo] (i2) {$\frac{Tz}{z-1}$};
-      \node[smallblock, right=0.28cm of i2] (rd) {$G_{\text{RD,est}}(z)$};
-      \node[sum, right=0.34cm of rd, minimum size=0.30cm] (se) {};
-      \node[right=0.34cm of se] (pf) {\scriptsize $P_F$ (sensor)};
-      \node[smallblock, below=0.28cm of i2, draw=AccentBlue] (pid) {\color{AccentBlue}Observer PID($-D^2$)};
-      \draw[ctrl] (if) -- (ke);
-      \draw[ctrl] (ke) -- (sa);
-      \draw[ctrl] (sa) -- node[above, font=\tiny]{$A_O$} (i1);
-      \draw[ctrl] (i1) -- node[above, font=\tiny]{$V_O$} (i2);
-      \draw[ctrl] (i2) -- node[above, font=\tiny]{$P_O$} (rd);
-      \draw[ctrl] (rd) -- node[pos=0.82, below, font=\tiny]{$-$} (se);
-      \draw[ctrl] (pf) -- node[pos=0.76, below, font=\tiny]{$+$} (se);
-      \draw[ctrlblue] (se) |- (pid);
-      \draw[ctrlblue] (pid) -| node[pos=0.92, right, font=\tiny]{$A_{DO}$} (sa);
-      \draw[ctrl, AccentTeal] (bvo) -- ++(0,0.36) node[above, font=\tiny, AccentTeal]{$V_O$ (zero lag!)};
+    \begin{tikzpicture}[scale=0.52, transform shape]
+      \node (gen) {\scriptsize Profile};
+      \node[branch, right=0.45cm of gen] (bp) {};
+      \node[sum, right=0.65cm of bp] (s1) {};
+      \node[smallblock, right=0.35cm of s1] (kpp) {$K_{PP}$};
+      \node[sum, right=0.35cm of kpp] (s2) {};
+      \node[smallblock, right=0.35cm of s2] (pi) {$K_{VP}(1{+}\frac{K_{VI}}{s})$};
+      \node[sum, right=0.35cm of pi] (s3) {};
+      \node[smallblock, right=0.40cm of s3] (cur) {Cur.\ Loop};
+      \node[smallblock, right=0.30cm of cur] (m) {$\frac{K_T}{Js^2}$};
+      \node[branch, right=0.25cm of m] (bout) {};
+      \node[right=0.25cm of bout] (pf) {\scriptsize $P_F$};
+      \node[smallblock, above=0.45cm of kpp, draw=AccentBlue] (kvf) {\color{AccentBlue}$K_{VF}$};
+      \node[smallblock, above=0.45cm of pi, draw=AccentTeal] (kaf) {\color{AccentTeal}$K_{AF}$};
+      \draw[ctrl] (gen) -- node[above, pos=0.65, font=\tiny]{$P_C$} (s1);
+      \draw[ctrl] (s1) -- (kpp);
+      \draw[ctrl] (kpp) -- (s2);
+      \draw[ctrl] (s2) -- (pi);
+      \draw[ctrl] (pi) -- (s3);
+      \draw[ctrl] (s3) -- node[above, font=\tiny]{$I_C$} (cur);
+      \draw[ctrl] (cur) -- (m);
+      \draw[ctrl] (m) -- (pf);
+      \draw[ctrlblue] (bp) |- node[pos=0.72, above, font=\tiny]{$V_C$} (kvf.west);
+      \draw[ctrlblue] (kvf.east) -| node[pos=0.9, right, font=\tiny]{$+$} (s2);
+      \draw[ctrl, AccentTeal] (bp) -- ++(0,1.62) -| node[pos=0.25, above, font=\tiny]{$A_C$} (kaf.north);
+      \draw[ctrl, AccentTeal] (kaf.east) -| node[pos=0.9, right, font=\tiny]{$+$} (s3);
+      \draw[ctrl] (bout) |- ($(pi.south)+(0,-0.40)$) -| node[pos=0.92, right, font=\tiny]{$-$} (s1);
     \end{tikzpicture}
   \end{center}
   \vspace{-0.22cm}
-  \begin{keybox}[Why Luenberger Observers Excel in Servo Drives]
-    \scriptsize
-    \begin{itemize}\setlength{\itemsep}{1pt}
-      \item \textbf{Zero-Lag Velocity ($V_O$):} Blends high-freq current feedforward ($I_F K_{T,\text{est}}/J_{T,\text{est}}$) with low-freq position correction $\implies$ removes $T/2$ simple-diff lag and resolver RDC lag.
-      \item \textbf{Acceleration Feedback (``Electronic Flywheel''):} Subtracting $K_{\text{AFB}} A_O$ from $I_C$ and scaling PI gains by $(1+K_{\text{AFB}})$ keeps command response identical while cutting disturbance error by $\frac{1}{1+K_{\text{AFB}}}$.
-    \end{itemize}
-  \end{keybox}
+  \begin{columns}[T]
+    \begin{column}{0.53\textwidth}
+      \begin{keybox}[Exact Numerator Invariance]
+        \scriptsize\raggedright
+        With $K_0 = K_{VP}K_{VI}K_{PP}$ and $D(s)$ from P/PI:
+        \abovedisplayskip=1pt \belowdisplayskip=1pt
+        {\tiny\begin{align*}
+          \frac{P_F}{P_C} &= \frac{N_{FF}(s)}{D(s)} \\
+          N_{FF}(s) &= K_{AF}s^3 + K_{VP}K_{VF}s^2 \\
+                    &\quad + K_{VP}(K_{VI}K_{VF}{+}K_{PP})s + K_0
+        \end{align*}}
+        Denominator $D(s)$ is \textbf{unchanged} $\implies$ zero loss of stability margin or disturbance rejection!
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.43\textwidth}
+      \begin{keybox}[Ideal vs.\ Practical Tuning]
+        \scriptsize
+        \begin{itemize}\setlength{\itemsep}{1pt}
+          \item \textbf{Ideal Unity:} $K_{VF} = 1$, $K_{AF} = J/K_T$ gives $P_F/P_C = 1$ (limited by current-loop lag).
+          \item \textbf{Practical:} $K_{VF} \in [0.7, 0.9]$, $K_{AF} \approx 0.7\text{--}0.8\,J/K_T$ kills $K_{VF}$ overshoot without lowering $K_{PP}$.
+          \item Exp.\ 17B BW: $35 \to 53\text{ Hz}$ ($K_{VF}$) $\to 570\text{ Hz}$ (both).
+        \end{itemize}
+      \end{keybox}
+    \end{column}
+  \end{columns}
 \end{frame}
 
 %----------------------------------------------------------------------
-\section{Worked Example}
+% Slide 28: PI/P, PID & Dual-Loop Position Control
+\begin{frame}{PI/P, PID Position Loops \& Dual-Loop Control (Ellis 17.2--17.4)}
+  \begin{columns}[T]
+    \begin{column}{0.47\textwidth}
+      \begin{keybox}[PI/P, PID \& Selective Integral Zeroing]
+        \scriptsize
+        \begin{itemize}\setlength{\itemsep}{1.5pt}
+          \item \textbf{PI/P:} Integrator sits in outer position loop ($K_{PI}>0 \Rightarrow 0$ ramp error); causes overshoot unless $K_{AF}$ is used.
+          \item \textbf{PID (Single Loop):} Numerator $s^2$ term is $K_{PD} + K_{VF}$ ($\approx 100\%$ implicit $K_{VF}$); without negative $K_{VF}$ or $K_{AF}$, $K_{PP}$ drops $\sim 4\times$ ($+10\text{ dB}$ worse disturbance at $5\text{ Hz}$).
+          \item \textbf{Selective Zeroing:} Reset PID $I$-term during motion ($\omega_{\text{cmd}} \neq 0$) to permit high $K_{PI}$ without overshoot.
+        \end{itemize}
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \begin{keybox}[Dual-Loop Sensor Split (Ellis 17.4.3)]
+        \scriptsize
+        Close inner velocity loop on \textbf{motor encoder} (fast, low lag) and outer position loop on \textbf{load encoder} (removes pitch error \& gear backlash; compliance still bounds $K_{PP}, K_{PI}$).
+      \end{keybox}
+      \vspace{0.04cm}
+      {\centering\scriptsize
+      \setlength{\tabcolsep}{2.5pt}
+      \begin{tabular}{@{}llll@{}}
+        \toprule
+        \textbf{Loop} & \textbf{Ramp} & \textbf{Overshoot Risk} & \textbf{Drives} \\
+        \midrule
+        P/PI & $0$ ($K_{VF}{=}1$) & Low ($K_{VI}$ inner) & Pos, Vel, Cur \\
+        PI/P & $0$ ($K_{PI}>0$) & Needs $K_{AF}$ & Pos, Vel, Cur \\
+        PID & $0$ ($K_{PI}>0$) & High ($K_{VF}{<}0$) & Pos, Cur only \\
+        \bottomrule
+      \end{tabular}\par}
+    \end{column}
+  \end{columns}
+\end{frame}
 
-\begin{frame}{Worked Example: Two-Inertia Resonance \& Bi-Quad Notch Design}
-  \scriptsize
-  Given $J_M = 0.002\text{ kg}\cdot\text{m}^2$,\; $J_L = 0.018\text{ kg}\cdot\text{m}^2$,\; $K_s = 2000\text{ N}\cdot\text{m/rad}$,\; $B_s = 0.2\text{ N}\cdot\text{m}\cdot\text{s/rad}$:
-  \vspace{-0.18cm}
+%----------------------------------------------------------------------
+% Slide 29: Motion Observers I: Eliminating Difference & RDC Lag
+\begin{frame}{Motion Observers I: Eliminating Difference \& RDC Velocity Lag (Ellis 18.1--18.2)}
+  \begin{center}
+    \begin{tikzpicture}[scale=0.60, transform shape]
+      \node (if) {\scriptsize $I_F$};
+      \node[smallblock, right=0.32cm of if] (ke) {$\frac{K_{T,\text{est}}}{J_{T,\text{est}}}$};
+      \node[sum, right=0.38cm of ke] (sa) {};
+      \node[smallblock, right=0.45cm of sa] (i1) {$\frac{Tz}{z-1}$};
+      \node[branch, right=0.35cm of i1] (bvo) {};
+      \node[smallblock, right=0.42cm of bvo] (i2) {$\frac{Tz}{z-1}$};
+      \node[smallblock, right=0.45cm of i2] (rd) {$G_{\text{RD,est}}(z)$};
+      \node[sum, right=0.40cm of rd] (se) {};
+      \node[right=0.38cm of se] (pf) {\scriptsize $P_F$ (sensor)};
+      \node[smallblock, below=0.35cm of i2, draw=AccentBlue] (pid) {\color{AccentBlue}Observer PID($-D^2$)};
+      \draw[ctrl] (if) -- (ke);
+      \draw[ctrl] (ke) -- (sa);
+      \draw[ctrl] (sa) -- node[above, font=\tiny]{$A_O$} (i1);
+      \draw[ctrl] (i1) -- (i2);
+      \draw[ctrl] (i2) -- node[above, font=\tiny]{$P_O$} (rd);
+      \draw[ctrl] (rd) -- node[pos=0.78, below, font=\tiny]{$-$} (se);
+      \draw[ctrl] (pf) -- node[pos=0.75, below, font=\tiny]{$+$} (se);
+      \draw[ctrlblue] (se) |- (pid);
+      \draw[ctrlblue] (pid) -| node[pos=0.72, left, font=\tiny]{$A_{DO}$} (sa);
+      \draw[ctrl, AccentTeal] (bvo) -- ++(0,0.48) node[above, font=\tiny, AccentTeal]{$V_O$ (zero lag!)};
+    \end{tikzpicture}
+  \end{center}
+  \vspace{-0.10cm}
   \begin{columns}[T]
     \begin{column}{0.48\textwidth}
-      \begin{keybox}[1.\ Characteristic Frequencies \& Inertia Ratio]
+      \begin{keybox}[Zero-Lag Velocity Estimation]
         \scriptsize
-        \begin{itemize}\setlength{\itemsep}{0.5pt}
-          \item \textbf{Mismatch:} $J_L/J_M = 9$; HF gain jumps $10\times$ ($+20\text{ dB}$).
-          \item \textbf{Anti-resonant:} $\omega_{ar} = \sqrt{2000/0.018} = 333.3\text{ rad/s}\;(53.1\text{ Hz})$.
-          \item \textbf{Resonant:} $\omega_r = \sqrt{2000\frac{0.020}{0.002\cdot 0.018}} = 1054.1\text{ rad/s}\;(167.8\text{ Hz})$.
-          \item Damping: $\zeta_r = \frac{B_s}{2\omega_r}\frac{J_M+J_L}{J_MJ_L} = 0.053$ ($+19.5\text{ dB}$).
+        \begin{itemize}\setlength{\itemsep}{1.5pt}
+          \item Blends high-frequency current feedforward ($I_F K_{T,\text{est}}/J_{T,\text{est}}$) with low-frequency position correction.
+          \item Eliminates $T/2$ simple-difference lag ($15\text{ dB} \to <3\text{ dB}$ peaking at $660\text{ Hz}$ BW) and resolver RDC 2-pole lag!
         \end{itemize}
       \end{keybox}
     \end{column}
     \begin{column}{0.48\textwidth}
-      \begin{keybox}[2.\ Bi-Quad Notch \& Prewarped Digital Form]
+      \begin{keybox}[Compensator Structure \& Tuning]
         \scriptsize
-        At $\omega_N{=}\omega_D{=}\omega_r$, $\zeta_N{=}0.05$, $\zeta_D{=}0.50$ ($20\text{ dB}$):
-        $F_{\text{notch}}(s) = \frac{s^2 + 105.4s + 1.111\times 10^6}{s^2 + 1054.1s + 1.111\times 10^6}$.
-        \begin{itemize}\setlength{\itemsep}{0.5pt}
-          \item At $40\text{ Hz}$: only $-12.8^\circ$ lag (vs.\ $-38^\circ$ for $50\text{ Hz}$ LPF).
-          \item Prewarped Tustin ($4\text{ kHz}$): $k = \frac{\omega_r}{\tan(\omega_r T/2)} = 7954\text{ rad/s}$ (exact $f_r$).
+        \begin{itemize}\setlength{\itemsep}{1.5pt}
+          \item Encoders use PID; resolvers include $G_{\text{RD,est}}(z)$ and add a $D^2$ lead term ($K_{DDO}$) to offset RDC phase lag.
+          \item \textbf{Zone Tuning:} Tune strictly top-down: $K_{DDO} \to K_{DO} \to K_{PO} \to K_{IO}$ ($\sim 880\text{--}1000\text{ Hz}$ observer BW).
+        \end{itemize}
+      \end{keybox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+% Slide 30: Motion Observers II: Observed Acceleration Feedback
+\begin{frame}{Motion Observers II: Observed Acceleration Feedback (``Electronic Flywheel'', Ellis 18.3)}
+  \begin{center}
+    \begin{tikzpicture}[scale=0.42, transform shape]
+      \node (vc) {\scriptsize $V_C$};
+      \node[sum, right=0.30cm of vc] (s1) {};
+      \node[smallblock, right=0.28cm of s1] (gc) {Vel.\ PI};
+      \node[smallblock, right=0.28cm of gc, draw=AccentBlue] (k1) {\color{AccentBlue}$1{+}K_{\text{AFB}}$};
+      \node[sum, right=0.32cm of k1] (s2) {};
+      \node[smallblock, right=0.42cm of s2] (cur) {Cur.\ Loop};
+      \node[smallblock, right=0.38cm of cur] (kt) {$K_T$};
+      \node[sum, right=0.32cm of kt] (s3) {};
+      \node[above=0.28cm of s3] (td) {\scriptsize $T_D$};
+      \node[smallblock, right=0.32cm of s3] (js) {$\frac{1}{J_T s}$};
+      \node[branch, right=0.25cm of js] (bv) {};
+      \node[right=0.25cm of bv] (vm) {\scriptsize $V_M$};
+      \node[smallblock, below=0.30cm of cur, draw=AccentTeal] (obs) {\color{AccentTeal}Observer ($A_O, V_O$)};
+      \node[smallblock, left=0.32cm of obs, draw=AccentBlue] (kfb) {\color{AccentBlue}$K_{\text{AFB}}\frac{J_{T,\text{est}}}{K_{T,\text{est}}}$};
+      \draw[ctrl] (vc) -- (s1);
+      \draw[ctrl] (s1) -- (gc);
+      \draw[ctrl] (gc) -- (k1);
+      \draw[ctrl] (k1) -- (s2);
+      \draw[ctrl] (s2) -- node[above, font=\tiny]{$I_C$} (cur);
+      \draw[ctrl] (cur) -- node[above, font=\tiny]{$I_F$} (kt);
+      \draw[ctrl] (kt) -- (s3);
+      \draw[ctrl] (td) -- (s3);
+      \draw[ctrl] (s3) -- (js);
+      \draw[ctrl] (js) -- (vm);
+      \draw[ctrl, AccentTeal] (obs.west) -- (kfb.east);
+      \draw[ctrlblue] (kfb) -| node[pos=0.9, right, font=\tiny]{$-$} (s2);
+      \draw[ctrl] (bv) |- ($(obs.south)+(0,-0.20)$) -| node[pos=0.92, right, font=\tiny]{$-$} (s1);
+    \end{tikzpicture}
+  \end{center}
+  \vspace{-0.30cm}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{keybox}[Command Invariance \& Disturbances]
+        \scriptsize\raggedright
+        Subtracting $K_{\text{AFB}}\frac{J_T}{K_T} A_O$ scales effective inertia by $(1{+}K_{\text{AFB}})$; scaling PI output by $(1{+}K_{\text{AFB}})$ keeps $\frac{V_M}{V_C}$ invariant:
+        \abovedisplayskip=1pt \belowdisplayskip=1pt
+        {\tiny\[
+          \frac{V_M}{V_C}{=}\frac{G_C G_{PC}\frac{K_T}{J_T}}{s^2{+}G_C G_{PC}\frac{K_T}{J_T}},
+          \;\;
+          \frac{V_M}{T_D}{=}\frac{K_T / [(1{+}K_{\text{AFB}})J_T]}{s^2{+}G_C G_{PC}\frac{K_T}{J_T}}
+        \]}
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{keybox}[Practical Implementation Limits]
+        \scriptsize\raggedright
+        \begin{itemize}\setlength{\itemsep}{1pt}
+          \item \textbf{Bandwidth Cap:} Cannot reject disturbances faster than current loop $G_{PC}(s)$.
+          \item \textbf{Observer Stability:} Raising $K_{\text{AFB}}$ from $1$ to $10\text{--}15$ requires faster sampling ($4\text{ kHz} \to 10\text{ kHz}$).
+          \item Eliminates physical accelerometers and wiring.
+        \end{itemize}
+      \end{keybox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%======================================================================
+\section{Worked Example \& Summary}
+
+%----------------------------------------------------------------------
+% Slide 31: Worked Example
+\begin{frame}{Worked Example: Two-Inertia Resonance \& Prewarped Bi-Quad Notch}
+  \footnotesize
+  Given $J_M = 0.002\text{ kg}\cdot\text{m}^2$, $J_L = 0.018\text{ kg}\cdot\text{m}^2$, $K_s = 2000\text{ N}\cdot\text{m/rad}$, $B_s = 0.2\text{ N}\cdot\text{m}\cdot\text{s/rad}$, $f_s = 4\text{ kHz}$:
+  \vspace{0.04cm}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{keybox}[1.\ Characteristic Frequencies \& Peak]
+        \scriptsize
+        \begin{itemize}\setlength{\itemsep}{1.5pt}
+          \item \textbf{Inertia Ratio:} $J_L / J_M = 9 \implies +20\log_{10}(10) = +20\text{ dB}$ HF jump; $J_{\text{eff}} = \frac{J_M J_L}{J_M + J_L} = 0.0018\text{ kg}\cdot\text{m}^2$.
+          \item \textbf{Anti-resonant:} $\omega_{ar} = \sqrt{\frac{2000}{0.018}} = 333.3\text{ rad/s}\;(53.1\text{ Hz})$.
+          \item \textbf{Resonant:} $\omega_r = \sqrt{\frac{2000}{0.0018}} = 1054.1\text{ rad/s}\;(167.8\text{ Hz})$.
+          \item \textbf{Damping:} $\zeta_r = \frac{B_s}{2\omega_r J_{\text{eff}}} = 0.053$ ($\frac{1}{2\zeta_r} \Rightarrow +19.5\text{ dB}$ peak).
+        \end{itemize}
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{keybox}[2.\ Bi-Quad Notch \& Prewarped Tustin]
+        \scriptsize
+        Set $\omega_N = \omega_D = \omega_r$, $\zeta_N = 0.05$, $\zeta_D = 0.50$ ($20\text{ dB}$ notch):
+        \abovedisplayskip=1pt \belowdisplayskip=1pt
+        \[
+          F_{\text{notch}}(s) = \frac{s^2 + 105.4s + 1.111\times 10^6}{s^2 + 1054.1s + 1.111\times 10^6}
+        \]
+        \begin{itemize}\setlength{\itemsep}{1.5pt}
+          \item \textbf{Phase at $40\text{ Hz}$:} Only $-12.7^\circ$ lag (vs.\ $-38.7^\circ$ for a $50\text{ Hz}$ 1st-order LPF).
+          \item \textbf{Prewarped Tustin ($T = 0.25\text{ ms}$):}
+            $k = \frac{\omega_r}{\tan(\omega_r T/2)} = 7954\text{ rad/s}$ replaces $s \leftarrow k\frac{z-1}{z+1}$ to pin $f_r$.
+        \end{itemize}
+      \end{keybox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+% Slide 32: Summary & Practical Motion Control Reference Sheet
+\begin{frame}{Summary \& Practical Motion Control Reference Sheet}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{keybox}[Non-LTI, Sensors \& Motors]
+        \scriptsize\raggedright
+        \begin{itemize}\setlength{\itemsep}{1pt}
+          \item \textbf{Time Variation:} Slow ($T_{\text{var}} \ge 10 T_{\text{settle}}$) admits gain scheduling; worst-case tunes $K_P$ at max gain, $K_I$ at min.
+          \item \textbf{Nonlinearities:} Anti-windup sync at $120\%$; FF Coulomb on $\omega_{\text{cmd}}$; limit cycles via $L(j\omega) = -1/N(A)$.
+          \item \textbf{Sensors:} $1/T$ removes beating noise; RDC adds $300\text{--}600\text{ Hz}$ lag; cyclic error causes $\propto s^2 J$ ripple.
+          \item \textbf{Motors:} $dq$ puts commutation inside PI loops (zero AC lag); $I_D < 0$ weakens field.
+        \end{itemize}
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{keybox}[Resonance, Position Loops \& Observers]
+        \scriptsize\raggedright
+        \begin{itemize}\setlength{\itemsep}{1pt}
+          \item \textbf{Resonance:} $\omega_{ar} = \sqrt{K_s/J_L} < \omega_r = \sqrt{K_s\frac{J_M+J_L}{J_M J_L}}$; target $J_L/J_M \le 3\text{--}5$; bi-quad notch for $\omega_r$ spikes.
+          \item \textbf{Position Loops:} Tune $V$-PI first, then $K_{PP}$; $K_{VF}{\in}[0.7,0.9]$ + $K_{AF}{\approx}0.75\frac{J}{K_T}$ boost BW; dual-loop fixes backlash.
+          \item \textbf{Observers:} Blend $I_F$ feedforward + position correction for zero-lag $V_O$; $K_{\text{AFB}}$ cuts disturbance error by $\frac{1}{1+K_{\text{AFB}}}$.
         \end{itemize}
       \end{keybox}
     \end{column}

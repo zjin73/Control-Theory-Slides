@@ -1,6 +1,10 @@
 \documentclass[aspectratio=169,11pt]{beamer}
 \usepackage{style/control_lecture}
 
+\setbeamerfont{itemize/enumerate body}{size=\footnotesize}
+\setbeamerfont{itemize/enumerate subbody}{size=\scriptsize}
+\everydisplay{\abovedisplayskip=3pt \belowdisplayskip=3pt \abovedisplayshortskip=2pt \belowdisplayshortskip=2pt}
+
 \renewcommand{\lecturetopic}{Physical Modeling \& Diagrams}
 
 \title{Physical Modeling, Linearization \& Signal Diagrams}
@@ -16,396 +20,819 @@
 
 %----------------------------------------------------------------------
 \begin{frame}{Outline}
-  \begin{enumerate}\setlength{\itemsep}{5pt}
-    \item \textbf{Modeling Workflow \& Mechanical Systems:} 7-step modeling, 2-DOF FBD, gear impedance reflection
-    \item \textbf{Electrical, Op-Amp \& Electromechanical Systems:} analogies, op-amp compensators, armature \& field DC motors
-    \item \textbf{Fluid, Pneumatic, Hydraulic \& Thermal Systems:} interacting tanks, nozzle-flapper, spool valve, thermal/aero
-    \item \textbf{Linearization:} single- \& multi-variable Taylor/Jacobian expansion around equilibrium
-    \item \textbf{Block Diagrams \& Signal Flow Graphs:} reduction rules, superposition, Mason's gain formula
+  \begin{enumerate}\setlength{\itemsep}{8pt}
+    \item \textbf{Modeling Workflow \& Mechanical Systems:} 7-step modeling, analogies, translational/rotational FBDs, 2-DOF suspension, gear reflection
+    \item \textbf{Electrical, Op-Amp \& Electromechanical Systems:} loading effects, dual analogies, op-amp compensators, Sallen--Key filter, DC motors
+    \item \textbf{Fluid, Pneumatic, Hydraulic, Thermal \& Aero Systems:} two-tank interaction, nozzle--flapper, spool valve, thermal lag, flight axes
+    \item \textbf{Linearization:} operating points, single- \& multi-variable Taylor/Jacobian expansion, nonlinear valve/tank
+    \item \textbf{Block Diagrams \& Signal Flow Graphs:} canonical feedback, equivalence rules, superposition, Mason's gain formula, servo synthesis
   \end{enumerate}
 \end{frame}
 
-%----------------------------------------------------------------------
+%======================================================================
 \section{Systematic Modeling \& Mechanical Systems}
 
-\begin{frame}{Modeling Workflow (Ellis Ch.\ 13) \& Physical Analogies}
-  \begin{columns}[T]
-    \begin{column}{0.41\textwidth}
-      \begin{keybox}[7-Step Modeling Procedure]
-        \scriptsize
-        1.\ \textbf{Purpose:} training, debug, test, predict.\\[1.5pt]
-        2.\ \textbf{SI Units:} $\text{m}, \text{kg}, \text{s}, \text{rad}$.\\[1.5pt]
-        3.\ \textbf{Identify:} plant, converter, sensor, ctrl.\\[1.5pt]
-        4.\ \textbf{Diagram:} isolate $1/s$, drop high-$\omega$.\\[1.5pt]
-        5.\ \textbf{Domain:} freq.\ (LTI) or time (nonlin.).\\[1.5pt]
-        6.\ \textbf{Equations:} physical laws.\\[1.5pt]
-        7.\ \textbf{Verify:} step tests / DSA.
-      \end{keybox}
-    \end{column}
-    \begin{column}{0.56\textwidth}
-      \scriptsize
-      \setlength{\tabcolsep}{2.0pt}
-      \renewcommand{\arraystretch}{0.95}
-      \begin{tabular}{@{}llll@{}}
-        \toprule
-        \textbf{Domain} & \textbf{Across} & \textbf{Through} & \textbf{Element Laws} \\
-        \midrule
-        Electrical & Voltage $v$ & Current $i$ & $v=iR,\; L\dot{i},\; \frac{1}{C}\int i\,dt$ \\
-        Mech.\ Trans. & Velocity $v$ & Force $f$ & $f=bv,\; m\dot{v},\; k\int v\,dt$ \\
-        Mech.\ Rot. & Speed $\omega$ & Torque $\tau$ & $\tau=B\omega,\; J\dot{\omega},\; K\int\omega\,dt$ \\
-        Liquid-Level & Head $h$ & Flow $q$ & $C_f\dot{h} + \frac{h}{R_f} = q_i$ \\
-        Pneumatic & Pressure $p$ & Mass flow $q$ & $C_p\dot{p} + \frac{p}{R_p} = q_i$ \\
-        Thermal & Temp.\ $\Delta T$ & Heat $q_h$ & $C_{th}\dot{T} + \frac{\Delta T}{R_{th}} = q_h$ \\
-        \bottomrule
-      \end{tabular}
-      \vspace{0.08cm}
-      \par\scriptsize\textbf{Principle:} Energy storage yields $1/s$ dynamics; dissipation yields $R$ or $b$.
-    \end{column}
-  \end{columns}
-\end{frame}
-
 %----------------------------------------------------------------------
-\begin{frame}{Translational Mechanical Systems (1-DOF \& 2-DOF FBD)}
-  \begin{columns}[T]
-    \begin{column}{0.44\textwidth}
-      {\centering
-      \begin{tikzpicture}[scale=0.82]
-        \draw[thick, InkDark] (0,0) -- (0,1.8);
-        \foreach \y in {0.2,0.5,...,1.6} \draw[BorderGray] (0,\y) -- (-0.2,\y-0.15);
-        \draw[thick, AccentBlue] (0,1.35) -- (0.35,1.35) -- (0.45,1.53) -- (0.65,1.17) -- (0.85,1.53) -- (1.05,1.17) -- (1.25,1.35) -- (1.6,1.35);
-        \node[above, font=\tiny, AccentBlue] at (0.8,1.53) {$k$};
-        \draw[thick, AccentTeal] (0,0.45) -- (0.55,0.45);
-        \draw[thick, AccentTeal] (0.55,0.28) -- (0.98,0.28) (0.55,0.62) -- (0.98,0.62) (0.55,0.28) -- (0.55,0.62);
-        \draw[thick, AccentTeal] (0.78,0.34) -- (0.78,0.56) (0.78,0.45) -- (1.6,0.45);
-        \node[below, font=\tiny, AccentTeal] at (0.78,0.26) {$b$};
-        \draw[thick, InkDark, fill=SoftBg, rounded corners=2pt] (1.6,0.15) rectangle (2.7,1.65);
-        \node[font=\small] at (2.15,0.9) {$m$};
-        \draw[ctrlblue] (2.7,0.9) -- node[above, font=\scriptsize]{$f(t)$} (3.6,0.9);
-        \draw[ctrl] (2.15,1.72) -- (2.15,1.98) -- node[above, font=\scriptsize]{$x(t)$} (2.85,1.98);
-      \end{tikzpicture}\par}
-      \vspace{0.08cm}
-      \scriptsize
-      $m\ddot{x} + b\dot{x} + kx = f(t) \implies \dfrac{X(s)}{F(s)} = \dfrac{1}{ms^2 + bs + k}$\\[4pt]
-      \textbf{Parallel:} $k_{\text{eq}} = k_1+k_2$, $b_{\text{eq}} = b_1+b_2$.\\
-      \textbf{Series:} $\frac{1}{k_{\text{eq}}} = \frac{1}{k_1}+\frac{1}{k_2}$, $\frac{1}{b_{\text{eq}}} = \frac{1}{b_1}+\frac{1}{b_2}$.
-    \end{column}
-    \begin{column}{0.53\textwidth}
-      \begin{keybox}[2-DOF Coupled System (Ogata Ex.\ 3-4)]
-        \centering
-        \begin{tikzpicture}[scale=0.72, transform shape]
-          \draw[thick, InkDark] (0,0) -- (0,1.4);
-          \draw[thick, AccentBlue] (0,0.7) -- (0.3,0.7) -- (0.4,0.88) -- (0.6,0.52) -- (0.8,0.88) -- (1.0,0.7) -- (1.25,0.7);
-          \node[above, font=\tiny, AccentBlue] at (0.65,0.88) {$k_1$};
-          \draw[thick, InkDark, fill=SoftBg, rounded corners=2pt] (1.25,0.15) rectangle (2.25,1.25);
-          \node[font=\footnotesize] at (1.75,0.7) {$m_1$};
-          \draw[ctrlblue] (1.75,1.25) -- (1.75,1.55) -- node[right, font=\tiny]{$u$} (2.3,1.55);
-          % coupling k2 and b
-          \draw[thick, AccentBlue] (2.25,1.0) -- (2.55,1.0) -- (2.65,1.15) -- (2.85,0.85) -- (3.05,1.15) -- (3.2,1.0) -- (3.55,1.0);
-          \node[above, font=\tiny, AccentBlue] at (2.9,1.12) {$k_2$};
-          \draw[thick, AccentTeal] (2.25,0.4) -- (2.65,0.4) (2.65,0.26) -- (3.0,0.26) (2.65,0.54) -- (3.0,0.54) (2.65,0.26) -- (2.65,0.54);
-          \draw[thick, AccentTeal] (2.85,0.31) -- (2.85,0.49) (2.85,0.4) -- (3.55,0.4);
-          \node[below, font=\tiny, AccentTeal] at (2.85,0.24) {$b$};
-          \draw[thick, InkDark, fill=SoftBg, rounded corners=2pt] (3.55,0.15) rectangle (4.55,1.25);
-          \node[font=\footnotesize] at (4.05,0.7) {$m_2$};
-          \draw[thick, AccentBlue] (4.55,0.7) -- (4.85,0.7) -- (4.95,0.88) -- (5.15,0.52) -- (5.35,0.88) -- (5.5,0.7) -- (5.8,0.7);
-          \node[above, font=\tiny, AccentBlue] at (5.15,0.88) {$k_3$};
-          \draw[thick, InkDark] (5.8,0) -- (5.8,1.4);
-          \draw[ctrl] (1.75,-0.1) -- node[below, font=\tiny]{$x_1$} (2.4,-0.1);
-          \draw[ctrl] (4.05,-0.1) -- node[below, font=\tiny]{$x_2$} (4.7,-0.1);
-        \end{tikzpicture}
-        \scriptsize
-        \vspace{0.02cm}
-        $(m_1 s^2 + bs + k_1 + k_2)X_1(s) - (bs + k_2)X_2(s) = U(s)$\\
-        $-(bs + k_2)X_1(s) + (m_2 s^2 + bs + k_2 + k_3)X_2(s) = 0$
-      \end{keybox}
-    \end{column}
-  \end{columns}
-\end{frame}
-
-%----------------------------------------------------------------------
-\begin{frame}{Rotational Systems \& Gear-Train Impedance Reflection}
-  \begin{columns}[T]
-    \begin{column}{0.43\textwidth}
-      {\centering
-      \begin{tikzpicture}[scale=0.76, transform shape]
-        % Shaft 1 & Gear 1
-        \draw[thick, InkDark] (-0.4,1.35) -- (1.0,1.35);
-        \draw[thick, AccentBlue, fill=SoftBlueBg] (1.0,0.95) rectangle (1.3,1.75);
-        \node[left, font=\scriptsize] at (-0.4,1.35) {$\tau_1, \theta_1$};
-        \node[above, font=\scriptsize, AccentBlue] at (1.15,1.78) {$N_1$};
-        % Gear 2 & Shaft 2
-        \draw[thick, AccentTeal, fill=SoftBg] (1.3,0.1) rectangle (1.6,1.15);
-        \draw[thick, InkDark] (1.6,0.62) -- (3.0,0.62);
-        \draw[thick, InkDark, fill=SoftBg, rounded corners=2pt] (2.4,0.32) rectangle (3.2,0.92);
-        \node[font=\scriptsize] at (2.8,0.62) {$J_2,B_2$};
-        \node[below, font=\scriptsize, AccentTeal] at (1.45,0.08) {$N_2$};
-        \node[above, font=\scriptsize] at (2.1,0.66) {$\theta_2$};
-        % J1 on shaft 1
-        \draw[thick, InkDark, fill=SoftBg, rounded corners=2pt] (0.0,1.05) rectangle (0.7,1.65);
-        \node[font=\scriptsize] at (0.35,1.35) {$J_1,B_1$};
-      \end{tikzpicture}\par}
-      \vspace{0.06cm}
-      \scriptsize
-      \textbf{Rotational Law:} $J\ddot{\theta} + B\dot{\theta} + K\theta = \tau(t)$.\\[4pt]
-      \textbf{Ideal Gear Kinematics ($N_1\theta_1 = N_2\theta_2$):}
-      \[
-        \theta_2 = \frac{N_1}{N_2}\theta_1, \qquad
-        \tau_1\theta_1 = \tau_2\theta_2 \implies \tau_2 = \frac{N_2}{N_1}\tau_1
-      \]
-    \end{column}
-    \begin{column}{0.53\textwidth}
-      \begin{keybox}[Impedance Reflection to Shaft 1 (Stefani 1.7.3)]
-        \scriptsize
-        Equating kinetic energy $\tfrac{1}{2}J_1\dot{\theta}_1^2 + \tfrac{1}{2}J_2\dot{\theta}_2^2 = \tfrac{1}{2}\big[J_1 + (\frac{N_1}{N_2})^2 J_2\big]\dot{\theta}_1^2$ gives reflected inertia, damping, and stiffness on shaft 1:
-        \[
-          J_{\text{eq}} = J_1 + \left(\frac{N_1}{N_2}\right)^2\!J_2, \qquad
-          B_{\text{eq}} = B_1 + \left(\frac{N_1}{N_2}\right)^2\!B_2
-        \]
-        and $K_{\text{eq}} = K_1 + (N_1/N_2)^2 K_2$.
-      \end{keybox}
-      \vspace{0.04cm}
-      \scriptsize
-      \textbf{Design Insight:} Gear reduction ($N_1 \ll N_2$) shrinks reflected load inertia by $(N_1/N_2)^2$ while multiplying torque by $N_2/N_1$.
-    \end{column}
-  \end{columns}
-\end{frame}
-
-%----------------------------------------------------------------------
-\section{Electrical, Op-Amp \& Electromechanical Systems}
-
-\begin{frame}{Electrical Networks \& Force-Voltage vs.\ Force-Current Analogies}
+\begin{frame}{7-Step Modeling Workflow (Ellis Ch.\ 13)}
   \begin{columns}[T]
     \begin{column}{0.48\textwidth}
-      \begin{keybox}[Mesh/Node \& Loading Effect (Ogata 3-3)]
+      \begin{keybox}[Steps 1--4: Scope \& Structure]
         \scriptsize
-        Complex impedances: $Z_R = R$, $Z_L = Ls$, $Z_C = \frac{1}{Cs}$.\\[3pt]
-        \textbf{Series RLC:} $\dfrac{E_o(s)}{E_i(s)} = \dfrac{1}{LCs^2 + RCs + 1}$.\\[3pt]
-        \textbf{Cascaded $R_1C_1$--$R_2C_2$ (with loading):}
-        \[
-          \frac{E_o(s)}{E_i(s)} = \frac{1}{(R_1 C_1 s + 1)(R_2 C_2 s + 1) + \mathbf{R_1 C_2 s}}
-        \]
-        Loading term $\mathbf{R_1 C_2 s}$ prevents simple product unless buffered by an isolating amplifier.
+        \begin{enumerate}\setlength{\itemsep}{1.5pt}
+          \item \textbf{Purpose:} Match fidelity to goal (training, debug, testing, prediction).
+          \item \textbf{SI Units:} Use $\text{m}, \text{kg}, \text{s}, \text{rad}$ internally ($\omega = \dot{\theta}$ unscaled); convert only at display.
+          \item \textbf{Subsystems:} Separate \emph{plant}, \emph{power converter}, \emph{sensor}, and \emph{controller}.
+          \item \textbf{Block Diagram:} Isolate $1/s$ integrators; drop dynamics well above bandwidth.
+        \end{enumerate}
       \end{keybox}
     \end{column}
     \begin{column}{0.49\textwidth}
-      \scriptsize
-      \textbf{Mechanical--Electrical Analogies:}
+      \begin{keybox}[Steps 5--7: Equations \& Validation]
+        \scriptsize
+        \begin{enumerate}\setcounter{enumi}{4}\setlength{\itemsep}{1.5pt}
+          \item \textbf{Domain:} Frequency ($s$-plane) for LTI margins; time domain for nonlinearities.
+          \item \textbf{Equations:} Apply conservation and constitutive laws to each block.
+          \item \textbf{Verify:} Excite broadband modes (step, swept sine) via scope or DSA.
+        \end{enumerate}
+      \end{keybox}
       \vspace{0.08cm}
-      \setlength{\tabcolsep}{1.8pt}
-      \renewcommand{\arraystretch}{1.15}
-      \begin{tabular}{@{}lll@{}}
-        \toprule
-        \textbf{Mechanical} & \textbf{Force--Voltage} & \textbf{Force--Current} \\
-        \textbf{System} & \textbf{(Mesh / KVL)} & \textbf{(Node / KCL)} \\
-        \midrule
-        Force $f$ (torque $\tau$) & Voltage $e$ & Current $i$ \\
-        Velocity $v = \dot{x}$ & Current $i$ & Voltage $e$ \\
-        Displacement $x$ & Charge $\int i\,dt$ & Flux $\int e\,dt$ \\
-        Mass $m$ (inertia $J$) & Inductance $L$ & Capacitance $C$ \\
-        Damper $b$ & Resistance $R$ & Conductance $1/R$ \\
-        Spring $k$ & Elastance $1/C$ & Recip.\ Ind.\ $1/L$ \\
-        \bottomrule
-      \end{tabular}
+      \begin{takeaway}
+        \scriptsize
+        \textbf{Modeling Rule:} Start with the simplest verifiable LTI model, validate against lab measurements, then add detail only where needed.
+      \end{takeaway}
     \end{column}
   \end{columns}
 \end{frame}
 
 %----------------------------------------------------------------------
-\begin{frame}{Operational Amplifier Basics \& Impedance Law}
+\begin{frame}{Generalized Across/Through Elements \& Analogies}
+  \footnotesize
+  Dynamic systems across domains share a unified structure built from \textbf{across} (potential) variables, \textbf{through} (flow) variables, two energy-storage elements ($1/s$), and one dissipative element.
+  \vspace{0.12cm}
+  \begin{center}
+    \scriptsize
+    \setlength{\tabcolsep}{3.2pt}
+    \renewcommand{\arraystretch}{1.18}
+    \begin{tabular}{@{}llllll@{}}
+      \toprule
+      \textbf{Domain} & \textbf{Across} & \textbf{Through} & \textbf{Dissipation} & \textbf{T-Type Storage} & \textbf{A-Type Storage} \\
+      \midrule
+      Electrical & Voltage $v$ & Current $i$ & $v = iR$ & Inductor: $v = L\dot{i}$ & Capacitor: $i = C\dot{v}$ \\
+      Mech.\ Trans. & Velocity $v$ & Force $f$ & $f = bv$ & Spring: $\dot{f} = kv$ & Mass: $f = m\dot{v}$ \\
+      Mech.\ Rot. & Speed $\omega$ & Torque $\tau$ & $\tau = B\omega$ & Tors.\ Spring: $\dot{\tau} = K\omega$ & Inertia: $\tau = J\dot{\omega}$ \\
+      Liquid-Level & Head $h$ & Flow $q$ & $q = h/R_f$ & Inertance: $\Delta p = I\dot{q}$ & Tank Area: $q = C_f\dot{h}$ \\
+      Pneumatic & Pressure $p$ & Mass flow $q$ & $q = \Delta p/R_p$ & --- & Vessel: $q = C_p\dot{p}$ \\
+      Thermal & Temp.\ $\Delta T$ & Heat $q_h$ & $q_h = \Delta T/R_{th}$ & --- & Thermal Mass: $q_h = C_{th}\dot{T}$ \\
+      \bottomrule
+    \end{tabular}
+  \end{center}
+  \vspace{0.1cm}
+  \begin{takeaway}
+    \scriptsize
+    \textbf{Order Principle:} Each independent energy-storage element ($L, C, m, k, J, K, C_f, C_p, C_{th}$) adds one state variable and one integrator ($1/s$).
+  \end{takeaway}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Translational Mechanical Elements \& D'Alembert's Law}
   \begin{columns}[T]
     \begin{column}{0.45\textwidth}
       {\centering
-      \begin{tikzpicture}[scale=0.85, transform shape]
-        \draw[thick, InkDark] (0,0) -- (0.6,0);
-        \draw[thick, AccentBlue] (0.6,-0.17) rectangle (1.5,0.17);
-        \node[above, font=\scriptsize, AccentBlue] at (1.05,0.18) {$Z_1(s)$};
-        \draw[thick, InkDark] (1.5,0) -- (2.2,0);
-        \draw[thick, InkDark, fill=SoftBg] (2.2,-0.6) -- (2.2,0.4) -- (3.3,-0.1) -- cycle;
-        \node[font=\scriptsize] at (2.42,0.12) {$-$};
-        \node[font=\scriptsize] at (2.42,-0.32) {$+$};
-        \draw[thick, InkDark] (1.8,0) -- (1.8,0.8) -- (2.2,0.8);
-        \draw[thick, AccentTeal] (2.2,0.63) rectangle (3.1,0.97);
-        \node[above, font=\scriptsize, AccentTeal] at (2.65,0.98) {$Z_2(s)$};
-        \draw[thick, InkDark] (3.1,0.8) -- (3.65,0.8) -- (3.65,-0.1) (3.3,-0.1) -- (4.0,-0.1);
-        \draw[thick, InkDark] (2.2,-0.32) -- (1.8,-0.32) -- (1.8,-0.75);
-        \draw[thick, InkDark] (1.6,-0.75) -- (2.0,-0.75) (1.68,-0.83) -- (1.92,-0.83) (1.74,-0.91) -- (1.86,-0.91);
-        \node[left, font=\scriptsize] at (0,0) {$V_i(s)$};
-        \node[right, font=\scriptsize] at (4.0,-0.1) {$V_o(s)$};
-        \node[below, font=\tiny, InkMuted] at (1.8,-0.02) {$e'\approx 0$};
+      \begin{tikzpicture}[scale=0.82, transform shape]
+        \draw[thick, InkDark] (0,0) -- (0,2.0);
+        \foreach \y in {0.2,0.5,...,1.8} \draw[BorderGray] (0,\y) -- (-0.22,\y-0.16);
+        % Spring k
+        \draw[thick, AccentBlue] (0,1.5) -- (0.4,1.5) -- (0.5,1.7) -- (0.7,1.3) -- (0.9,1.7) -- (1.1,1.3) -- (1.3,1.5) -- (1.75,1.5);
+        \node[above, font=\footnotesize, AccentBlue] at (0.9,1.7) {$k$};
+        % Damper b
+        \draw[thick, AccentTeal] (0,0.52) -- (0.6,0.52);
+        \draw[thick, AccentTeal] (0.6,0.32) -- (1.1,0.32) (0.6,0.72) -- (1.1,0.72) (0.6,0.32) -- (0.6,0.72);
+        \draw[thick, AccentTeal] (0.86,0.4) -- (0.86,0.64) (0.86,0.52) -- (1.75,0.52);
+        \node[below, font=\footnotesize, AccentTeal] at (0.86,0.28) {$b$};
+        % Mass m
+        \draw[thick, InkDark, fill=SoftBg, rounded corners=2pt] (1.75,0.18) rectangle (2.95,1.82);
+        \node[font=\normalsize] at (2.35,1.0) {$m$};
+        \draw[ctrlblue] (2.95,1.0) -- node[above, font=\footnotesize]{$f(t)$} (3.95,1.0);
+        \draw[ctrl] (2.35,1.9) -- (2.35,2.18) -- node[above, font=\footnotesize]{$x(t)$} (3.15,2.18);
       \end{tikzpicture}\par}
-      \vspace{0.15cm}
-      \footnotesize
-      \textbf{Ideal Op-Amp Assumptions:}
+      \vspace{0.12cm}
+      \scriptsize
+      \textbf{Element Constitutive Laws:}\\
+      $\bullet$ \textbf{Spring:} $f_k = kx$ \; (potential energy $\frac{1}{2}kx^2$)\\
+      $\bullet$ \textbf{Damper:} $f_b = b\dot{x}$ \; (dissipated power $b\dot{x}^2$)\\
+      $\bullet$ \textbf{Mass:} $f_m = m\ddot{x}$ \; (kinetic energy $\frac{1}{2}m\dot{x}^2$)
+    \end{column}
+    \begin{column}{0.52\textwidth}
+      \begin{keybox}[D'Alembert's Principle \& 1-DOF Model]
+        \scriptsize
+        Treat $-m\ddot{x}$ as an inertial reaction force so $\sum F = 0$:
+        \begin{align*}
+          f(t) - b\dot{x} - kx - m\ddot{x} &= 0 \\
+          \implies m\ddot{x} + b\dot{x} + kx &= f(t)
+        \end{align*}
+        Taking Laplace transforms (zero initial conditions):
+        \[
+          \frac{X(s)}{F(s)} = \frac{1}{ms^2 + bs + k}
+        \]
+      \end{keybox}
+      \vspace{0.08cm}
+      \scriptsize
+      \textbf{Series \& Parallel Combinations (Ogata Ex.\ 3-1, 3-2):}
       \begin{itemize}\setlength{\itemsep}{2pt}
-        \item Infinite open-loop gain $K \to \infty$ ($\approx 10^5$--$10^6$).
-        \item Zero input current: $i_- = i_+ = 0$.
-        \item Virtual short (with neg.\ feedback): $e' \approx 0$.
+        \item \textbf{Parallel} (same $x$): $k_{\text{eq}} = k_1 + k_2$, \; $b_{\text{eq}} = b_1 + b_2$.
+        \item \textbf{Series} (same $f$): $\dfrac{1}{k_{\text{eq}}} = \dfrac{1}{k_1} + \dfrac{1}{k_2}$, \; $\dfrac{1}{b_{\text{eq}}} = \dfrac{1}{b_1} + \dfrac{1}{b_2}$.
       \end{itemize}
     \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Multi-DOF Translational Systems (Ogata Ex.\ 3-4)}
+  \begin{center}
+  \begin{tikzpicture}[scale=0.80, transform shape]
+    % Left wall
+    \draw[thick, InkDark] (0,0) -- (0,1.55);
+    \foreach \y in {0.2,0.5,...,1.4} \draw[BorderGray] (0,\y) -- (-0.2,\y-0.14);
+    % k1
+    \draw[thick, AccentBlue] (0,0.78) -- (0.35,0.78) -- (0.45,0.98) -- (0.65,0.58) -- (0.85,0.98) -- (1.05,0.58) -- (1.15,0.78) -- (1.5,0.78);
+    \node[above, font=\footnotesize, AccentBlue] at (0.75,1.0) {$k_1$};
+    % m1
+    \draw[thick, InkDark, fill=SoftBg, rounded corners=2pt] (1.5,0.18) rectangle (2.55,1.38);
+    \node[font=\small] at (2.02,0.78) {$m_1$};
+    \draw[ctrlblue] (2.02,1.38) -- (2.02,1.72) -- node[above, font=\footnotesize]{$u(t)$} (2.7,1.72);
+    \draw[ctrl] (2.02,0.12) -- (2.02,-0.16) -- node[below, font=\footnotesize]{$x_1$} (2.6,-0.16);
+    % Coupling k2 and b
+    \draw[thick, AccentBlue] (2.55,1.08) -- (2.9,1.08) -- (3.0,1.25) -- (3.2,0.91) -- (3.4,1.25) -- (3.6,0.91) -- (3.7,1.08) -- (4.15,1.08);
+    \node[above, font=\footnotesize, AccentBlue] at (3.35,1.26) {$k_2$};
+    \draw[thick, AccentTeal] (2.55,0.46) -- (3.05,0.46);
+    \draw[thick, AccentTeal] (3.05,0.30) -- (3.45,0.30) (3.05,0.62) -- (3.45,0.62) (3.05,0.30) -- (3.05,0.62);
+    \draw[thick, AccentTeal] (3.25,0.36) -- (3.25,0.56) (3.25,0.46) -- (4.15,0.46);
+    \node[below, font=\footnotesize, AccentTeal] at (3.25,0.26) {$b$};
+    % m2
+    \draw[thick, InkDark, fill=SoftBg, rounded corners=2pt] (4.15,0.18) rectangle (5.2,1.38);
+    \node[font=\small] at (4.68,0.78) {$m_2$};
+    \draw[ctrl] (4.68,0.12) -- (4.68,-0.16) -- node[below, font=\footnotesize]{$x_2$} (5.25,-0.16);
+    % k3 & right wall
+    \draw[thick, AccentBlue] (5.2,0.78) -- (5.55,0.78) -- (5.65,0.98) -- (5.85,0.58) -- (6.05,0.98) -- (6.25,0.58) -- (6.35,0.78) -- (6.7,0.78);
+    \node[above, font=\footnotesize, AccentBlue] at (5.95,1.0) {$k_3$};
+    \draw[thick, InkDark] (6.7,0) -- (6.7,1.55);
+    \foreach \y in {0.2,0.5,...,1.4} \draw[BorderGray] (6.7,\y) -- (6.9,\y-0.14);
+  \end{tikzpicture}
+  \end{center}
+  \vspace{-0.1cm}
+  \begin{columns}[T]
+    \begin{column}{0.45\textwidth}
+      \begin{keybox}[Isolated FBDs (Newton's 2nd Law)]
+        \scriptsize
+        \begin{align*}
+          m_1\ddot{x}_1 &= -k_1 x_1 - k_2(x_1-x_2) \\
+                        &\quad - b(\dot{x}_1-\dot{x}_2) + u \\
+          m_2\ddot{x}_2 &= -k_3 x_2 - k_2(x_2-x_1) - b(\dot{x}_2-\dot{x}_1)
+        \end{align*}
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.52\textwidth}
+      \begin{keybox}[Laplace Matrix Equations ($s$-Domain)]
+        \scriptsize
+        \setlength{\arraycolsep}{1.0pt}
+        \[
+          \begin{bmatrix}
+            m_1 s^2\!+\!bs\!+\!k_1\!+\!k_2 & -(bs\!+\!k_2) \\
+            -(bs\!+\!k_2) & m_2 s^2\!+\!bs\!+\!k_2\!+\!k_3
+          \end{bmatrix}\!
+          \begin{bmatrix} X_1 \\ X_2 \end{bmatrix}
+          \!=\! \begin{bmatrix} U \\ 0 \end{bmatrix}
+        \]
+        Symmetric impedance matrix; coupling $-(bs+k_2)$.
+      \end{keybox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Worked Example: 2-DOF Quarter-Car (Ogata A-3-2)}
+  \begin{columns}[T]
+    \begin{column}{0.34\textwidth}
+      {\centering
+      \begin{tikzpicture}[scale=0.78, transform shape]
+        % Ground / road u
+        \draw[thick, InkDark] (0.5,0) -- (2.7,0);
+        \draw[ctrlblue] (2.5,0) -- (2.9,0) -- node[right, font=\footnotesize]{$u$} (2.9,0.5);
+        % k1
+        \draw[thick, AccentBlue] (1.6,0) -- (1.6,0.25) -- (1.8,0.33) -- (1.4,0.49) -- (1.8,0.65) -- (1.4,0.81) -- (1.6,0.89) -- (1.6,1.15);
+        \node[left, font=\footnotesize, AccentBlue] at (1.35,0.57) {$k_1$};
+        % m1
+        \draw[thick, InkDark, fill=SoftBg, rounded corners=2pt] (0.9,1.15) rectangle (2.3,1.8);
+        \node[font=\footnotesize] at (1.6,1.47) {$m_1$};
+        \draw[ctrl] (2.35,1.47) -- (2.75,1.47) -- node[right, font=\footnotesize]{$x$} (2.75,2.0);
+        % k2 and b
+        \draw[thick, AccentBlue] (1.2,1.8) -- (1.2,2.05) -- (1.38,2.13) -- (1.02,2.29) -- (1.38,2.45) -- (1.02,2.61) -- (1.2,2.69) -- (1.2,2.95);
+        \node[left, font=\footnotesize, AccentBlue] at (1.0,2.38) {$k_2$};
+        \draw[thick, AccentTeal] (2.0,1.8) -- (2.0,2.22);
+        \draw[thick, AccentTeal] (1.84,2.22) -- (1.84,2.62) (2.16,2.22) -- (2.16,2.62) (1.84,2.22) -- (2.16,2.22);
+        \draw[thick, AccentTeal] (1.9,2.42) -- (2.1,2.42) (2.0,2.42) -- (2.0,2.95);
+        \node[right, font=\footnotesize, AccentTeal] at (2.18,2.42) {$b$};
+        % m2
+        \draw[thick, InkDark, fill=SoftBg, rounded corners=2pt] (0.7,2.95) rectangle (2.5,3.7);
+        \node[font=\footnotesize] at (1.6,3.32) {$m_2$};
+        \draw[ctrl] (1.6,3.7) -- node[right, font=\footnotesize]{$y$} (1.6,4.25);
+      \end{tikzpicture}\par}
+    \end{column}
+    \begin{column}{0.63\textwidth}
+      \scriptsize
+      Find $Y(s)/U(s)$ ($u$: road profile, $x$: wheel hop, $y$: body heave).
+      \vspace{0.08cm}
+      \begin{enumerate}\setlength{\itemsep}{3pt}
+        \item \textbf{Equations of Motion:}
+          \begin{align*}
+            m_1\ddot{x} &= k_2(y-x) + b(\dot{y}-\dot{x}) + k_1(u-x) \\
+            m_2\ddot{y} &= -k_2(y-x) - b(\dot{y}-\dot{x})
+          \end{align*}
+        \item \textbf{Laplace Transform (Zero ICs):}
+          \begin{align*}
+            (m_1 s^2 + bs + k_1 + k_2)X(s) &= (bs + k_2)Y(s) + k_1 U(s) \\
+            (m_2 s^2 + bs + k_2)Y(s) &= (bs + k_2)X(s)
+          \end{align*}
+        \item \textbf{Eliminate $X(s)$ to Obtain Body Transfer Function:}
+          \[
+            \frac{Y(s)}{U(s)} = \frac{k_1(bs+k_2)}{\Delta(s)},
+          \]
+          where $\Delta(s) = m_1 m_2 s^4 + (m_1+m_2)bs^3 + [k_1 m_2 + (m_1+m_2)k_2]s^2 + k_1 bs + k_1 k_2$.
+      \end{enumerate}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Rotational Mechanical Systems \& Equations of Motion}
+  \begin{columns}[T]
+    \begin{column}{0.45\textwidth}
+      {\centering
+      \begin{tikzpicture}[scale=0.82, transform shape]
+        % Fixed wall & torsional spring
+        \draw[thick, InkDark] (0,0.4) -- (0,1.8);
+        \foreach \y in {0.5,0.8,...,1.7} \draw[BorderGray] (0,\y) -- (-0.2,\y-0.14);
+        \draw[thick, InkDark] (0,1.1) -- (0.7,1.1);
+        % Spring symbol on shaft
+        \draw[thick, AccentBlue] (0.7,1.1) -- (0.8,1.3) -- (1.0,0.9) -- (1.2,1.3) -- (1.4,0.9) -- (1.5,1.1) -- (2.1,1.1);
+        \node[above, font=\footnotesize, AccentBlue] at (1.1,1.32) {$K$};
+        % Rotor disk J, B
+        \draw[thick, InkDark, fill=SoftBg] (2.1,0.35) rectangle (2.9,1.85);
+        \node[font=\small] at (2.5,1.1) {$J$};
+        \draw[thick, InkDark] (2.9,1.1) -- (3.8,1.1);
+        % Damper bearing
+        \draw[thick, AccentTeal] (3.25,1.35) -- (3.55,1.35) (3.25,0.85) -- (3.55,0.85);
+        \node[above, font=\footnotesize, AccentTeal] at (3.4,1.36) {$B$};
+        % Torque and angle
+        \draw[ctrlblue] (3.95,0.75) arc (-60:60:0.45) node[right, font=\footnotesize]{$\tau(t)$};
+        \draw[ctrl] (1.85,0.75) arc (-60:60:0.42);
+        \node[below, font=\footnotesize] at (1.8,0.68) {$\theta(t)$};
+      \end{tikzpicture}\par}
+      \vspace{0.12cm}
+      \scriptsize
+      \textbf{Rotational Laws:}
+      \begin{itemize}\setlength{\itemsep}{2pt}
+        \item \textbf{Torque Balance:} $J\ddot{\theta} + B\dot{\theta} + K\theta = \tau(t)$.
+        \item \textbf{Transfer Function:} $\dfrac{\Theta(s)}{T(s)} = \dfrac{1}{Js^2 + Bs + K}$.
+        \item \textbf{SI Units:} $J\;[\text{kg}\cdot\text{m}^2]$, $B\;[\text{N}\cdot\text{m}\cdot\text{s/rad}]$, $K\;[\text{N}\cdot\text{m/rad}]$.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.52\textwidth}
+      \begin{keybox}[Example: Spring-Loaded Pendulum (Small $\theta$)]
+        \scriptsize
+        A rod of length $\ell$ and tip mass $m$ pivots at $O$, with spring $k$ attached at distance $a$ from $O$:
+        \begin{itemize}\setlength{\itemsep}{2pt}
+          \item Inertia about pivot: $J = m\ell^2$.
+          \item Gravity restoring torque: $-mg\ell\sin\theta \approx -mg\ell\theta$.
+          \item Spring restoring torque: $-(ka\theta)\,a = -k a^2 \theta$.
+        \end{itemize}
+        With applied hub torque $\tau(t)$ and viscous pivot damping $B$:
+        \[
+          m\ell^2 \ddot{\theta} + B\dot{\theta} + (mg\ell + k a^2)\theta = \tau(t)
+        \]
+        \[
+          \implies \frac{\Theta(s)}{T(s)} = \frac{1}{m\ell^2 s^2 + Bs + (mg\ell + ka^2)}
+        \]
+      \end{keybox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Gear Trains \& Reflected Impedance (Stefani 1.7.3)}
+  \begin{columns}[T]
+    \begin{column}{0.43\textwidth}
+      {\centering
+      \begin{tikzpicture}[scale=0.8, transform shape]
+        % Shaft 1
+        \draw[thick, InkDark] (-0.5,1.5) -- (1.2,1.5);
+        \draw[thick, InkDark, fill=SoftBg, rounded corners=2pt] (-0.05,1.18) rectangle (0.75,1.82);
+        \node[font=\footnotesize] at (0.35,1.5) {$J_1,B_1$};
+        \draw[thick, AccentBlue, fill=SoftBlueBg] (1.2,1.05) rectangle (1.55,1.95);
+        \node[above, font=\footnotesize, AccentBlue] at (1.38,1.98) {$N_1$};
+        \node[left, font=\footnotesize] at (-0.5,1.5) {$\tau_1, \theta_1$};
+        % Gear 2 & Shaft 2
+        \draw[thick, AccentTeal, fill=SoftBg] (1.55,0.05) rectangle (1.9,1.25);
+        \node[below, font=\footnotesize, AccentTeal] at (1.72,0.02) {$N_2$};
+        \draw[thick, InkDark] (1.9,0.65) -- (3.4,0.65);
+        \draw[thick, InkDark, fill=SoftBg, rounded corners=2pt] (2.65,0.32) rectangle (3.55,0.98);
+        \node[font=\footnotesize] at (3.1,0.65) {$J_2,B_2$};
+        \node[above, font=\footnotesize] at (2.28,0.68) {$\theta_2$};
+      \end{tikzpicture}\par}
+      \vspace{0.1cm}
+      \scriptsize
+      \textbf{Ideal Kinematics ($N_1\theta_1 = N_2\theta_2$):}
+      \[
+        \theta_2 = \frac{N_1}{N_2}\theta_1, \qquad \omega_2 = \frac{N_1}{N_2}\omega_1
+      \]
+      \textbf{Power Balance ($\tau_1\omega_1 = \tau_2\omega_2$):}
+      \[
+        \tau_2 = \frac{N_2}{N_1}\tau_1 \quad \Big(\text{with efficiency }\eta:\; \tau_2 = \eta\frac{N_2}{N_1}\tau_1\Big)
+      \]
+    \end{column}
+    \begin{column}{0.54\textwidth}
+      \begin{keybox}[Impedance Reflection to Shaft 1]
+        \scriptsize
+        Equating kinetic energy $\tfrac{1}{2}J_1\dot{\theta}_1^2 + \tfrac{1}{2}J_2\dot{\theta}_2^2 = \tfrac{1}{2}\big[J_1 + (\tfrac{N_1}{N_2})^2 J_2\big]\dot{\theta}_1^2$:
+        \begin{align*}
+          J_{\text{eq}} &= J_1 + \left(\frac{N_1}{N_2}\right)^2\!J_2, \qquad
+          B_{\text{eq}} = B_1 + \left(\frac{N_1}{N_2}\right)^2\!B_2, \\
+          K_{\text{eq}} &= K_1 + \left(\frac{N_1}{N_2}\right)^2\!K_2
+        \end{align*}
+        (With efficiency $\eta$, reflected load terms scale by $\frac{1}{\eta}(N_1/N_2)^2$.)
+      \end{keybox}
+      \vspace{0.08cm}
+      \scriptsize
+      \textbf{Design Insight:} A speed reducer ($N_1 \ll N_2$) shrinks reflected load inertia by $(N_1/N_2)^2$ while multiplying torque by $N_2/N_1$.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%======================================================================
+\section{Electrical, Op-Amp \& Electromechanical Systems}
+
+%----------------------------------------------------------------------
+\begin{frame}{Electrical Mesh, Node \& Cascade Loading}
+  \begin{columns}[T]
+    \begin{column}{0.46\textwidth}
+      \begin{keybox}[Complex Impedances \& Series RLC]
+        \scriptsize
+        Under zero initial conditions ($Z = E(s)/I(s)$):
+        \[
+          Z_R = R, \qquad Z_L = Ls, \qquad Z_C = \frac{1}{Cs}
+        \]
+        Voltage divider: $\dfrac{E_o(s)}{E_i(s)} = \dfrac{Z_2(s)}{Z_1(s)+Z_2(s)}$.\par\vspace{3pt}
+        \textbf{Series RLC} ($Z_1 = Ls + R,\; Z_2 = \frac{1}{Cs}$):
+        \[
+          \frac{E_o(s)}{E_i(s)} = \frac{1}{LCs^2 + RCs + 1}
+        \]
+      \end{keybox}
+    \end{column}
     \begin{column}{0.51\textwidth}
+      {\centering
+      \begin{tikzpicture}[scale=0.8, transform shape]
+        \draw[thick, InkDark] (0,0) -- (4.2,0);
+        \draw[thick, InkDark] (0,1.25) -- (0.4,1.25);
+        \draw[thick, AccentBlue] (0.4,1.1) rectangle (1.1,1.4);
+        \node[above, font=\scriptsize, AccentBlue] at (0.75,1.41) {$R_1$};
+        \draw[thick, InkDark] (1.1,1.25) -- (2.1,1.25);
+        \draw[thick, InkDark] (1.6,1.25) -- (1.6,0.72);
+        \draw[thick, AccentTeal] (1.35,0.72) -- (1.85,0.72) (1.35,0.56) -- (1.85,0.56);
+        \draw[thick, InkDark] (1.6,0.56) -- (1.6,0);
+        \node[left, font=\scriptsize, AccentTeal] at (1.35,0.64) {$C_1$};
+        \draw[thick, AccentBlue] (2.1,1.1) rectangle (2.8,1.4);
+        \node[above, font=\scriptsize, AccentBlue] at (2.45,1.41) {$R_2$};
+        \draw[thick, InkDark] (2.8,1.25) -- (4.2,1.25);
+        \draw[thick, InkDark] (3.5,1.25) -- (3.5,0.72);
+        \draw[thick, AccentTeal] (3.25,0.72) -- (3.75,0.72) (3.25,0.56) -- (3.75,0.56);
+        \draw[thick, InkDark] (3.5,0.56) -- (3.5,0);
+        \node[left, font=\scriptsize, AccentTeal] at (3.25,0.64) {$C_2$};
+        \node[left, font=\scriptsize] at (0,0.62) {$e_i$};
+        \node[right, font=\scriptsize] at (4.2,0.62) {$e_o$};
+      \end{tikzpicture}\par}
+      \vspace{0.06cm}
+      \begin{keybox}[Cascade Loading Effect (Ogata 3-3)]
+        \scriptsize
+        Stage 2 draws current from $C_1$, coupling the stages:
+        \[
+          \frac{E_o(s)}{E_i(s)} = \frac{1}{(R_1 C_1 s + 1)(R_2 C_2 s + 1) + \mathbf{R_1 C_2 s}}
+        \]
+        Cross-term $\mathbf{R_1 C_2 s}$ vanishes \emph{only} when an isolating buffer amplifier ($Z_{\text{in}}\to\infty$) separates the stages.
+      \end{keybox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Force--Voltage \& Force--Current Dual Analogies}
+  \begin{columns}[T]
+    \begin{column}{0.58\textwidth}
+      \scriptsize
+      \setlength{\tabcolsep}{3pt}
+      \renewcommand{\arraystretch}{1.2}
+      \begin{tabular}{@{}lll@{}}
+        \toprule
+        \textbf{Mechanical System} & \textbf{Force--Voltage} & \textbf{Force--Current} \\
+        \textbf{(Trans.\ / Rot.)} & \textbf{(Mesh / KVL)} & \textbf{(Node / KCL)} \\
+        \midrule
+        Force $f$ (torque $\tau$) & Voltage $e$ & Current $i$ \\
+        Velocity $v=\dot{x}$ ($\omega=\dot{\theta}$) & Current $i$ & Voltage $e$ \\
+        Displacement $x$ ($\theta$) & Charge $\int i\,dt$ & Flux $\int e\,dt$ \\
+        Mass $m$ (inertia $J$) & Inductance $L$ & Capacitance $C$ \\
+        Damper $b$ ($B$) & Resistance $R$ & Conductance $1/R$ \\
+        Spring $k$ ($K$) & Elastance $1/C$ & Recip.\ Ind.\ $1/L$ \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+    \begin{column}{0.39\textwidth}
+      \begin{keybox}[Circuit Recipe (Ogata Table 3-2)]
+        \scriptsize
+        \begin{enumerate}\setlength{\itemsep}{3pt}
+          \item \textbf{Force--Voltage (KVL):} Each independent velocity (mass) defines a \emph{mesh loop}.
+          \item \textbf{Force--Current (KCL):} Each independent velocity defines a \emph{node}; mass $m$ maps to grounded $C$.
+          \item \textbf{Dual Topology:} Series elements map to loops in $F$--$V$ and nodes in $F$--$I$.
+        \end{enumerate}
+      \end{keybox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Worked Example: Mechanical-to-Electrical Analogy}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{keybox}[Force--Voltage Equivalent (Series RLC)]
+        \scriptsize
+        From $m\ddot{x} + b\dot{x} + kx = f(t)$ ($v = \dot{x}$):
+        \[
+          L\frac{di}{dt} + Ri + \frac{1}{C}\int i\,dt = e(t)
+        \]
+        {\centering
+        \begin{tikzpicture}[scale=0.8, transform shape]
+          \draw[thick, InkDark] (0,0) -- (0,1.2) -- (0.5,1.2);
+          \draw[thick, AccentTeal] (0.5,1.2) to[bend left=45] (0.75,1.2) to[bend left=45] (1.0,1.2) to[bend left=45] (1.25,1.2);
+          \node[above, font=\scriptsize, AccentTeal] at (0.88,1.4) {$L\!\leftrightarrow\! m$};
+          \draw[thick, InkDark] (1.25,1.2) -- (1.65,1.2);
+          \draw[thick, AccentBlue] (1.65,1.05) rectangle (2.3,1.35);
+          \node[above, font=\scriptsize, AccentBlue] at (1.98,1.36) {$R\!\leftrightarrow\! b$};
+          \draw[thick, InkDark] (2.3,1.2) -- (3.0,1.2) -- (3.0,0.7);
+          \draw[thick, AccentAmber] (2.75,0.7) -- (3.25,0.7) (2.75,0.52) -- (3.25,0.52);
+          \node[right, font=\scriptsize, AccentAmber] at (3.28,0.61) {$C\!\leftrightarrow\! 1/k$};
+          \draw[thick, InkDark] (3.0,0.52) -- (3.0,0) -- (0,0);
+          \node[left, font=\scriptsize] at (0,0.6) {$e\!\leftrightarrow\! f$};
+          \draw[ctrlblue] (0.15,1.05) -- (0.15,1.35) -- (0.42,1.35);
+          \node[below right, font=\scriptsize, AccentBlue] at (0.12,1.05) {$i\!\leftrightarrow\! v$};
+        \end{tikzpicture}\par}
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \begin{keybox}[Force--Current Equivalent (Parallel RLC)]
+        \scriptsize
+        Map $f \to i,\; v \to e,\; m \to C,\; b \to 1/R,\; k \to 1/L$:
+        \[
+          C\frac{de}{dt} + \frac{e}{R} + \frac{1}{L}\int e\,dt = i(t)
+        \]
+        {\centering
+        \begin{tikzpicture}[scale=0.8, transform shape]
+          \draw[thick, InkDark] (0,0) -- (3.4,0) (0,1.3) -- (3.4,1.3);
+          \draw[thick, InkDark] (0.2,0) -- (0.2,0.4) (0.2,0.9) -- (0.2,1.3);
+          \draw[thick, InkDark] (0.2,0.65) circle (0.25cm);
+          \draw[ctrlblue] (0.2,0.45) -- (0.2,0.85);
+          \node[left, font=\scriptsize] at (-0.05,0.65) {$i\!\leftrightarrow\! f$};
+          \draw[thick, InkDark] (1.2,1.3) -- (1.2,0.75) (1.2,0.55) -- (1.2,0);
+          \draw[thick, AccentTeal] (0.98,0.75) -- (1.42,0.75) (0.98,0.55) -- (1.42,0.55);
+          \node[above, font=\scriptsize, AccentTeal] at (1.2,1.32) {$C\!\leftrightarrow\! m$};
+          \draw[thick, InkDark] (2.2,1.3) -- (2.2,0.95) (2.2,0.35) -- (2.2,0);
+          \draw[thick, AccentBlue] (2.06,0.35) rectangle (2.34,0.95);
+          \node[above, font=\scriptsize, AccentBlue] at (2.2,1.32) {$\frac{1}{R}\!\leftrightarrow\! b$};
+          \draw[thick, InkDark] (3.2,1.3) -- (3.2,0.95) (3.2,0.25) -- (3.2,0);
+          \draw[thick, AccentAmber] (3.2,0.95) to[bend left=45] (3.2,0.72) to[bend left=45] (3.2,0.49) to[bend left=45] (3.2,0.25);
+          \node[above, font=\scriptsize, AccentAmber] at (3.2,1.32) {$\frac{1}{L}\!\leftrightarrow\! k$};
+          \node[right, font=\scriptsize] at (3.45,0.65) {$e\!\leftrightarrow\! v$};
+        \end{tikzpicture}\par}
+      \end{keybox}
+    \end{column}
+  \end{columns}
+  \vspace{0.1cm}
+  \footnotesize
+  Both circuits obey the identical 2nd-order ODE: $sC + \frac{1}{R} + \frac{1}{Ls}$ in $F$--$I$ is the dual of $sL + R + \frac{1}{Cs}$ in $F$--$V$.
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Operational Amplifier Basics \& Complex-Impedance Law}
+  \begin{columns}[T]
+    \begin{column}{0.45\textwidth}
+      {\centering
+      \begin{tikzpicture}[scale=0.84, transform shape]
+        \draw[thick, InkDark] (0,0) -- (0.65,0);
+        \draw[thick, AccentBlue] (0.65,-0.18) rectangle (1.6,0.18);
+        \node[above, font=\footnotesize, AccentBlue] at (1.12,0.2) {$Z_1(s)$};
+        \draw[thick, InkDark] (1.6,0) -- (2.3,0);
+        \draw[thick, InkDark, fill=SoftBg] (2.3,-0.65) -- (2.3,0.45) -- (3.45,-0.1) -- cycle;
+        \node[font=\footnotesize] at (2.52,0.15) {$-$};
+        \node[font=\footnotesize] at (2.52,-0.35) {$+$};
+        \draw[thick, InkDark] (1.9,0) -- (1.9,0.85) -- (2.3,0.85);
+        \draw[thick, AccentTeal] (2.3,0.67) rectangle (3.25,1.03);
+        \node[above, font=\footnotesize, AccentTeal] at (2.78,1.05) {$Z_2(s)$};
+        \draw[thick, InkDark] (3.25,0.85) -- (3.85,0.85) -- (3.85,-0.1) (3.45,-0.1) -- (4.25,-0.1);
+        \draw[thick, InkDark] (2.3,-0.35) -- (1.9,-0.35) -- (1.9,-0.82);
+        \draw[thick, InkDark] (1.68,-0.82) -- (2.12,-0.82) (1.76,-0.91) -- (2.04,-0.91) (1.83,-1.0) -- (1.97,-1.0);
+        \node[left, font=\footnotesize] at (0,0) {$V_i(s)$};
+        \node[right, font=\footnotesize] at (4.25,-0.1) {$V_o(s)$};
+        \node[below left, font=\scriptsize, InkMuted] at (1.92,-0.06) {$e'\approx 0$};
+      \end{tikzpicture}\par}
+      \vspace{0.12cm}
+      \scriptsize
+      \textbf{Ideal Op-Amp Assumptions:}
+      \begin{itemize}\setlength{\itemsep}{2pt}
+        \item Infinite open-loop gain $K \to \infty$ ($\sim 10^5$--$10^6$).
+        \item Zero input bias current: $i_- = i_+ = 0$ ($Z_{\text{in}} \to \infty$).
+        \item Virtual short under neg.\ feedback: $e' = v_- \approx v_+ = 0$.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.52\textwidth}
       \begin{keybox}[Inverting Complex-Impedance Transfer Law]
         \scriptsize
-        By KCL at the inverting summing node ($e' = 0$):
+        Apply KCL at the inverting summing junction ($e' = 0$):
         \[
           \frac{V_i(s) - 0}{Z_1(s)} = \frac{0 - V_o(s)}{Z_2(s)}
           \implies \frac{V_o(s)}{V_i(s)} = -\frac{Z_2(s)}{Z_1(s)}
         \]
-        Cascade a unity/scaled sign inverter ($-R_4/R_3$) to obtain positive sign:
+        Cascade a second inverting stage ($-R_4/R_3$) for positive sign:
         \[
           G(s) = \frac{R_4}{R_3}\,\frac{Z_2(s)}{Z_1(s)}
         \]
       \end{keybox}
       \vspace{0.08cm}
       \scriptsize
-      \textbf{Non-Inverting Amplifier:} Applying $V_i$ to $(+)$ with feedback divider $R_1, R_2$ gives $V_o/V_i = 1 + R_2/R_1$.
+      \textbf{Non-Inverting Amplifier:} Applying $V_i$ to $(+)$ with feedback divider $R_1, R_2$ gives $V_o(s)/V_i(s) = 1 + R_2/R_1$.
     \end{column}
   \end{columns}
 \end{frame}
 
 %----------------------------------------------------------------------
-\begin{frame}{Active Op-Amp Controller Realizations (Ogata Table 3-1 \& Ellis App.\ A)}
-  \begin{center}
-    \tiny
-    \setlength{\tabcolsep}{4pt}
-    \renewcommand{\arraystretch}{1.12}
-    \begin{tabular}{@{}llll@{}}
-      \toprule
-      \textbf{Controller} & \textbf{Input Network $Z_1(s)$} & \textbf{Feedback Network $Z_2(s)$} & \textbf{Transfer Function $G(s) = E_o(s)/E_i(s)$ (with inverter $R_4/R_3$)} \\
-      \midrule
-      \textbf{P (Proportional)} & $R_1$ & $R_2$ & $\dfrac{R_4 R_2}{R_3 R_1}$ \\
-      \textbf{I (Integrator)} & $R_1$ & $\dfrac{1}{C_2 s}$ & $\dfrac{R_4}{R_3}\,\dfrac{1}{R_1 C_2 s}$ \\
-      \textbf{Differentiator$^\dagger$} & $R_1 + \dfrac{1}{C_1 s}$ (noise limit) & $R_2$ & $-\dfrac{R_2 C_1 s}{R_1 C_1 s + 1}$ \quad (break freq.\ $\omega_b = \frac{1}{R_1 C_1}$) \\
-      \textbf{PD} & $R_1 \parallel C_1 = \dfrac{R_1}{R_1 C_1 s + 1}$ & $R_2$ & $\dfrac{R_4 R_2}{R_3 R_1}\,(R_1 C_1 s + 1)$ \\
-      \textbf{PI} & $R_1$ & $R_2 + \dfrac{1}{C_2 s} = \dfrac{R_2 C_2 s + 1}{C_2 s}$ & $\dfrac{R_4 R_2}{R_3 R_1}\,\dfrac{R_2 C_2 s + 1}{R_2 C_2 s}$ \\
-      \textbf{Lead / Lag} & $R_1 \parallel C_1 = \dfrac{R_1}{R_1 C_1 s + 1}$ & $R_2 \parallel C_2 = \dfrac{R_2}{R_2 C_2 s + 1}$ & $\dfrac{R_4 R_2}{R_3 R_1}\,\dfrac{R_1 C_1 s + 1}{R_2 C_2 s + 1}$ \quad ($\text{Lead: } R_1C_1 > R_2C_2;\; \text{Lag: } <$) \\
-      \textbf{Lag-Lead} & $R_3 \parallel \big(R_1 + \frac{1}{C_1 s}\big)$ & $R_4 \parallel \big(R_2 + \frac{1}{C_2 s}\big)$ & $\dfrac{R_6 R_4}{R_5 R_3}\,\dfrac{[(R_1+R_3)C_1 s + 1](R_2 C_2 s + 1)}{(R_1 C_1 s + 1)[(R_2+R_4)C_2 s + 1]}$ \\
-      \textbf{PID} & $R_1 \parallel C_1 = \dfrac{R_1}{R_1 C_1 s + 1}$ & $R_2 + \dfrac{1}{C_2 s} = \dfrac{R_2 C_2 s + 1}{C_2 s}$ & $\dfrac{R_4 R_2}{R_3 R_1}\,\dfrac{(R_1 C_1 s + 1)(R_2 C_2 s + 1)}{R_2 C_2 s} = K_p\!\left(1 + \dfrac{1}{T_i s} + T_d s\right)$ \\
-      \bottomrule
-    \end{tabular}
-  \end{center}
-  \vspace{0.06cm}
+\begin{frame}{Active Op-Amp I: Integrator, Diff., PI \& PD}
   \scriptsize
-  $^\dagger$Practical differentiator (Ellis App.\ A) adds series $R_1$ to avoid infinite high-frequency noise gain. For PID, $K_p = \frac{R_4(R_1 C_1 + R_2 C_2)}{R_3 R_1 C_2}$, $T_i = R_1 C_1 + R_2 C_2$, $T_d = \frac{R_1 C_1 R_2 C_2}{R_1 C_1 + R_2 C_2}$.
-\end{frame}
-
-%----------------------------------------------------------------------
-\begin{frame}{Electromechanical Systems: Armature-Controlled DC Motor}
+  Each network uses $-Z_2(s)/Z_1(s)$ with sign-inverter gain $R_4/R_3$ (Ogata Table 3-1, Ellis App.\ A).
+  \vspace{0.04cm}
   \begin{columns}[T]
-    \begin{column}{0.46\textwidth}
-      {\centering
-      \begin{tikzpicture}[scale=0.72, transform shape]
-        % Armature circuit
-        \draw[thick, InkDark] (0,0) -- (0,1.4) -- (0.6,1.4);
-        \draw[thick, AccentBlue] (0.6,1.25) rectangle (1.3,1.55);
-        \node[above, font=\scriptsize] at (0.95,1.55) {$R_a$};
-        \draw[thick, InkDark] (1.3,1.4) -- (1.7,1.4);
-        \draw[thick, AccentTeal] (1.7,1.4) to[bend left=45] (1.95,1.4) to[bend left=45] (2.2,1.4) to[bend left=45] (2.45,1.4);
-        \node[above, font=\scriptsize] at (2.08,1.62) {$L_a$};
-        \draw[thick, InkDark] (2.45,1.4) -- (3.0,1.4) -- (3.0,1.05);
-        \draw[thick, InkDark, fill=SoftBg] (3.0,0.7) circle (0.35cm);
-        \node[font=\scriptsize] at (3.0,0.7) {$e_b$};
-        \draw[thick, InkDark] (3.0,0.35) -- (3.0,0) -- (0,0);
-        \node[left, font=\scriptsize] at (0,0.7) {$v_a(t)$};
-        \draw[ctrlblue] (0.2,1.55) -- node[above, font=\tiny]{$i_a$} (0.55,1.55);
-        % Mechanical shaft
-        \draw[thick, InkDark] (3.35,0.7) -- (4.3,0.7);
-        \draw[thick, InkDark, fill=SoftBg, rounded corners=2pt] (4.3,0.4) rectangle (5.1,1.0);
-        \node[font=\scriptsize] at (4.7,0.7) {$J, B$};
-        \draw[ctrl] (3.7,0.9) arc (140:40:0.25) node[above, font=\tiny]{$\theta, \omega$};
-      \end{tikzpicture}\par}
-      \vspace{0.05cm}
-      \scriptsize
-      \textbf{Physical Laws (constant field flux):}
-      \begin{align*}
-        v_a &= R_a i_a + L_a \frac{di_a}{dt} + e_b, \qquad e_b = K_b \omega \\
-        \tau_m &= K_t i_a = J\dot{\omega} + B\omega + \tau_L
-      \end{align*}
-    \end{column}
-    \begin{column}{0.51\textwidth}
-      \begin{keybox}[Transfer Function \& Back-EMF Damping]
+    \begin{column}{0.48\textwidth}
+      \begin{keybox}[1.\ Integrator (I) \& 2.\ Practical Differentiator]
         \scriptsize
-        With $\tau_L = 0$, eliminating $I_a(s)$ yields an internal negative feedback loop via back-EMF $K_b$:
+        \textbf{Integrator:} $Z_1 = R_1$, \; $Z_2 = \frac{1}{C_2 s} \implies G_{\text{I}}(s) = \dfrac{R_4}{R_3 R_1 C_2 s}$\\[2pt]
+        (Clamp Zeners prevent saturation; low-leakage caps keep DC accuracy.)\\[3pt]
+        \textbf{Practical Differentiator:} $Z_1 = R_1 + \frac{1}{C_1 s}$, \; $Z_2 = R_2$
         \[
-          \frac{\Omega(s)}{V_a(s)} = \frac{K_t}{(L_a s + R_a)(Js + B) + K_t K_b}
+          \frac{V_o(s)}{V_i(s)} = -\frac{R_2 C_1 s}{R_1 C_1 s + 1}
         \]
-        When $L_a \approx 0$ ($\tau_e \ll \tau_m$), position $\Theta(s) = \Omega(s)/s$ becomes:
+        Series $R_1$ bounds high-$\omega$ noise gain above $\omega_b = \frac{1}{R_1 C_1}$.
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \begin{keybox}[3.\ PD \& 4.\ PI Controllers]
+        \scriptsize
+        \textbf{PD:} $Z_1 = R_1 \parallel C_1 = \dfrac{R_1}{R_1 C_1 s + 1}$, \; $Z_2 = R_2$
         \[
-          \frac{\Theta(s)}{V_a(s)} = \frac{K_m}{s(\tau_m s + 1)}, \quad
-          \tau_m = \frac{R_a J}{R_a B + K_t K_b}
+          G_{\text{PD}}(s) = \frac{R_4 R_2}{R_3 R_1}\,(R_1 C_1 s + 1)
         \]
-        where $K_m = \frac{K_t}{R_a B + K_t K_b}$ and $K_t K_b / R_a$ adds \textbf{electrical damping}.
+        \textbf{PI:} $Z_1 = R_1$, \; $Z_2 = R_2 + \dfrac{1}{C_2 s} = \dfrac{R_2 C_2 s + 1}{C_2 s}$
+        \[
+          G_{\text{PI}}(s) = \frac{R_4 R_2}{R_3 R_1}\,\frac{R_2 C_2 s + 1}{R_2 C_2 s}
+          = K_p\!\left(1 + \frac{1}{T_i s}\right)
+        \]
+        where $K_p = \frac{R_4 R_2}{R_3 R_1}$ and $T_i = R_2 C_2$.
       \end{keybox}
     \end{column}
   \end{columns}
 \end{frame}
 
 %----------------------------------------------------------------------
-\begin{frame}{Field-Controlled DC Motor \& Motor Mode Comparison}
+\begin{frame}{Active Op-Amp II: Lead, Lag, Lag--Lead \& PID}
   \begin{columns}[T]
     \begin{column}{0.48\textwidth}
-      \begin{keybox}[Field-Controlled DC Motor ($i_a = \text{const}$)]
+      \begin{keybox}[Lead / Lag \& Lag--Lead (Ogata Table 3-1)]
         \scriptsize
-        With constant armature current, motor torque is proportional to field current $i_f(t)$:
-        \begin{align*}
-          v_f &= R_f i_f + L_f \frac{di_f}{dt} \implies I_f(s) = \frac{V_f(s)}{L_f s + R_f} \\
-          \tau_m &= K_f i_f = J\dot{\omega} + B\omega
-        \end{align*}
-        No back-EMF enters the field circuit, so the open-loop chain yields a 3rd-order position TF:
+        \textbf{Lead or Lag:} $Z_1 = R_1 \parallel C_1$, \; $Z_2 = R_2 \parallel C_2$
         \[
-          \frac{\Theta(s)}{V_f(s)} = \frac{K_f}{s(L_f s + R_f)(Js + B)}
+          G(s) = \frac{R_4 R_2}{R_3 R_1}\,\frac{R_1 C_1 s + 1}{R_2 C_2 s + 1}
+        \]
+        $\bullet$ \textbf{Lead:} $R_1 C_1 > R_2 C_2$ \; ($\alpha = \frac{R_2 C_2}{R_1 C_1} < 1$).\\
+        $\bullet$ \textbf{Lag:} $R_1 C_1 < R_2 C_2$ \; (boosts low-freq.\ gain).\\[4pt]
+        \textbf{Lag--Lead:} $Z_1 = R_3 \parallel (R_1 + \frac{1}{C_1 s})$, \; $Z_2 = R_4 \parallel (R_2 + \frac{1}{C_2 s})$
+        \[
+          G(s) = \frac{R_6 R_4}{R_5 R_3}\,\frac{[(R_1+R_3)C_1 s + 1](R_2 C_2 s + 1)}{(R_1 C_1 s + 1)[(R_2+R_4)C_2 s + 1]}
         \]
       \end{keybox}
     \end{column}
     \begin{column}{0.49\textwidth}
+      \begin{keybox}[Active PID Realization (Ogata Eq.\ 3-37)]
+        \scriptsize
+        With $Z_1 = R_1 \parallel C_1$, $Z_2 = R_2 + \frac{1}{C_2 s}$, and inverter $R_4/R_3$:
+        \[
+          G_{\text{PID}}(s) = \frac{R_4 R_2}{R_3 R_1}\,\frac{(R_1 C_1 s + 1)(R_2 C_2 s + 1)}{R_2 C_2 s}
+        \]
+        Matching $K_p\!\left(1 + \dfrac{1}{T_i s} + T_d s\right)$ gives:
+        \begin{align*}
+          K_p &= \frac{R_4(R_1 C_1 + R_2 C_2)}{R_3 R_1 C_2}, \\
+          T_i &= R_1 C_1 + R_2 C_2, \qquad
+          T_d = \frac{R_1 C_1 R_2 C_2}{R_1 C_1 + R_2 C_2}
+        \end{align*}
+        Note $T_i > 4 T_d$ automatically for real $R,C$ values.
+      \end{keybox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Active Filter: Sallen--Key Low-Pass Filter}
+  \begin{columns}[T]
+    \begin{column}{0.46\textwidth}
+      {\centering
+      \begin{tikzpicture}[scale=0.8, transform shape]
+        % Input -> R1 -> node A -> R2 -> +
+        \draw[thick, InkDark] (0,1.2) -- (0.5,1.2);
+        \draw[thick, AccentBlue] (0.5,1.05) rectangle (1.2,1.35);
+        \node[above, font=\scriptsize, AccentBlue] at (0.85,1.36) {$R_1$};
+        \draw[thick, InkDark] (1.2,1.2) -- (1.85,1.2);
+        \node[branch] (A) at (1.6,1.2) {};
+        \node[below, font=\scriptsize] at (1.6,1.12) {$A$};
+        \draw[thick, AccentBlue] (1.85,1.05) rectangle (2.55,1.35);
+        \node[above, font=\scriptsize, AccentBlue] at (2.2,1.36) {$R_2$};
+        \draw[thick, InkDark] (2.55,1.2) -- (3.25,1.2);
+        % C2 to ground from +
+        \draw[thick, InkDark] (2.9,1.2) -- (2.9,0.55);
+        \draw[thick, AccentTeal] (2.68,0.55) -- (3.12,0.55) (2.68,0.38) -- (3.12,0.38);
+        \draw[thick, InkDark] (2.9,0.38) -- (2.9,0.0);
+        \draw[thick, InkDark] (2.7,0.0) -- (3.1,0.0) (2.78,-0.08) -- (3.02,-0.08);
+        \node[left, font=\scriptsize, AccentTeal] at (2.68,0.46) {$C_2$};
+        % Op-amp
+        \draw[thick, InkDark, fill=SoftBg] (3.25,0.45) -- (3.25,1.45) -- (4.35,0.95) -- cycle;
+        \node[font=\scriptsize] at (3.45,1.2) {$+$};
+        \node[font=\scriptsize] at (3.45,0.7) {$-$};
+        % Unity feedback & output
+        \draw[thick, InkDark] (4.35,0.95) -- (4.95,0.95);
+        \draw[thick, InkDark] (3.25,0.7) -- (3.05,0.7) -- (3.05,0.15) -- (4.6,0.15) -- (4.6,0.95);
+        % Bootstrap C1 from A to Vout
+        \draw[thick, InkDark] (1.6,1.2) -- (1.6,2.0) -- (2.5,2.0);
+        \draw[thick, AccentTeal] (2.5,1.78) -- (2.5,2.22) (2.68,1.78) -- (2.68,2.22);
+        \node[above, font=\scriptsize, AccentTeal] at (2.59,2.23) {$C_1$};
+        \draw[thick, InkDark] (2.68,2.0) -- (4.6,2.0) -- (4.6,0.95);
+        \node[left, font=\scriptsize] at (0,1.2) {$V_i(s)$};
+        \node[right, font=\scriptsize] at (4.95,0.95) {$V_o(s)$};
+      \end{tikzpicture}\par}
+      \vspace{0.1cm}
       \scriptsize
-      \textbf{Armature vs.\ Field Control (Ogata / Stefani 1.8):}
-      \vspace{0.08cm}
-      \setlength{\tabcolsep}{2.2pt}
-      \renewcommand{\arraystretch}{1.15}
+      \textbf{Unity-Gain Follower ($V_- = V_+ = V_o$):} Bootstrap feedback through $C_1$ converts two passive $RC$ poles into complex conjugate poles (Ellis App.\ A).
+    \end{column}
+    \begin{column}{0.51\textwidth}
+      \begin{keybox}[Transfer Function \& Pole Parameters]
+        \scriptsize
+        Nodal KCL at $V_+$ and node $A$ yields:
+        \[
+          T_{\text{SK}}(s) = \frac{V_o(s)}{V_i(s)} = \frac{\omega_n^2}{s^2 + 2\zeta\omega_n s + \omega_n^2}
+        \]
+        \[
+          \omega_n = \frac{1}{\sqrt{R_1 C_1 R_2 C_2}}, \qquad
+          2\zeta\omega_n = \frac{R_1 + R_2}{R_1 R_2 C_1}
+        \]
+        \[
+          \implies \zeta = \frac{R_1 + R_2}{2}\sqrt{\frac{C_2}{R_1 R_2 C_1}}
+        \]
+      \end{keybox}
+      \vspace{0.06cm}
+      \scriptsize
+      \textbf{Equal-$R$ Choice ($R_1 = R_2 = R$):} $\omega_n = \frac{1}{R\sqrt{C_1 C_2}}$ and $\zeta = \sqrt{C_2/C_1}$ (Butterworth $\zeta = 0.707$ uses $C_1 = 2 C_2$).
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Electromechanical I: Armature DC Motor}
+  \begin{columns}[T]
+    \begin{column}{0.46\textwidth}
+      {\centering
+      \begin{tikzpicture}[scale=0.76, transform shape]
+        % Armature circuit
+        \draw[thick, InkDark] (0,0) -- (0,1.45) -- (0.6,1.45);
+        \draw[thick, AccentBlue] (0.6,1.28) rectangle (1.3,1.62);
+        \node[above, font=\scriptsize] at (0.95,1.63) {$R_a$};
+        \draw[thick, InkDark] (1.3,1.45) -- (1.7,1.45);
+        \draw[thick, AccentTeal] (1.7,1.45) to[bend left=45] (1.95,1.45) to[bend left=45] (2.2,1.45) to[bend left=45] (2.45,1.45);
+        \node[above, font=\scriptsize] at (2.08,1.66) {$L_a$};
+        \draw[thick, InkDark] (2.45,1.45) -- (3.0,1.45) -- (3.0,1.08);
+        \draw[thick, InkDark, fill=SoftBg] (3.0,0.72) circle (0.36cm);
+        \node[font=\scriptsize] at (3.0,0.72) {$e_b$};
+        \draw[thick, InkDark] (3.0,0.36) -- (3.0,0) -- (0,0);
+        \node[left, font=\scriptsize] at (0,0.72) {$v_a(t)$};
+        \draw[ctrlblue] (0.18,1.62) -- node[above, font=\scriptsize]{$i_a$} (0.55,1.62);
+        % Shaft & Load
+        \draw[thick, InkDark] (3.36,0.72) -- (4.35,0.72);
+        \draw[thick, InkDark, fill=SoftBg, rounded corners=2pt] (4.35,0.4) rectangle (5.2,1.04);
+        \node[font=\scriptsize] at (4.78,0.72) {$J, B$};
+        \draw[ctrl] (3.75,0.92) arc (140:40:0.25) node[above, font=\scriptsize]{$\theta, \omega$};
+      \end{tikzpicture}\par}
+      \vspace{0.1cm}
+      \scriptsize
+      \textbf{Coupled Equations ($i_f = \text{const}$):}
+      \begin{align*}
+        v_a &= R_a i_a + L_a \frac{di_a}{dt} + e_b, \qquad e_b = K_b \omega \\
+        \tau_m &= K_t i_a = J\dot{\omega} + B\omega + \tau_L
+      \end{align*}
+      (In SI units, $K_t\;[\text{N}\cdot\text{m/A}] = K_b\;[\text{V}\cdot\text{s/rad}]$.)
+    \end{column}
+    \begin{column}{0.51\textwidth}
+      \begin{keybox}[Transfer Function \& Back-EMF Damping]
+        \scriptsize
+        With $\tau_L = 0$, eliminating $I_a(s)$ reveals an internal negative feedback loop via back-EMF $K_b$:
+        \[
+          \frac{\Omega(s)}{V_a(s)} = \frac{K_t}{(L_a s + R_a)(Js + B) + K_t K_b}
+        \]
+        When $L_a \approx 0$ ($\tau_e \ll \tau_m$):
+        \begin{align*}
+          \frac{\Theta(s)}{V_a(s)} &= \frac{K_m}{s(\tau_m s + 1)}, \\
+          K_m &= \frac{K_t}{R_a B + K_t K_b}, \qquad
+          \tau_m = \frac{R_a J}{R_a B + K_t K_b}
+        \end{align*}
+        Back-EMF adds \textbf{electrical damping} $B_{\text{eff}} = B + \frac{K_t K_b}{R_a}$.
+      \end{keybox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Electromechanical II: Field Motor \& Tachometer}
+  \begin{columns}[T]
+    \begin{column}{0.49\textwidth}
+      \begin{keybox}[Field-Controlled DC Motor ($i_a = \text{const}$)]
+        \scriptsize
+        With constant armature current, torque is $\tau_m = K_f i_f$:
+        \begin{align*}
+          v_f &= R_f i_f + L_f \frac{di_f}{dt} \implies I_f(s) = \frac{V_f(s)}{L_f s + R_f} \\
+          \tau_m &= K_f i_f = J\dot{\omega} + B\omega
+        \end{align*}
+        No back-EMF enters the field circuit $\implies$ open-loop cascade:
+        \[
+          \frac{\Theta(s)}{V_f(s)} = \frac{K_f}{s(L_f s + R_f)(Js + B)}
+        \]
+      \end{keybox}
+      \vspace{0.06cm}
+      \scriptsize
+      \textbf{Tachometer Feedback:} Feeding $\omega$ back with gain $K_{\text{tach}}$ increases effective damping ($\zeta \uparrow$) without altering the plant.
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \scriptsize
+      \textbf{Armature vs.\ Field Control (Stefani 1.8):}
+      \vspace{0.1cm}
+      \setlength{\tabcolsep}{2.5pt}
+      \renewcommand{\arraystretch}{1.18}
       \begin{tabular}{@{}lll@{}}
         \toprule
-        \textbf{Feature} & \textbf{Armature} & \textbf{Field} \\
+        \textbf{Property} & \textbf{Armature} & \textbf{Field} \\
         \midrule
         Input & $v_a$ ($i_f$ fixed) & $v_f$ ($i_a$ fixed) \\
         Back-EMF & Yes ($e_b = K_b\omega$) & None in field loop \\
-        Damping & $B + K_t K_b/R_a$ & Mechanical $B$ only \\
-        Speed & Fast ($\tau_e \ll \tau_m$) & Slower ($L_f/R_f$ large) \\
-        Use & Precision servos & High-power control \\
+        Damping & $B + K_t K_b / R_a$ & Mechanical $B$ only \\
+        Dynamics & Fast ($\tau_e \ll \tau_m$) & Slower ($L_f/R_f$ large) \\
+        Use Case & Precision servos & High-power drives \\
         \bottomrule
       \end{tabular}
     \end{column}
   \end{columns}
 \end{frame}
 
-%----------------------------------------------------------------------
-\section{Fluid, Pneumatic, Hydraulic \& Thermal Systems}
+%======================================================================
+\section{Fluid, Pneumatic, Hydraulic, Thermal \& Aero Systems}
 
-\begin{frame}{Liquid-Level Systems: Resistance, Capacitance \& Linearization}
+%----------------------------------------------------------------------
+\begin{frame}{Fluid \& Liquid-Level Systems (Ogata 4-2)}
   \begin{columns}[T]
-    \begin{column}{0.45\textwidth}
+    \begin{column}{0.44\textwidth}
       {\centering
-      \begin{tikzpicture}[scale=0.84]
-        \draw[thick, InkDark] (0.5,2.0) -- (0.5,0.2) -- (2.5,0.2) -- (2.5,2.0);
-        \fill[SoftBlueBg] (0.52,0.22) rectangle (2.48,1.35);
-        \draw[thick, AccentBlue] (0.5,1.35) -- (2.5,1.35);
-        \draw[ctrlblue] (1.1,2.2) -- node[right, font=\scriptsize]{$\bar{Q}+q_i$} (1.1,1.6);
-        \draw[thick, InkDark] (2.5,0.45) -- (3.3,0.45);
-        \draw[thick, AccentTeal] (2.8,0.32) -- (3.0,0.58) (2.8,0.58) -- (3.0,0.32);
-        \draw[ctrl] (3.3,0.45) -- node[above, font=\scriptsize]{$\bar{Q}+q_o$} (4.1,0.45);
-        \draw[<->, InkDark] (0.25,0.2) -- node[left, font=\scriptsize]{$\bar{H}+h$} (0.25,1.35);
-        \node[font=\scriptsize] at (1.5,0.8) {$C = A$};
-        \node[below, font=\scriptsize, AccentTeal] at (2.9,0.28) {$R$};
+      \begin{tikzpicture}[scale=0.84, transform shape]
+        \draw[thick, InkDark] (0.5,2.1) -- (0.5,0.2) -- (2.6,0.2) -- (2.6,2.1);
+        \fill[SoftBlueBg] (0.52,0.22) rectangle (2.58,1.4);
+        \draw[thick, AccentBlue] (0.5,1.4) -- (2.6,1.4);
+        \draw[ctrlblue] (1.15,2.35) -- node[right, font=\footnotesize]{$\bar{Q}+q_i$} (1.15,1.68);
+        \draw[thick, InkDark] (2.6,0.45) -- (3.45,0.45);
+        \draw[thick, AccentTeal] (2.92,0.31) -- (3.14,0.59) (2.92,0.59) -- (3.14,0.31);
+        \draw[ctrl] (3.45,0.45) -- node[above, font=\footnotesize]{$\bar{Q}+q_o$} (4.25,0.45);
+        \draw[<->, InkDark] (0.25,0.2) -- node[left, font=\footnotesize]{$\bar{H}+h$} (0.25,1.4);
+        \node[font=\footnotesize] at (1.55,0.82) {$C = A$};
+        \node[below, font=\footnotesize, AccentTeal] at (3.03,0.28) {$R$};
       \end{tikzpicture}\par}
-      \vspace{0.1cm}
+      \vspace{0.12cm}
       \scriptsize
-      \textbf{Tank Capacitance:} $C = \dfrac{dV}{dH} = A$ (cross-section, $\text{m}^2$).\\[3pt]
-      \textbf{Conservation:} $C\,\dot{h} = q_i - q_o = q_i - \dfrac{h}{R}$.
+      \textbf{Tank Capacitance:} $C = \dfrac{dV}{dH} = A$ (cross-sectional area, $\text{m}^2$).\\[3pt]
+      \textbf{Mass Conservation:} $C\,\dot{h} = q_i - q_o = q_i - \dfrac{h}{R}$.
     \end{column}
-    \begin{column}{0.51\textwidth}
-      \begin{keybox}[Laminar vs.\ Turbulent Resistance (Ogata 4-2)]
+    \begin{column}{0.53\textwidth}
+      \begin{keybox}[Laminar vs.\ Turbulent Resistance]
         \scriptsize
-        \textbf{Laminar flow} ($Q = KH$): $R_l = \dfrac{dH}{dQ} = \dfrac{\bar{H}}{\bar{Q}}$.\\[4pt]
-        \textbf{Turbulent orifice flow} ($Q = K\sqrt{H}$):
+        \textbf{Laminar Flow} ($Q = KH$, $\text{Re} < 2000$):
+        \[
+          R_l = \frac{dH}{dQ} = \frac{\bar{H}}{\bar{Q}} = \text{const}
+        \]
+        \textbf{Turbulent Orifice Flow} ($Q = K\sqrt{H}$, $\text{Re} > 3000$):
         \[
           R_t = \left.\frac{dH}{dQ}\right|_{(\bar{H},\bar{Q})} = \frac{2\sqrt{\bar{H}}}{K} = \frac{2\bar{H}}{\bar{Q}}
         \]
@@ -419,351 +846,747 @@
 \end{frame}
 
 %----------------------------------------------------------------------
-\begin{frame}{Non-Interacting vs.\ Interacting Two-Tank Systems (Ogata 4-2)}
+\begin{frame}{Non-Interacting vs.\ Interacting Two-Tank Systems}
   \begin{columns}[T]
     \begin{column}{0.46\textwidth}
-      \begin{keybox}[Non-Interacting Tanks]
+      \begin{keybox}[Non-Interacting Tanks (Ogata 4-2)]
         \scriptsize
-        Tank 1 discharges freely to atmosphere into Tank 2 ($q_1 = h_1/R_1$ independent of $h_2$):
+        Tank 1 discharges freely to atmosphere into Tank 2 ($q_1 = h_1/R_1$ is independent of $h_2$):
         \[
           \frac{Q_2(s)}{Q(s)} = \frac{1}{(R_1 C_1 s + 1)(R_2 C_2 s + 1)}
         \]
-        Pure cascade of two uncoupled 1st-order lags (time constants $\tau_1 = R_1 C_1$, $\tau_2 = R_2 C_2$).
+        Simple product of two uncoupled 1st-order lags ($\tau_1 = R_1 C_1$, $\tau_2 = R_2 C_2$).
       \end{keybox}
-      \vspace{0.03cm}
+      \vspace{0.1cm}
       \scriptsize
-      \textbf{Interacting Equations:}\\[2pt]
-      $C_1\dot{h}_1 = q - q_1,\quad q_1 = \dfrac{h_1 - h_2}{R_1}$,\qquad
-      $C_2\dot{h}_2 = q_1 - q_2,\quad q_2 = \dfrac{h_2}{R_2}$.
+      \textbf{Interacting Tank Equations:}\\
+      $C_1\dot{h}_1 = q - q_1, \qquad q_1 = \dfrac{h_1 - h_2}{R_1}$,\\[3pt]
+      $C_2\dot{h}_2 = q_1 - q_2, \qquad q_2 = \dfrac{h_2}{R_2}$.
     \end{column}
     \begin{column}{0.51\textwidth}
       {\centering
-      \begin{tikzpicture}[scale=0.68, transform shape]
-        \draw[thick, InkDark] (0.2,1.7) -- (0.2,0.2) -- (1.6,0.2) -- (1.6,1.7);
-        \fill[SoftBlueBg] (0.22,0.22) rectangle (1.58,1.3);
-        \draw[thick, AccentBlue] (0.2,1.3) -- (1.6,1.3);
-        \node[font=\scriptsize] at (0.9,0.75) {$C_1, h_1$};
-        \draw[ctrlblue] (0.6,1.95) -- node[right, font=\tiny]{$q$} (0.6,1.55);
-        \draw[thick, InkDark] (1.6,0.4) -- (2.5,0.4);
-        \node[above, font=\scriptsize, AccentTeal] at (2.05,0.42) {$R_1, q_1$};
-        \draw[thick, InkDark] (2.5,1.7) -- (2.5,0.2) -- (3.9,0.2) -- (3.9,1.7);
-        \fill[SoftBlueBg] (2.52,0.22) rectangle (3.88,0.95);
-        \draw[thick, AccentBlue] (2.5,0.95) -- (3.9,0.95);
-        \node[font=\scriptsize] at (3.2,0.58) {$C_2, h_2$};
-        \draw[ctrl] (3.9,0.4) -- node[above, font=\scriptsize]{$R_2, q_2$} (4.8,0.4);
+      \begin{tikzpicture}[scale=0.74, transform shape]
+        \draw[thick, InkDark] (0.2,1.8) -- (0.2,0.2) -- (1.7,0.2) -- (1.7,1.8);
+        \fill[SoftBlueBg] (0.22,0.22) rectangle (1.68,1.38);
+        \draw[thick, AccentBlue] (0.2,1.38) -- (1.7,1.38);
+        \node[font=\footnotesize] at (0.95,0.8) {$C_1, h_1$};
+        \draw[ctrlblue] (0.65,2.08) -- node[right, font=\scriptsize]{$q$} (0.65,1.62);
+        \draw[thick, InkDark] (1.7,0.42) -- (2.65,0.42);
+        \node[above, font=\scriptsize, AccentTeal] at (2.18,0.44) {$R_1, q_1$};
+        \draw[thick, InkDark] (2.65,1.8) -- (2.65,0.2) -- (4.15,0.2) -- (4.15,1.8);
+        \fill[SoftBlueBg] (2.67,0.22) rectangle (4.13,1.0);
+        \draw[thick, AccentBlue] (2.65,1.0) -- (4.15,1.0);
+        \node[font=\footnotesize] at (3.4,0.6) {$C_2, h_2$};
+        \draw[ctrl] (4.15,0.42) -- node[above, font=\scriptsize]{$R_2, q_2$} (5.1,0.42);
       \end{tikzpicture}\par}
-      \vspace{0.02cm}
+      \vspace{0.08cm}
       \begin{keybox}[Interacting Transfer Function]
         \scriptsize
         \[
           \frac{Q_2(s)}{Q(s)} = \frac{1}{(R_1 C_1 s + 1)(R_2 C_2 s + 1) + \mathbf{R_2 C_1 s}}
         \]
-        Coupling term $\mathbf{R_2 C_1 s}$ slows the response and guarantees real, distinct (overdamped) poles.
+        Cross-term $\mathbf{R_2 C_1 s}$ prevents cascading independent 1st-order poles, slows response, and ensures real distinct (overdamped) poles.
       \end{keybox}
     \end{column}
   \end{columns}
 \end{frame}
 
 %----------------------------------------------------------------------
-\begin{frame}{Pneumatic Systems: Nozzle-Flapper \& Pneumatic PID (Ogata 4-3)}
+\begin{frame}{Pneumatic Systems: Nozzle--Flapper \& PID}
   \begin{columns}[T]
     \begin{column}{0.45\textwidth}
       {\centering
-      \begin{tikzpicture}[scale=0.72, transform shape]
-        % Flapper lever
-        \draw[thick, InkDark] (0.5,0.2) -- (0.5,2.0);
-        \draw[ctrlblue] (0.1,1.9) -- node[above, font=\tiny]{$e$} (0.48,1.9);
+      \begin{tikzpicture}[scale=0.78, transform shape]
+        % Flapper
+        \draw[thick, InkDark] (0.5,0.2) -- (0.5,2.1);
+        \draw[ctrlblue] (0.05,1.95) -- node[above, font=\scriptsize]{$e$} (0.48,1.95);
         % Bellows
-        \draw[thick, AccentTeal, fill=SoftBg] (0.5,0.3) rectangle (1.3,0.75);
-        \node[font=\tiny, AccentTeal] at (0.9,0.52) {Bellows};
+        \draw[thick, AccentTeal, fill=SoftBg] (0.5,0.3) rectangle (1.45,0.8);
+        \node[font=\scriptsize, AccentTeal] at (0.98,0.55) {Bellows};
         % Nozzle & supply
-        \draw[thick, InkDark] (0.9,1.35) -- (1.6,1.35) -- (1.6,1.65) (0.9,1.45) -- (1.6,1.45);
-        \draw[thick, InkDark] (1.6,1.4) -- (2.5,1.4);
-        \node[above, font=\tiny] at (2.05,1.45) {$P_b$ (orifice)};
-        \draw[thick, AccentBlue, fill=SoftBlueBg] (2.5,1.15) rectangle (3.6,1.65);
-        \node[font=\tiny, AccentBlue] at (3.05,1.4) {Relay $K$};
-        \draw[ctrl] (3.6,1.4) -- node[above, font=\tiny]{$p_c$} (4.4,1.4);
-        % Feedback path with R, C
-        \draw[thick, InkDark] (3.9,1.4) -- (3.9,0.52) -- (2.8,0.52);
-        \draw[thick, AccentAmber] (2.0,0.38) rectangle (2.8,0.66);
-        \node[font=\tiny, AccentAmber] at (2.4,0.52) {$R_d, C$};
-        \draw[ctrl] (2.0,0.52) -- (1.3,0.52);
+        \draw[thick, InkDark] (0.9,1.38) -- (1.65,1.38) -- (1.65,1.7) (0.9,1.5) -- (1.65,1.5);
+        \draw[thick, InkDark] (1.65,1.44) -- (2.6,1.44);
+        \node[above, font=\scriptsize] at (2.12,1.58) {$P_b$ (orifice)};
+        \draw[thick, AccentBlue, fill=SoftBlueBg] (2.6,1.18) rectangle (3.75,1.7);
+        \node[font=\scriptsize, AccentBlue] at (3.18,1.44) {Relay $K$};
+        \draw[ctrl] (3.75,1.44) -- node[above, font=\scriptsize]{$p_c$} (4.55,1.44);
+        % Feedback R, C
+        \draw[thick, InkDark] (4.05,1.44) -- (4.05,0.55) -- (2.95,0.55);
+        \draw[thick, AccentAmber] (2.1,0.38) rectangle (2.95,0.72);
+        \node[font=\scriptsize, AccentAmber] at (2.52,0.55) {$R_d, C$};
+        \draw[ctrl] (2.1,0.55) -- (1.45,0.55);
       \end{tikzpicture}\par}
-      \vspace{0.08cm}
+      \vspace{0.12cm}
       \scriptsize
-      \textbf{Gas Vessel $R, C$:} $R = \frac{d(\Delta P)}{dq}$, $C = \frac{V}{n R_{\text{gas}} T}$.\\
-      \textbf{Why Pneumatic?} Spark/explosion-proof for chemical plants (3--15 psig standard).
+      \textbf{Gas Vessel $R, C$:} $R = \frac{d(\Delta P)}{dq}$, \; $C = \frac{V}{n R_{\text{gas}} T}$ (polytropic $n$).\\[3pt]
+      \textbf{Advantage:} Spark- and explosion-proof in chemical plants (standard 3--15 psig signal range).
     \end{column}
     \begin{column}{0.52\textwidth}
-      \begin{keybox}[Pneumatic Controller Realizations]
+      \begin{keybox}[Bellows Feedback \& Realizations (Ogata 4-3)]
         \scriptsize
-        Flapper $x = \frac{a}{a+b}e - \frac{b}{a+b}y$, relay $p_c = Kx$, bellows $Ap_c = k_s y$ ($K_p = \frac{bk_s}{aA}$):\\[3pt]
-        $\bullet$ \textbf{P:} Direct bellows feedback $\implies P_c/E = K_p$.\\[2pt]
-        $\bullet$ \textbf{PD:} Delayed \emph{neg.} feedback $\frac{1}{R_d C s + 1} \implies K_p(1 + T_d s)$.\\[2pt]
-        $\bullet$ \textbf{PI:} Delayed \emph{pos.} feedback $\frac{1}{R_i C s + 1} \implies K_p(1 + \frac{1}{T_i s})$.\\[2pt]
-        $\bullet$ \textbf{PID:} Combined ($T_i = R_i C \gg T_d = R_d C$):
-          $\dfrac{P_c(s)}{E(s)} \approx K_p\!\left(1 + \dfrac{1}{T_i s} + T_d s\right)$.
+        Flapper $x = \frac{a}{a+b}e - \frac{b}{a+b}y$, relay $p_c = Kx$, bellows $Ap_c = k_s y$ ($K_p = \frac{bk_s}{aA}$). Bellows feedback reduces sensitivity to $P_s$ and $K$:
+        \begin{itemize}\setlength{\itemsep}{2pt}
+          \item \textbf{P:} Direct bellows feedback $\implies P_c/E = K_p$.
+          \item \textbf{PD:} Delayed \emph{neg.} feedback $\frac{1}{R_d C s + 1} \implies K_p(1 + T_d s)$.
+          \item \textbf{PI:} Delayed \emph{pos.} feedback $\frac{1}{R_i C s + 1} \implies K_p(1 + \frac{1}{T_i s})$.
+          \item \textbf{PID:} Combined ($T_i = R_i C \gg T_d = R_d C$):
+            \[
+              \frac{P_c(s)}{E(s)} \approx K_p\!\left(1 + \frac{1}{T_i s} + T_d s\right)
+            \]
+        \end{itemize}
       \end{keybox}
     \end{column}
   \end{columns}
 \end{frame}
 
 %----------------------------------------------------------------------
-\begin{frame}{Hydraulic Servo Systems: Spool Valve \& Actuator (Ogata 4-4)}
+\begin{frame}{Hydraulic Systems: Spool Valve \& Servo Actuator}
   \begin{columns}[T]
     \begin{column}{0.43\textwidth}
       {\centering
-      \begin{tikzpicture}[scale=0.74, transform shape]
+      \begin{tikzpicture}[scale=0.8, transform shape]
         % Spool valve sleeve
-        \draw[thick, InkDark] (0.5,1.5) rectangle (3.1,2.0);
-        \draw[thick, AccentBlue, fill=SoftBlueBg] (1.1,1.62) rectangle (1.5,1.88);
-        \draw[thick, AccentBlue, fill=SoftBlueBg] (2.1,1.62) rectangle (2.5,1.88);
-        \draw[thick, AccentBlue] (1.5,1.75) -- (2.1,1.75);
-        \draw[ctrlblue] (0.1,1.75) -- node[above, font=\tiny]{$x$} (1.1,1.75);
-        \node[above, font=\tiny] at (1.8,2.02) {$p_s$ (supply)};
+        \draw[thick, InkDark] (0.5,1.6) rectangle (3.2,2.15);
+        \draw[thick, AccentBlue, fill=SoftBlueBg] (1.15,1.72) rectangle (1.55,2.02);
+        \draw[thick, AccentBlue, fill=SoftBlueBg] (2.15,1.72) rectangle (2.55,2.02);
+        \draw[thick, AccentBlue] (1.55,1.87) -- (2.15,1.87);
+        \draw[ctrlblue] (0.0,1.87) -- node[above, pos=0.35, font=\scriptsize]{$x$} (1.15,1.87);
+        \node[above, font=\scriptsize] at (1.85,2.18) {$p_s$ (supply)};
         % Lines to cylinder
-        \draw[thick, InkDark] (1.3,1.5) -- (1.3,1.0) (2.3,1.5) -- (2.3,1.0);
+        \draw[thick, InkDark] (1.35,1.6) -- (1.35,1.05) (2.35,1.6) -- (2.35,1.05);
         % Power cylinder
-        \draw[thick, InkDark] (0.8,0.2) rectangle (2.8,1.0);
-        \draw[thick, AccentTeal, fill=SoftBg] (1.7,0.24) rectangle (1.9,0.96);
-        \node[font=\tiny] at (1.25,0.6) {$p_1$};
-        \node[font=\tiny] at (2.35,0.6) {$p_2$};
-        \draw[thick, InkDark] (1.9,0.6) -- (3.3,0.6);
-        \draw[thick, InkDark, fill=SoftBg] (3.3,0.35) rectangle (4.0,0.85);
-        \node[font=\tiny] at (3.65,0.6) {$m, b$};
-        \draw[ctrl] (4.0,0.6) -- node[above, font=\scriptsize]{$y$} (4.5,0.6);
+        \draw[thick, InkDark] (0.8,0.2) rectangle (2.9,1.05);
+        \draw[thick, AccentTeal, fill=SoftBg] (1.75,0.24) rectangle (1.95,1.01);
+        \node[font=\scriptsize] at (1.3,0.42) {$p_1$};
+        \node[font=\scriptsize] at (2.4,0.42) {$p_2$};
+        \draw[thick, InkDark] (1.95,0.62) -- (3.4,0.62);
+        \draw[thick, InkDark, fill=SoftBg] (3.4,0.35) rectangle (4.15,0.9);
+        \node[font=\scriptsize] at (3.78,0.62) {$m, b$};
+        \draw[ctrl] (4.15,0.62) -- node[above, font=\scriptsize]{$y$} (4.65,0.62);
       \end{tikzpicture}\par}
-      \vspace{0.08cm}
+      \vspace{0.12cm}
       \scriptsize
-      High pressure (1--35 MPa) delivers high force-to-weight ratio and fast response.
+      High-pressure oil (1--35 MPa) delivers large force-to-weight ratio, self-lubrication, and fast response (Ogata 4-4).
     \end{column}
     \begin{column}{0.54\textwidth}
       \begin{keybox}[Linearized Valve \& Actuator Model]
         \scriptsize
-        Around origin ($x=0,\; p_L = p_1 - p_2 = 0$), linearized flow is:
+        Around $(x=0,\; p_L = p_1 - p_2 = 0)$, linearized flow is:
         \[
           q_L = K_1 x - K_2 p_L \qquad (K_1 > 0,\; K_2 > 0)
         \]
-        Continuity ($q_L = A\dot{y}$) and Newton law ($A p_L = m\ddot{y} + b\dot{y}$) give:
-        \[
-          \frac{Y(s)}{X(s)} = \frac{K}{s(\tau s + 1)}, \;\;
-          K = \frac{K_1 A}{bK_2 + A^2},\;\;
+        Continuity ($q_L = A\dot{y}$) and Newton's law ($A p_L = m\ddot{y} + b\dot{y}$):
+        \begin{align*}
+          \frac{Y(s)}{X(s)} &= \frac{K}{s(\tau s + 1)}, \\
+          K &= \frac{K_1 A}{bK_2 + A^2}, \qquad
           \tau = \frac{mK_2}{bK_2 + A^2}
-        \]
-        If mass $m$ is negligible ($\tau \approx 0$): \textbf{hydraulic integrator} $\frac{Y(s)}{X(s)} = \frac{K}{s}$.
+        \end{align*}
+        When mass $m$ is negligible ($\tau \approx 0$): \textbf{hydraulic integrator} $\dfrac{Y(s)}{X(s)} = \dfrac{K}{s}$.
       \end{keybox}
     \end{column}
   \end{columns}
 \end{frame}
 
 %----------------------------------------------------------------------
-\begin{frame}{Thermal Systems \& Aerodynamics Basics (Ogata 4-5, Stefani 1.9)}
+\begin{frame}{Thermal Systems \& Transport Delay (Ogata 4-5)}
   \begin{columns}[T]
-    \begin{column}{0.48\textwidth}
-      \begin{keybox}[Thermal Systems \& Transport Delay]
+    \begin{column}{0.46\textwidth}
+      \begin{keybox}[Thermal Resistance \& Capacitance]
         \scriptsize
-        \textbf{Thermal Resistance:} $R_{th} = \frac{d(\Delta T)}{dq_h}$ (conduction $\frac{\Delta X}{kA}$; convection $\frac{1}{HA}$; flowing liquid $\frac{1}{Gc}$).\\[2pt]
-        \textbf{Thermal Capacitance:} $C_{th} = Mc$.\\[2pt]
-        Energy balance: $R_{th}C_{th}\dot{\theta} + \theta = \theta_i + R_{th} h_i$.\\[2pt]
-        With downstream \textbf{transport delay} $T_d$:
+        \textbf{Thermal Capacitance:} $C_{th} = M c$ \; (mass $\times$ specific heat).\\[4pt]
+        \textbf{Thermal Resistance} ($R_{th} = \Delta T / q_h$):
+        \begin{itemize}\setlength{\itemsep}{2pt}
+          \item \textbf{Conduction:} $R_{th} = \dfrac{\Delta X}{k A}$
+          \item \textbf{Convection:} $R_{th} = \dfrac{1}{H A}$
+          \item \textbf{Flowing liquid:} $R_{th} = \dfrac{1}{G c}$ \; ($G$: mass flow rate)
+        \end{itemize}
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.51\textwidth}
+      \begin{keybox}[Energy Balance \& Transport Lag $e^{-sT_d}$]
+        \scriptsize
+        Assuming well-mixed fluid ($T_{\text{out}} = \bar{T}_o + \theta$) and heat input $\bar{H} + h_i$:
+        \[
+          C_{th}\frac{d\theta}{dt} = h_i - \frac{\theta}{R_{th}} \implies R_{th}C_{th}\dot{\theta} + \theta = R_{th}h_i
+        \]
+        If a sensor sits downstream at distance $L$ in flow speed $v$ ($T_d = L/v$), transport delay enters multiplicatively:
         \[
           \frac{\Theta(s)}{H_i(s)} = \frac{R_{th}\,e^{-sT_d}}{R_{th}C_{th}s + 1}
         \]
       \end{keybox}
-    \end{column}
-    \begin{column}{0.48\textwidth}
-      \begin{keybox}[Aerodynamics Basics (Stefani Sec.\ 1.9)]
-        \scriptsize
-        Rigid-body aircraft motion uses 3 Euler angles:\\[2pt]
-        $\bullet$ \textbf{Roll $\phi$ ($x$-axis):} controlled by \emph{ailerons}.\\[2pt]
-        $\bullet$ \textbf{Pitch $\theta$ ($y$-axis):} controlled by \emph{elevator}.\\[2pt]
-        $\bullet$ \textbf{Yaw $\psi$ ($z$-axis):} controlled by \emph{rudder}.\\[4pt]
-        Linearized trim dynamics decouple into:\\[2pt]
-        $\bullet$ \textbf{Longitudinal:} $\theta, \alpha, V$ (short-period \& phugoid).\\[2pt]
-        $\bullet$ \textbf{Lateral:} $\phi, \psi, \beta$ (roll, Dutch roll, spiral).
-      \end{keybox}
+      \vspace{0.06cm}
+      \scriptsize
+      Note: $e^{-sT_d}$ adds linear phase lag $-\omega T_d$ without changing $|G(j\omega)|$, eroding phase margin.
     \end{column}
   \end{columns}
 \end{frame}
 
 %----------------------------------------------------------------------
+\begin{frame}{Aerodynamics: Euler Axes \& Longitudinal Pitch TF}
+  \begin{columns}[T]
+    \begin{column}{0.43\textwidth}
+      {\centering
+      \begin{tikzpicture}[scale=0.8, transform shape]
+        \draw[thick, InkDark, fill=SoftBg] (-1.6,0) -- (1.7,0);
+        \draw[thick, InkDark, fill=SoftBlueBg] (-0.2,-1.1) -- (0.3,-1.1) -- (0.5,0) -- (-0.4,0) -- cycle;
+        \draw[thick, InkDark, fill=SoftBlueBg] (-0.2,1.1) -- (0.3,1.1) -- (0.5,0) -- (-0.4,0) -- cycle;
+        \draw[thick, InkDark, fill=SoftBg] (-1.5,-0.45) -- (-1.2,-0.45) -- (-1.1,0) -- (-1.5,0) -- cycle;
+        \draw[thick, InkDark, fill=SoftBg] (-1.5,0.45) -- (-1.2,0.45) -- (-1.1,0) -- (-1.5,0) -- cycle;
+        \draw[ctrlblue] (0,0) -- (2.1,0) node[right, font=\footnotesize]{$x$ (Roll $\phi$)};
+        \draw[ctrl, AccentTeal] (0,0) -- (0,1.4) node[above, font=\footnotesize]{$y$ (Pitch $\theta$)};
+        \draw[ctrl, AccentAmber] (0,0) -- (-0.8,-0.9) node[below left, font=\footnotesize]{$z$ (Yaw $\psi$)};
+      \end{tikzpicture}\par}
+      \vspace{0.08cm}
+      \scriptsize
+      \textbf{Euler Angles \& Control Surfaces (Stefani 1.9):}
+      \begin{itemize}\setlength{\itemsep}{2pt}
+        \item \textbf{Roll $\phi$ ($x$-axis):} ailerons ($\delta_a$).
+        \item \textbf{Pitch $\theta$ ($y$-axis):} elevator ($\delta_e$).
+        \item \textbf{Yaw $\psi$ ($z$-axis):} rudder ($\delta_r$).
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.54\textwidth}
+      \begin{keybox}[Trim Decoupling \& Longitudinal Pitch TF]
+        \scriptsize
+        Linearized about steady level trim, 6-DOF flight decouples into:
+        \begin{itemize}\setlength{\itemsep}{2pt}
+          \item \textbf{Lateral:} $(\phi, \psi, \beta)$ --- roll subsidence, Dutch roll, spiral.
+          \item \textbf{Longitudinal:} $(\theta, \alpha, V)$ --- fast \emph{short-period} ($\omega_{\text{sp}}, \zeta_{\text{sp}}$) and slow \emph{phugoid} ($\omega_{\text{ph}}, \zeta_{\text{ph}}$) modes.
+        \end{itemize}
+        \[
+          \frac{\Theta(s)}{\Delta_e(s)} = \frac{K_\theta(s + z_1)(s + z_2)}{(s^2 + 2\zeta_{\text{sp}}\omega_{\text{sp}}s + \omega_{\text{sp}}^2)(s^2 + 2\zeta_{\text{ph}}\omega_{\text{ph}}s + \omega_{\text{ph}}^2)}
+        \]
+        where $z_1 = 1/T_{\theta 1}$, $z_2 = 1/T_{\theta 2}$. Short-period approximation ($\Delta V \approx 0$) yields a 2nd-order attitude loop.
+      \end{keybox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%======================================================================
 \section{Linearization of Nonlinear Models}
 
-\begin{frame}{Linearization: Single- \& Multi-Variable Taylor Expansion (Ogata 2-7)}
+%----------------------------------------------------------------------
+\begin{frame}{Linearization: Single-Variable Taylor (Ogata 2-7)}
   \begin{columns}[T]
-    \begin{column}{0.41\textwidth}
+    \begin{column}{0.43\textwidth}
       {\centering
       \begin{tikzpicture}
         \begin{axis}[
-          width=5.2cm, height=3.1cm,
-          xlabel={\scriptsize $x$}, ylabel={\scriptsize $f(x)$},
-          xmin=0, xmax=3.2, ymin=0, ymax=3.2,
-          xtick={1.5}, xticklabels={\scriptsize $\bar{x}$},
-          ytick={1.2}, yticklabels={\scriptsize $f(\bar{x})$},
+          width=5.3cm, height=3.1cm,
+          xlabel={\footnotesize $x$}, ylabel={\footnotesize $f(x)$},
+          xmin=0, xmax=3.2, ymin=0, ymax=3.3,
+          xtick={1.5}, xticklabels={\footnotesize $\bar{x}$},
+          ytick={1.2}, yticklabels={\footnotesize $f(\bar{x})$},
           axis lines=left
         ]
           \addplot[AccentBlue, very thick, domain=0.2:3.0, samples=50] {0.35*x^2 + 0.41};
           \addplot[AccentAmber, thick, dashed, domain=0.5:2.7] {1.05*(x - 1.5) + 1.2};
-          \addplot[only marks, mark=*, mark size=1.8pt, InkDark] coordinates {(1.5,1.2)};
+          \addplot[only marks, mark=*, mark size=2pt, InkDark] coordinates {(1.5,1.2)};
         \end{axis}
       \end{tikzpicture}\par}
-      \vspace{0.03cm}
+      \vspace{0.06cm}
       \scriptsize
-      \textbf{1-Var:} $\delta y \approx \left.\frac{df}{dx}\right|_{\bar{x}}\delta x$.
-      \textbf{Pendulum} ($m\ell^2\ddot{\theta}+mg\ell\sin\theta=\tau$):
-      $\bar{\theta}=0 \to \delta\theta$ (stable); $\bar{\theta}=\pi \to -\delta\theta$ (unstable).
+      \textbf{1-D Taylor Expansion about $(\bar{x}, \bar{y})$:}
+      \begin{align*}
+        y &= f(\bar{x}) + \left.\frac{df}{dx}\right|_{\bar{x}}(x - \bar{x}) + \mathcal{O}\big((x-\bar{x})^2\big) \\
+        \delta y &\approx K\,\delta x, \qquad K = \left.\frac{df}{dx}\right|_{\bar{x}}
+      \end{align*}
     \end{column}
-    \begin{column}{0.56\textwidth}
-      \begin{keybox}[Multi-Variable Taylor \& Jacobian Linearization]
+    \begin{column}{0.54\textwidth}
+      \begin{keybox}[Example: Nonlinear Pendulum]
         \scriptsize
-        For $y = f(x_1, x_2)$ near $(\bar{x}_1, \bar{x}_2)$:
+        Equation of motion with torque input $u$:
         \[
-          \delta y \approx \left.\frac{\partial f}{\partial x_1}\right|_{\bar{x}} \delta x_1 + \left.\frac{\partial f}{\partial x_2}\right|_{\bar{x}} \delta x_2
+          \ddot{\theta} + \frac{g}{\ell}\sin\theta = u
         \]
-        For $\dot{\mathbf{x}} = \mathbf{f}(\mathbf{x}, \mathbf{u})$ at equilibrium $\mathbf{f}(\bar{\mathbf{x}}, \bar{\mathbf{u}}) = \mathbf{0}$:
-        \[
-          \delta\dot{\mathbf{x}} \approx \underbrace{\left.\frac{\partial \mathbf{f}}{\partial \mathbf{x}}\right|_{(\bar{\mathbf{x}},\bar{\mathbf{u}})}}_{\mathbf{A}}\delta\mathbf{x} + \underbrace{\left.\frac{\partial \mathbf{f}}{\partial \mathbf{u}}\right|_{(\bar{\mathbf{x}},\bar{\mathbf{u}})}}_{\mathbf{B}}\delta\mathbf{u}
-        \]
+        Expand $\sin\theta \approx \sin\bar{\theta} + (\cos\bar{\theta})\,\delta\theta$:
+        \begin{itemize}\setlength{\itemsep}{3pt}
+          \item \textbf{Hanging equilibrium ($\bar{\theta}=0$):} $\cos 0 = +1$
+            \[
+              \delta\ddot{\theta} + \frac{g}{\ell}\delta\theta = \delta u \quad (\text{stable, } \pm j\sqrt{g/\ell})
+            \]
+          \item \textbf{Inverted equilibrium ($\bar{\theta}=\pi$):} $\cos\pi = -1$
+            \[
+              \delta\ddot{\theta} - \frac{g}{\ell}\delta\theta = \delta u \quad (\text{unstable RHP } +\sqrt{g/\ell})
+            \]
+        \end{itemize}
       \end{keybox}
-      \vspace{0.04cm}
-      \scriptsize
-      \textbf{Ogata Ex.\ 2-5:} $z = xy$ near $(6,11) \implies \delta z \approx 11\delta x + 6\delta y$ (at $5,10$: $49$ vs.\ $50$, $2\%$ error).
     \end{column}
   \end{columns}
 \end{frame}
 
 %----------------------------------------------------------------------
-\begin{frame}{Worked Example: Nonlinear Liquid-Level Tank Linearization}
-  A tank of area $A$ receives inflow $q_i(t)$ and discharges via turbulent outflow $q_o = c\sqrt{h}$:
-  $A\,\dot{h} = q_i(t) - c\sqrt{h(t)}$.
-  \vspace{0.08cm}
-  \scriptsize
+\begin{frame}{Multi-Variable \& State-Space Jacobian}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{keybox}[Multi-Variable Function $y = f(x_1, x_2)$]
+        \scriptsize
+        Retaining first-order partials around $(\bar{x}_1, \bar{x}_2)$:
+        \[
+          \delta y \approx \underbrace{\left.\frac{\partial f}{\partial x_1}\right|_{\bar{\mathbf{x}}}}_{K_1}\delta x_1 + \underbrace{\left.\frac{\partial f}{\partial x_2}\right|_{\bar{\mathbf{x}}}}_{K_2}\delta x_2
+        \]
+        \textbf{Ogata Ex.\ 2-5:} $z = xy$ near $(\bar{x},\bar{y})=(6,11)$ ($\bar{z}=66$):
+        \[
+          \delta z \approx 11\,\delta x + 6\,\delta y \implies z \approx 11x + 6y - 66
+        \]
+        At $(5,10)$: $z_{\text{lin}} = 49$ vs.\ $z_{\text{exact}} = 50$ ($2\%$ error).
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \begin{keybox}[State-Space Jacobian Matrices]
+        \scriptsize
+        Given $\dot{\mathbf{x}} = \mathbf{f}(\mathbf{x}, \mathbf{u})$, $\mathbf{y} = \mathbf{h}(\mathbf{x}, \mathbf{u})$ at equilibrium $\mathbf{f}(\bar{\mathbf{x}}, \bar{\mathbf{u}}) = \mathbf{0}$:
+        \[
+          \delta\dot{\mathbf{x}} \approx \mathbf{A}\,\delta\mathbf{x} + \mathbf{B}\,\delta\mathbf{u}, \qquad
+          \delta\mathbf{y} \approx \mathbf{C}\,\delta\mathbf{x} + \mathbf{D}\,\delta\mathbf{u}
+        \]
+        where the Jacobians are evaluated at $(\bar{\mathbf{x}}, \bar{\mathbf{u}})$:
+        \begin{align*}
+          \mathbf{A} &= \left.\frac{\partial\mathbf{f}}{\partial\mathbf{x}}\right|_{(\bar{\mathbf{x}},\bar{\mathbf{u}})}, &
+          \mathbf{B} &= \left.\frac{\partial\mathbf{f}}{\partial\mathbf{u}}\right|_{(\bar{\mathbf{x}},\bar{\mathbf{u}})}, \\
+          \mathbf{C} &= \left.\frac{\partial\mathbf{h}}{\partial\mathbf{x}}\right|_{(\bar{\mathbf{x}},\bar{\mathbf{u}})}, &
+          \mathbf{D} &= \left.\frac{\partial\mathbf{h}}{\partial\mathbf{u}}\right|_{(\bar{\mathbf{x}},\bar{\mathbf{u}})}
+        \end{align*}
+      \end{keybox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Worked Example: Nonlinear Valve / Tank Linearization}
+  \footnotesize
+  A tank of cross-sectional area $A$ receives inflow $q_i(t)$ and discharges through a turbulent orifice $q_o(h) = K\sqrt{h}$:
+  \[
+    A\,\dot{h} = q_i(t) - K\sqrt{h(t)}
+  \]
+  \vspace{0.02cm}
   \begin{enumerate}\setlength{\itemsep}{3pt}
-    \item \textbf{Operating Equilibrium ($\dot{h} = 0$):} For nominal inflow $\bar{q}_i$, $0 = \bar{q}_i - c\sqrt{\bar{h}} \implies \bar{h} = (\bar{q}_i/c)^2$.
-    \item \textbf{Linearize Outflow About $\bar{h}$:} Define $\delta h = h - \bar{h}$ and $\delta q_i = q_i - \bar{q}_i$:
+    \item \textbf{Steady-State Operating Point ($\dot{h} = 0$):} For nominal inflow $\bar{Q}$:
       \[
-        \left.\frac{dq_o}{dh}\right|_{h=\bar{h}} = \frac{c}{2\sqrt{\bar{h}}} = \frac{\bar{q}_i}{2\bar{h}} \triangleq \frac{1}{R_t}
-        \implies q_o \approx \bar{q}_i + \frac{1}{R_t}\,\delta h.
+        0 = \bar{Q} - K\sqrt{\bar{H}} \implies \bar{H} = \left(\frac{\bar{Q}}{K}\right)^2, \qquad K = \frac{\bar{Q}}{\sqrt{\bar{H}}}
       \]
-    \item \textbf{Small-Signal Transfer Function (Zero ICs):}
+    \item \textbf{Linearize $q_o(h)$ via Tangent Slope:} Define deviations $\delta h = h - \bar{H}$ and $\delta q_i = q_i - \bar{Q}$:
       \[
-        A\frac{d(\delta h)}{dt} + \frac{1}{R_t}\delta h = \delta q_i
-        \implies \frac{\Delta H(s)}{\Delta Q_i(s)} = \frac{R_t}{R_t A s + 1}.
+        \left.\frac{dq_o}{dh}\right|_{h=\bar{H}} = \frac{K}{2\sqrt{\bar{H}}} = \frac{\bar{Q}}{2\bar{H}} \triangleq \frac{1}{R_t}
+        \implies q_o \approx \bar{Q} + \frac{1}{R_t}\,\delta h
+      \]
+    \item \textbf{Small-Signal Linear ODE \& Transfer Function (Zero ICs):}
+      \[
+        A\frac{d(\delta h)}{dt} = (\bar{Q} + \delta q_i) - \left(\bar{Q} + \frac{\delta h}{R_t}\right)
+        \implies \frac{\Delta H(s)}{\Delta Q_i(s)} = \frac{R_t}{R_t A s + 1}
       \]
   \end{enumerate}
 \end{frame}
 
-%----------------------------------------------------------------------
+%======================================================================
 \section{Block Diagrams \& Signal Flow Graphs}
 
-\begin{frame}{Block Diagram Elements \& Complete Reduction Rules Table}
-  \begin{center}
-    \scriptsize
-    \setlength{\tabcolsep}{5pt}
-    \renewcommand{\arraystretch}{1.22}
-    \begin{tabular}{@{}lll@{}}
-      \toprule
-      \textbf{Algebraic Manipulation} & \textbf{Equivalent Block / Transformation} & \textbf{Condition / Caution} \\
-      \midrule
-      Cascade Blocks ($G_1$, then $G_2$) & $G_{\text{eq}}(s) = G_1(s)\,G_2(s)$ & Non-loading stages only \\
-      Parallel Branches ($G_1 \pm G_2$) & $G_{\text{eq}}(s) = G_1(s) \pm G_2(s)$ & Same input \& summing sign \\
-      Feedback Loop ($G$ forward, $H$ back) & $T(s) = \dfrac{G(s)}{1 \pm G(s)H(s)}$ & $+$ for neg.\ feedback; $-$ for pos. \\
-      Move Summing Point \textbf{Ahead} of $G$ & Insert $\mathbf{1/G(s)}$ on the entering branch & Avoid division by zero at $G=0$ \\
-      Move Summing Point \textbf{Behind} $G$ & Insert $\mathbf{G(s)}$ on the entering branch & Preserves output $G(u_1 \pm u_2)$ \\
-      Move Pickoff Point \textbf{Ahead} of $G$ & Insert $\mathbf{G(s)}$ on the departing branch & Output branch still sees $G u$ \\
-      Move Pickoff Point \textbf{Behind} $G$ & Insert $\mathbf{1/G(s)}$ on the departing branch & Input branch still sees $u$ \\
-      Swap Adjacent Summing Points & Direct interchange of summing junctions & Valid by addition associativity \\
-      \bottomrule
-    \end{tabular}
-  \end{center}
-  \vspace{0.08cm}
-  \begin{takeaway}
-    \textbf{Golden Rule:} Never move a summing junction across a pickoff point directly — clear inner loops first or convert to a Signal Flow Graph!
-  \end{takeaway}
-\end{frame}
-
 %----------------------------------------------------------------------
-\begin{frame}{Multi-Input Superposition \& Block Reduction Worked Example}
+\begin{frame}{Block Diagrams \& Canonical Feedback Reduction}
   \begin{columns}[T]
-    \begin{column}{0.42\textwidth}
-      \begin{keybox}[Two-Input Superposition]
-        \scriptsize
-        1.\ Set $D(s)=0 \implies Y_R = T_R(s)R(s)$.\\[2pt]
-        2.\ Set $R(s)=0 \implies Y_D = T_D(s)D(s)$.\\[2pt]
-        3.\ Total: $Y(s) = Y_R(s) + Y_D(s)$.
-      \end{keybox}
-      \vspace{0.06cm}
-      \scriptsize
-      \textbf{Reduction Steps (Ogata Ex.\ 2-1):}\\[2pt]
-      1.\ Move $H_2$ summing point ahead of $G_1$ ($\to H_2/G_1$).\\[2pt]
-      2.\ Eliminate $+H_1$ loop: $\frac{G_1 G_2}{1 - G_1 G_2 H_1}$.\\[2pt]
-      3.\ Eliminate $-H_2/G_1$ loop, then outer unity feedback.
-    \end{column}
-    \begin{column}{0.55\textwidth}
+    \begin{column}{0.52\textwidth}
       {\centering
-      \begin{tikzpicture}[node distance=0.4cm, scale=0.62, transform shape]
-        \node (r) {\scriptsize $R$};
-        \node[sum, right=0.28cm of r] (s1) {};
-        \node[sum, right=0.28cm of s1] (s2) {};
-        \node[smallblock, right=0.28cm of s2] (G1) {$G_1$};
-        \node[sum, right=0.28cm of G1] (s3) {};
-        \node[smallblock, right=0.28cm of s3] (G2) {$G_2$};
-        \node[branch, right=0.24cm of G2] (b1) {};
-        \node[smallblock, right=0.28cm of b1] (G3) {$G_3$};
-        \node[branch, right=0.24cm of G3] (b2) {};
-        \node[right=0.32cm of b2] (c) {\scriptsize $C$};
-        \node[smallblock, above=0.26cm of G2] (H1) {$H_1$};
-        \node[smallblock, below=0.26cm of G2] (H2) {$H_2$};
-        \draw[ctrl] (r) -- node[above, pos=0.65, font=\tiny]{$+$} (s1);
-        \draw[ctrl] (s1) -- node[above, pos=0.65, font=\tiny]{$+$} (s2);
-        \draw[ctrl] (s2) -- (G1);
-        \draw[ctrl] (G1) -- node[above, pos=0.65, font=\tiny]{$+$} (s3);
-        \draw[ctrl] (s3) -- (G2);
-        \draw[ctrl] (G2) -- (G3);
-        \draw[ctrl] (G3) -- (c);
-        \draw[ctrl, AccentTeal] (b1) |- (H1);
-        \draw[ctrl, AccentTeal] (H1) -| node[right, pos=0.88, font=\tiny]{$+$} (s2);
-        \draw[ctrl, AccentAmber] (b2) |- (H2);
-        \draw[ctrl, AccentAmber] (H2) -| node[left, pos=0.88, font=\tiny]{$-$} (s3);
-        \draw[ctrl] (b2) -- ++(0,-0.95) -| node[right, pos=0.92, font=\tiny]{$-$} (s1);
+      \begin{tikzpicture}[node distance=0.55cm, scale=0.8, transform shape]
+        \node (r) {\footnotesize $R(s)$};
+        \node[sum, right=0.45cm of r] (s1) {};
+        \node[block, right=0.65cm of s1] (G) {$G(s)$};
+        \node[branch, right=0.5cm of G] (b1) {};
+        \node[right=0.6cm of b1] (c) {\footnotesize $C(s)$};
+        \node[block, below=0.5cm of G] (H) {$H(s)$};
+        \draw[ctrl] (r) -- node[above, pos=0.6, font=\scriptsize]{$+$} (s1);
+        \draw[ctrl] (s1) -- node[above, font=\scriptsize]{$E(s)$} (G);
+        \draw[ctrl] (G) -- (c);
+        \draw[ctrl] (b1) |- (H);
+        \draw[ctrl] (H) -| node[left, pos=0.88, font=\scriptsize]{$\mp$} (s1);
       \end{tikzpicture}\par}
-      \vspace{0.04cm}
-      \begin{keybox}[Resulting Closed-Loop Transfer Function]
+      \vspace{0.12cm}
+      \scriptsize
+      \textbf{Basic Elements:}
+      \begin{itemize}\setlength{\itemsep}{2pt}
+        \item \textbf{Block:} Unidirectional operator $Y(s) = G(s)U(s)$ (no loading).
+        \item \textbf{Summing Junction:} Signed addition $E = R \mp B$.
+        \item \textbf{Takeoff Point:} Distributes a signal to multiple branches.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      \begin{keybox}[Canonical Closed-Loop Formula]
         \scriptsize
-        $\dfrac{C(s)}{R(s)} = \dfrac{G_1 G_2 G_3}{1 - G_1 G_2 H_1 + G_2 G_3 H_2 + G_1 G_2 G_3}$
+        From the diagram: $C = G E$ and $E = R \mp H C$. Eliminating $E(s)$ gives:
+        \[
+          T(s) = \frac{C(s)}{R(s)} = \frac{G(s)}{1 \pm G(s)H(s)}
+        \]
+        ($+$ for \textbf{negative} feedback; $-$ for \textbf{positive} feedback.)\\[4pt]
+        \textbf{High-Gain Limit:} When $|G(s)H(s)| \gg 1$, $T(s) \approx \dfrac{1}{H(s)}$, making the loop insensitive to plant variations in $G(s)$.
       \end{keybox}
     \end{column}
   \end{columns}
 \end{frame}
 
 %----------------------------------------------------------------------
-\begin{frame}{Signal Flow Graphs \& Mason's Gain Formula (Worked Example)}
+\begin{frame}{Block Diagram Algebra: Equivalence Rules Table}
   \begin{center}
-    \begin{tikzpicture}[node distance=1.0cm, scale=0.76, transform shape]
-      \node[circle, draw=InkDark, fill=SoftBg, inner sep=2pt, font=\scriptsize] (r) {$R$};
-      \node[circle, draw=InkDark, fill=SoftBg, inner sep=2pt, font=\scriptsize, right=0.7cm of r] (x1) {$x_1$};
-      \node[circle, draw=InkDark, fill=SoftBg, inner sep=2pt, font=\scriptsize, right=1.0cm of x1] (x2) {$x_2$};
-      \node[circle, draw=InkDark, fill=SoftBg, inner sep=2pt, font=\scriptsize, right=1.0cm of x2] (x3) {$x_3$};
-      \node[circle, draw=InkDark, fill=SoftBg, inner sep=2pt, font=\scriptsize, right=1.0cm of x3] (x4) {$x_4$};
-      \node[circle, draw=InkDark, fill=SoftBg, inner sep=2pt, font=\scriptsize, right=0.7cm of x4] (y) {$Y$};
-      \draw[ctrl] (r) -- node[above, font=\scriptsize]{$1$} (x1);
-      \draw[ctrl] (x1) -- node[above, font=\scriptsize]{$G_1$} (x2);
-      \draw[ctrl] (x2) -- node[above, font=\scriptsize]{$G_2$} (x3);
-      \draw[ctrl] (x3) -- node[above, font=\scriptsize]{$G_3$} (x4);
-      \draw[ctrl] (x4) -- node[above, font=\scriptsize]{$1$} (y);
-      \draw[ctrl, AccentTeal] (x2) to[bend left=28] node[above, font=\scriptsize]{$G_4$} (y);
-      \draw[ctrl, AccentAmber] (x2) to[bend left=34] node[below, font=\scriptsize]{$-H_1$} (x1);
-      \draw[ctrl, AccentAmber] (x4) to[bend left=34] node[below, font=\scriptsize]{$-H_2$} (x3);
-    \end{tikzpicture}
-  \end{center}
-  \vspace{-0.15cm}
-  \begin{keybox}[Mason's Gain Formula ($T = \frac{1}{\Delta}\sum_k P_k \Delta_k$)]
     \scriptsize
-    $\bullet$ \textbf{Loops:} $L_1 = -G_1 H_1$ ($x_1, x_2$), \quad $L_2 = -G_3 H_2$ ($x_3, x_4$). \quad \textbf{Non-touching:} $L_1 L_2 = G_1 G_3 H_1 H_2$.\\[2pt]
-    $\bullet$ \textbf{Determinant:} $\Delta = 1 - (L_1 + L_2) + L_1 L_2 = (1 + G_1 H_1)(1 + G_3 H_2)$.\\[2pt]
-    $\bullet$ \textbf{Forward Paths:} $P_1 = G_1 G_2 G_3$ ($\Delta_1 = 1$); \quad $P_2 = G_1 G_4$ ($\Delta_2 = 1 - L_2 = 1 + G_3 H_2$).\\[4pt]
-    $T(s) = \dfrac{Y(s)}{R(s)} = \dfrac{P_1\Delta_1 + P_2\Delta_2}{\Delta} = \dfrac{G_1 G_2 G_3 + G_1 G_4(1 + G_3 H_2)}{(1 + G_1 H_1)(1 + G_3 H_2)}$.
+    \setlength{\tabcolsep}{4pt}
+    \renewcommand{\arraystretch}{1.18}
+    \begin{tabular}{@{}lll@{}}
+      \toprule
+      \textbf{Manipulation} & \textbf{Equivalent Transformation} & \textbf{Condition / Caution} \\
+      \midrule
+      Cascade Blocks ($G_1$, then $G_2$) & $G_{\text{eq}}(s) = G_1(s)\,G_2(s)$ & Non-loading stages only \\
+      Parallel Branches ($G_1 \pm G_2$) & $G_{\text{eq}}(s) = G_1(s) \pm G_2(s)$ & Common input \& sign \\
+      Feedback Loop ($G$ fwd, $H$ back) & $T(s) = \dfrac{G(s)}{1 \pm G(s)H(s)}$ & $+$ neg.\ feedback; $-$ pos. \\
+      Move Summing Pt.\ \textbf{Ahead} of $G$ & Multiply entering branch by $\mathbf{1/G(s)}$ & Requires $G(s) \neq 0$ \\
+      Move Summing Pt.\ \textbf{Behind} $G$ & Multiply entering branch by $\mathbf{G(s)}$ & Preserves $G(u_1 \pm u_2)$ \\
+      Move Takeoff Pt.\ \textbf{Ahead} of $G$ & Multiply departing branch by $\mathbf{G(s)}$ & Signal remains $G u$ \\
+      Move Takeoff Pt.\ \textbf{Behind} $G$ & Multiply departing branch by $\mathbf{1/G(s)}$ & Signal remains $u$ \\
+      Swap Adjacent Summing Points & Direct interchange of summing nodes & Addition associativity \\
+      \bottomrule
+    \end{tabular}
+  \end{center}
+  \vspace{0.1cm}
+  \begin{takeaway}
+    \scriptsize
+    \textbf{Golden Rule:} Never shift a summing junction directly across a takeoff point --- resolve inner loops first or use Mason's Signal Flow Graph!
+  \end{takeaway}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Multi-Input Block Diagrams \& Superposition}
+  \begin{center}
+  \begin{tikzpicture}[node distance=0.55cm, scale=0.68, transform shape]
+    \node (r) {\footnotesize $R(s)$};
+    \node[sum, right=0.5cm of r] (s1) {};
+    \node[block, right=0.55cm of s1] (G1) {$G_1(s)$};
+    \node[sum, right=0.55cm of G1] (s2) {};
+    \node[above=0.45cm of s2] (d) {\footnotesize $D(s)$};
+    \node[block, right=0.55cm of s2] (G2) {$G_2(s)$};
+    \node[branch, right=0.45cm of G2] (b1) {};
+    \node[right=0.6cm of b1] (c) {\footnotesize $C(s)$};
+    \node[block, below=0.45cm of s2] (H) {$H(s)$};
+    \draw[ctrl] (r) -- node[above, pos=0.6, font=\scriptsize]{$+$} (s1);
+    \draw[ctrl] (s1) -- (G1);
+    \draw[ctrl] (G1) -- node[above, pos=0.6, font=\scriptsize]{$+$} (s2);
+    \draw[ctrlblue] (d) -- node[right, pos=0.55, font=\scriptsize]{$+$} (s2);
+    \draw[ctrl] (s2) -- (G2);
+    \draw[ctrl] (G2) -- (c);
+    \draw[ctrl] (b1) |- (H);
+    \draw[ctrl] (H) -| node[left, pos=0.88, font=\scriptsize]{$-$} (s1);
+  \end{tikzpicture}
+  \end{center}
+  \vspace{-0.22cm}
+  \begin{columns}[T]
+    \begin{column}{0.46\textwidth}
+      \begin{keybox}[Superposition Procedure (Ogata 2-3)]
+        \scriptsize
+        \begin{enumerate}\setlength{\itemsep}{2pt}
+          \item Set $D(s) = 0 \implies \dfrac{C_R(s)}{R(s)} = \dfrac{G_1 G_2}{1 + G_1 G_2 H}$.
+          \item Set $R(s) = 0$ (invert sign at $s_1$ into $-H$):
+            \[
+              \frac{C_D(s)}{D(s)} = \frac{G_2}{1 + G_1 G_2 H}
+            \]
+        \end{enumerate}
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.51\textwidth}
+      \begin{keybox}[Total Response \& Disturbance Rejection]
+        \scriptsize
+        \[
+          C(s) = C_R + C_D = \frac{G_2(s)\big[G_1(s)R(s) + D(s)\big]}{1 + G_1(s)G_2(s)H(s)}
+        \]
+        If $|G_1(s)H(s)| \gg 1$, then $C_D(s)/D(s) \approx \frac{1}{G_1 H} \to 0$, suppressing load disturbances before $G_2$.
+      \end{keybox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Multi-Loop Block Reduction (Ogata Ex.\ 2-1)}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      {\centering
+      \scriptsize\textbf{(a) Original 3-Loop Diagram}\\[1pt]
+      \begin{tikzpicture}[node distance=0.28cm, scale=0.51, transform shape]
+        \node (r) {\footnotesize $R$};
+        \node[sum, right=0.26cm of r] (s1) {};
+        \node[sum, right=0.26cm of s1] (s2) {};
+        \node[smallblock, right=0.26cm of s2] (G1) {$G_1$};
+        \node[sum, right=0.26cm of G1] (s3) {};
+        \node[smallblock, right=0.26cm of s3] (G2) {$G_2$};
+        \node[branch, right=0.20cm of G2] (b1) {};
+        \node[smallblock, right=0.26cm of b1] (G3) {$G_3$};
+        \node[branch, right=0.20cm of G3] (b2) {};
+        \node[right=0.28cm of b2] (c) {\footnotesize $C$};
+        \node[smallblock, above=0.22cm of G2] (H1) {$H_1$};
+        \node[smallblock, below=0.22cm of G2] (H2) {$H_2$};
+        \draw[ctrl] (r) -- node[above, pos=0.6, font=\scriptsize]{$+$} (s1);
+        \draw[ctrl] (s1) -- node[above, pos=0.6, font=\scriptsize]{$+$} (s2);
+        \draw[ctrl] (s2) -- (G1);
+        \draw[ctrl] (G1) -- node[above, pos=0.6, font=\scriptsize]{$+$} (s3);
+        \draw[ctrl] (s3) -- (G2);
+        \draw[ctrl] (G2) -- (G3);
+        \draw[ctrl] (G3) -- (c);
+        \draw[ctrl, AccentTeal] (b1) |- (H1);
+        \draw[ctrl, AccentTeal] (H1) -| node[right, pos=0.88, font=\scriptsize]{$+$} (s2);
+        \draw[ctrl, AccentAmber] (b2) |- (H2);
+        \draw[ctrl, AccentAmber] (H2) -| node[left, pos=0.88, font=\scriptsize]{$-$} (s3);
+        \draw[ctrl] (b2) -- ++(0,-1.35) -| node[right, pos=0.92, font=\scriptsize]{$-$} (s1);
+      \end{tikzpicture}\\[2pt]
+      \scriptsize\textbf{(b) Collapse $+H_1$ Loop \& Shift $H_2$ Ahead of $G_1$}\\[1pt]
+      \begin{tikzpicture}[node distance=0.30cm, scale=0.51, transform shape]
+        \node (r) {\footnotesize $R$};
+        \node[sum, right=0.26cm of r] (s1) {};
+        \node[sum, right=0.26cm of s1] (s2) {};
+        \node[smallblock, right=0.28cm of s2, minimum width=1.6cm] (Geq) {$\frac{G_1 G_2}{1-G_1 G_2 H_1}$};
+        \node[smallblock, right=0.28cm of Geq] (G3) {$G_3$};
+        \node[branch, right=0.20cm of G3] (b2) {};
+        \node[right=0.28cm of b2] (c) {\footnotesize $C$};
+        \node[smallblock, below=0.22cm of Geq, minimum width=1.25cm] (H2n) {$H_2 / G_1$};
+        \draw[ctrl] (r) -- node[above, pos=0.6, font=\scriptsize]{$+$} (s1);
+        \draw[ctrl] (s1) -- node[above, pos=0.6, font=\scriptsize]{$+$} (s2);
+        \draw[ctrl] (s2) -- (Geq);
+        \draw[ctrl] (Geq) -- (G3);
+        \draw[ctrl] (G3) -- (c);
+        \draw[ctrl, AccentAmber] (b2) |- (H2n);
+        \draw[ctrl, AccentAmber] (H2n) -| node[left, pos=0.88, font=\scriptsize]{$-$} (s2);
+        \draw[ctrl] (b2) -- ++(0,-1.30) -| node[right, pos=0.92, font=\scriptsize]{$-$} (s1);
+      \end{tikzpicture}\par}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \begin{keybox}[Step-by-Step Algebraic Reduction]
+        \scriptsize
+        \begin{enumerate}\setlength{\itemsep}{1pt}
+          \item Shift $H_2$ summing point ahead of $G_1$ ($\to H_2/G_1$).
+          \item Collapse inner $+H_1$ loop: $G_a = \frac{G_1 G_2}{1 - G_1 G_2 H_1}$.
+          \item Cascade $G_a G_3$ and collapse $-H_2/G_1$ loop:
+            \[
+              G_b = \frac{G_1 G_2 G_3}{1 - G_1 G_2 H_1 + G_2 G_3 H_2}
+            \]
+          \item Close outer unity loop ($T = \frac{G_b}{1+G_b}$):
+            \[
+              \frac{G_1 G_2 G_3}{1 - G_1 G_2 H_1 + G_2 G_3 H_2 + G_1 G_2 G_3}
+            \]
+        \end{enumerate}
+      \end{keybox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Signal Flow Graphs \& Mason's Gain Formula}
+  \begin{columns}[T]
+    \begin{column}{0.45\textwidth}
+      \begin{keybox}[SFG Definitions (Stefani 1.14, Ellis 2.4.2)]
+        \scriptsize
+        \begin{itemize}\setlength{\itemsep}{1.5pt}
+          \item \textbf{Nodes:} Sum all incoming branch signals ($x_j = \sum_i a_{ij} x_i$).
+          \item \textbf{Directed Branches:} Unidirectional gain $a_{ij}$ ($x_i \to x_j$).
+          \item \textbf{Forward Path ($P_k$):} Input-to-output path visiting no node twice.
+          \item \textbf{Feedback Loop ($L_i$):} Closed cycle with no repeated intermediate nodes.
+          \item \textbf{Non-Touching Loops:} Loops sharing \emph{no} nodes.
+        \end{itemize}
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.52\textwidth}
+      \begin{keybox}[Mason's Gain Formula]
+        \scriptsize
+        \[
+          T(s) = \frac{Y(s)}{R(s)} = \frac{1}{\Delta} \sum_{k} P_k \Delta_k
+        \]
+        \textbf{System Determinant $\Delta$:}
+        \[
+          \Delta = 1 - \sum_{i} L_i + \sum_{i<j} L_i L_j - \sum_{i<j<m} L_i L_j L_m + \cdots
+        \]
+        over all \emph{non-touching} pairs, triples, etc.\par\vspace{2pt}
+        \textbf{Path Cofactor $\Delta_k$:} $\Delta$ with all loops touching $P_k$ removed.
+      \end{keybox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Mason's Rule Ex.\ 1: Feedback + Feedforward SFG}
+  \begin{center}
+  \begin{tikzpicture}[node distance=1.1cm, scale=0.73, transform shape]
+    \node[circle, draw=InkDark, fill=SoftBg, inner sep=2.2pt, font=\footnotesize] (r) {$R$};
+    \node[circle, draw=InkDark, fill=SoftBg, inner sep=2.2pt, font=\footnotesize, right=0.8cm of r] (x1) {$x_1$};
+    \node[circle, draw=InkDark, fill=SoftBg, inner sep=2.2pt, font=\footnotesize, right=1.2cm of x1] (x2) {$x_2$};
+    \node[circle, draw=InkDark, fill=SoftBg, inner sep=2.2pt, font=\footnotesize, right=1.2cm of x2] (x3) {$x_3$};
+    \node[circle, draw=InkDark, fill=SoftBg, inner sep=2.2pt, font=\footnotesize, right=0.8cm of x3] (y) {$Y$};
+    \draw[ctrl] (r) -- node[above, font=\footnotesize]{$1$} (x1);
+    \draw[ctrl] (x1) -- node[above, font=\footnotesize]{$G_1$} (x2);
+    \draw[ctrl] (x2) -- node[above, font=\footnotesize]{$G_2$} (x3);
+    \draw[ctrl] (x3) -- node[above, font=\footnotesize]{$1$} (y);
+    \draw[ctrl, AccentTeal] (x1) to[bend left=28] node[above, font=\footnotesize]{$G_3$} (x3);
+    \draw[ctrl, AccentAmber] (x2) to[bend left=36] node[below, yshift=-5pt, font=\footnotesize]{$-H_1$} (x1);
+    \draw[ctrl, AccentAmber] (x3) to[bend left=44] node[below, yshift=-5pt, font=\footnotesize]{$-H_2$} (x1);
+  \end{tikzpicture}
+  \end{center}
+  \vspace{-0.18cm}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{keybox}[1.\ Paths, Loops \& Determinant]
+        \scriptsize
+        \textbf{Forward Paths:} $P_1 = G_1 G_2$ ($x_1,x_2,x_3$), \; $P_2 = G_3$ ($x_1,x_3$).\\[3pt]
+        \textbf{Three Feedback Loops (all touch $x_1$):}
+        \begin{align*}
+          L_1 &= -G_1 H_1, \quad L_2 = -G_1 G_2 H_2, \\
+          L_3 &= -G_3 H_2, \\
+          \Delta &= 1 - (L_1 + L_2 + L_3) \\
+                 &= 1 + G_1 H_1 + G_1 G_2 H_2 + G_3 H_2
+        \end{align*}
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \begin{keybox}[2.\ Cofactors \& Transfer Function]
+        \scriptsize
+        Every loop contains $x_1$ and both $P_1, P_2$ pass through $x_1$, so $\Delta_1 = 1$ and $\Delta_2 = 1$.\\[4pt]
+        By Mason's gain formula:
+        \begin{align*}
+          T(s) = \frac{Y(s)}{R(s)} &= \frac{P_1\Delta_1 + P_2\Delta_2}{\Delta} \\
+          &= \frac{G_1 G_2 + G_3}{1 + G_1 H_1 + (G_1 G_2 + G_3)H_2}
+        \end{align*}
+      \end{keybox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Mason's Rule Ex.\ 2: Non-Touching Loops SFG}
+  \begin{center}
+  \begin{tikzpicture}[node distance=1.0cm, scale=0.74, transform shape]
+    \node[circle, draw=InkDark, fill=SoftBg, inner sep=2.2pt, font=\footnotesize] (r) {$R$};
+    \node[circle, draw=InkDark, fill=SoftBg, inner sep=2.2pt, font=\footnotesize, right=0.75cm of r] (x1) {$x_1$};
+    \node[circle, draw=InkDark, fill=SoftBg, inner sep=2.2pt, font=\footnotesize, right=1.15cm of x1] (x2) {$x_2$};
+    \node[circle, draw=InkDark, fill=SoftBg, inner sep=2.2pt, font=\footnotesize, right=1.15cm of x2] (x3) {$x_3$};
+    \node[circle, draw=InkDark, fill=SoftBg, inner sep=2.2pt, font=\footnotesize, right=1.15cm of x3] (x4) {$x_4$};
+    \node[circle, draw=InkDark, fill=SoftBg, inner sep=2.2pt, font=\footnotesize, right=0.9cm of x4] (y) {$Y$};
+    \draw[ctrl] (r) -- node[above, font=\footnotesize]{$1$} (x1);
+    \draw[ctrl] (x1) -- node[above, font=\footnotesize]{$G_1$} (x2);
+    \draw[ctrl] (x2) -- node[above, font=\footnotesize]{$G_2$} (x3);
+    \draw[ctrl] (x3) -- node[above, font=\footnotesize]{$G_3$} (x4);
+    \draw[ctrl] (x4) -- node[above, font=\footnotesize]{$1$} (y);
+    \draw[ctrl, AccentTeal] (x2) to[bend left=28] node[above, font=\footnotesize]{$G_4$} (y);
+    \draw[ctrl, AccentAmber] (x2) to[bend left=38] node[below, yshift=-5pt, font=\footnotesize]{$-H_1$} (x1);
+    \draw[ctrl, AccentAmber] (x4) to[bend left=38] node[below, yshift=-5pt, font=\footnotesize]{$-H_2$} (x3);
+    \draw[ctrl, AccentRed] (x4) to[bend left=48] node[below, yshift=-4pt, font=\footnotesize]{$-H_3$} (x1);
+  \end{tikzpicture}
+  \end{center}
+  \vspace{-0.18cm}
+  \begin{keybox}[Step-by-Step Evaluation (Non-Trivial $\Delta_2$)]
+    \scriptsize
+    $\bullet$ \textbf{Loops:} $L_1 = -G_1 H_1$ ($x_1,x_2$); \quad $L_2 = -G_3 H_2$ ($x_3,x_4$); \quad $L_3 = -G_1 G_2 G_3 H_3$ ($x_1,\dots,x_4$).\\[1.5pt]
+    $\bullet$ \textbf{Non-Touching Pair:} $L_1, L_2$ share no nodes $\implies L_1 L_2 = G_1 G_3 H_1 H_2$. ($L_3$ touches all loops.)\\[1.5pt]
+    $\bullet$ \textbf{Determinant:} $\Delta = 1 - (L_1 + L_2 + L_3) + L_1 L_2 = 1 + G_1 H_1 + G_3 H_2 + G_1 G_2 G_3 H_3 + G_1 G_3 H_1 H_2$.\\[1.5pt]
+    $\bullet$ \textbf{Paths \& Cofactors:} $P_1 = G_1 G_2 G_3 \implies \Delta_1 = 1$; \qquad $P_2 = G_1 G_4$ (misses $L_2$) $\implies \Delta_2 = 1 - L_2 = 1 + G_3 H_2$.\\[2pt]
+    $\displaystyle T(s) = \frac{Y(s)}{R(s)} = \frac{G_1 G_2 G_3 + G_1 G_4(1 + G_3 H_2)}{1 + G_1 H_1 + G_3 H_2 + G_1 G_2 G_3 H_3 + G_1 G_3 H_1 H_2}$.
   \end{keybox}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Worked Example 3: DC Motor + Gear Servo}
+  \begin{columns}[T]
+    \begin{column}{0.45\textwidth}
+      \begin{keybox}[Coupled Plant \& Gear Reflection]
+        \scriptsize
+        An armature motor ($R_a, L_a \approx 0$) with constants $K_t, K_b, J_m, B_m$ drives a load ($J_L, B_L$) via gear ratio $n = N_1/N_2$ ($\theta_L = n\theta_m$):
+        \begin{itemize}\setlength{\itemsep}{2pt}
+          \item Reflected inertia: $J_{\text{eq}} = J_m + n^2 J_L$.
+          \item Reflected damping: $B_{\text{eq}} = B_m + n^2 B_L$.
+        \end{itemize}
+        Open-loop motor-to-load transfer function:
+        \[
+          \frac{\Theta_L(s)}{V_a(s)} = \frac{n\,K_t}{s\big[R_a(J_{\text{eq}}s + B_{\text{eq}}) + K_t K_b\big]}
+        \]
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.52\textwidth}
+      {\centering
+      \begin{tikzpicture}[node distance=0.35cm, scale=0.60, transform shape]
+        \node (r) {\footnotesize $\Theta_r$};
+        \node[sum, right=0.3cm of r] (s1) {};
+        \node[smallblock, right=0.35cm of s1] (amp) {$K_a$};
+        \node[sum, right=0.35cm of amp] (s2) {};
+        \node[smallblock, right=0.35cm of s2] (ra) {$\frac{1}{R_a}$};
+        \node[smallblock, right=0.3cm of ra] (kt) {$K_t$};
+        \node[smallblock, right=0.35cm of kt, minimum width=1.45cm] (mech) {$\frac{1}{J_{\text{eq}}s+B_{\text{eq}}}$};
+        \node[smallblock, right=0.3cm of mech] (int) {$\frac{n}{s}$};
+        \node[branch, right=0.25cm of int] (b1) {};
+        \node[right=0.35cm of b1] (c) {\footnotesize $\Theta_L$};
+        \node[branch, right=0.15cm of mech] (bm) {};
+        \draw[ctrl] (r) -- node[above, pos=0.6, font=\scriptsize]{$+$} (s1);
+        \draw[ctrl] (s1) -- (amp);
+        \draw[ctrl] (amp) -- node[above, pos=0.6, font=\scriptsize]{$+$} (s2);
+        \draw[ctrl] (s2) -- (ra);
+        \draw[ctrl] (ra) -- (kt);
+        \draw[ctrl] (kt) -- (mech);
+        \draw[ctrl] (mech) -- (int);
+        \draw[ctrl] (int) -- (c);
+        \draw[ctrl, AccentAmber] (bm) -- ++(0,-0.8) -| node[right, pos=0.88, font=\scriptsize]{$-$} node[below, pos=0.25, font=\scriptsize]{$K_b$} (s2);
+        \draw[ctrl, AccentBlue] (b1) -- ++(0,-1.35) -| node[left, pos=0.9, font=\scriptsize]{$-$} (s1);
+      \end{tikzpicture}\par}
+      \vspace{0.08cm}
+      \begin{keybox}[Closed-Loop Servo with Amplifier $K_a$]
+        \scriptsize
+        With $v_a = K_a(\theta_r - \theta_L)$ and $\Delta_0 = R_a B_{\text{eq}} + K_t K_b$:
+        \begin{align*}
+          \frac{\Theta_L(s)}{\Theta_r(s)} &= \frac{K_{\text{eff}}}{\tau_{\text{eff}}s^2 + s + K_{\text{eff}}}, \\
+          \tau_{\text{eff}} &= \frac{R_a J_{\text{eq}}}{\Delta_0}, \qquad
+          K_{\text{eff}} = \frac{n K_a K_t}{\Delta_0}
+        \end{align*}
+      \end{keybox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Summary I: Cross-Domain Physical Modeling Reference}
+  \begin{center}
+    \scriptsize
+    \setlength{\tabcolsep}{3.5pt}
+    \renewcommand{\arraystretch}{1.22}
+    \begin{tabular}{@{}lll@{}}
+      \toprule
+      \textbf{Physical System} & \textbf{Canonical Model / Transfer Function} & \textbf{Key Physical Insight} \\
+      \midrule
+      1-DOF Mechanical & $\dfrac{X(s)}{F(s)} = \dfrac{1}{ms^2 + bs + k}$ & D'Alembert balance; $J, B, K$ for rotation \\
+      Gear Train ($N_1/N_2$) & $J_{\text{eq}} = J_1 + (N_1/N_2)^2 J_2$ & Reducer shrinks load inertia by $(N_1/N_2)^2$ \\
+      Cascaded $RC$ / Two-Tank & $\dfrac{1}{(R_1 C_1 s + 1)(R_2 C_2 s + 1) + R_1 C_2 s}$ & Loading cross-term couples stages \\
+      Op-Amp Inverting Stage & $\dfrac{V_o(s)}{V_i(s)} = -\dfrac{Z_2(s)}{Z_1(s)}$ & Virtual short $e'\approx 0$; buffers isolate \\
+      Armature DC Motor & $\dfrac{\Theta(s)}{V_a(s)} = \dfrac{K_m}{s(\tau_m s + 1)}$ ($L_a\!\approx\!0$) & Back-EMF adds electrical damping $\frac{K_t K_b}{R_a}$ \\
+      Hydraulic Spool Servo & $\dfrac{Y(s)}{X(s)} = \dfrac{K}{s(\tau s + 1)}$ & $q_L = K_1 x - K_2 p_L$; $\frac{K}{s}$ if $m\!\to\!0$ \\
+      Thermal + Delay & $\dfrac{\Theta(s)}{H_i(s)} = \dfrac{R_{th}e^{-sT_d}}{R_{th}C_{th}s + 1}$ & Lumped $C_{th}=Mc$, $R_{th}$; phase lag $-\omega T_d$ \\
+      \bottomrule
+    \end{tabular}
+  \end{center}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Summary II: Linearization, Block Algebra \& Mason's Rule}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{keybox}[Linearization \& Block Diagrams]
+        \scriptsize
+        \begin{itemize}\setlength{\itemsep}{3pt}
+          \item \textbf{Jacobian Linearization:} Around $\mathbf{f}(\bar{\mathbf{x}},\bar{\mathbf{u}})=\mathbf{0}$, $\mathbf{A}=\frac{\partial\mathbf{f}}{\partial\mathbf{x}}$, $\mathbf{B}=\frac{\partial\mathbf{f}}{\partial\mathbf{u}}$ (valid for small deviations $\delta\mathbf{x}$).
+          \item \textbf{Turbulent Fluid Law:} $Q = K\sqrt{H} \implies R_t = \frac{2\bar{H}}{\bar{Q}}$.
+          \item \textbf{Canonical Feedback:} $T(s) = \dfrac{G(s)}{1 \pm G(s)H(s)}$.
+          \item \textbf{Superposition:} Evaluate $R(s)$ and $D(s)$ separately on LTI loops, then sum $C = C_R + C_D$.
+        \end{itemize}
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \begin{keybox}[Mason's Signal Flow Graph Checklist]
+        \scriptsize
+        \begin{enumerate}\setlength{\itemsep}{3pt}
+          \item List all \textbf{forward paths} $P_k$ from input to output (no repeated nodes).
+          \item List all \textbf{loops} $L_i$ and identify every \textbf{non-touching} pair, triple, etc.
+          \item Form $\Delta = 1 - \sum L_i + \sum L_i L_j - \cdots$ (alternating signs).
+          \item For each path $P_k$, compute $\Delta_k$ by dropping loops sharing any node with $P_k$.
+          \item Compute $T(s) = \dfrac{1}{\Delta}\sum_k P_k \Delta_k$.
+        \end{enumerate}
+      \end{keybox}
+    \end{column}
+  \end{columns}
 \end{frame}
 
 \end{document}

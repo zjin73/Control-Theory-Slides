@@ -16,91 +16,173 @@
 
 %----------------------------------------------------------------------
 \begin{frame}{Outline}
-  \begin{enumerate}\setlength{\itemsep}{6pt}
-    \item \textbf{Evolution \& Architecture:} classical, modern, robust paradigms; open- vs.\ closed-loop control
-    \item \textbf{System Sensitivity:} Bode sensitivity $S_G^T(s)$, disturbance rejection, noise trade-off
-    \item \textbf{Transfer Functions \& Laplace Transform:} impulse response, convolution, ROC, properties \& pairs
-    \item \textbf{Value Theorems \& Partial Fractions:} IVT/FVT traps, distinct, complex, repeated, improper cases
-    \item \textbf{Worked Examples:} sensitivity comparison, non-zero IC ODEs, and frequency sensitivity
+  \small
+  \begin{enumerate}\setlength{\itemsep}{8pt}
+    \item \textbf{Control Paradigms, Architecture \& Sensitivity:} historical evolution, core terminology, physical loops, robustness, open- vs.\ closed-loop, $S(s)$ \& $T(s)$, Bode sensitivity
+    \item \textbf{Transfer Functions \& Laplace Transform:} LTI modeling scope, impulse response \& convolution, ROC, properties, essential pairs, IVT \& FVT
+    \item \textbf{Partial-Fraction Expansion \& ODE Solution:} distinct real, complex conjugate, repeated poles, improper functions, zero-input / zero-state decomposition
+    \item \textbf{Worked Examples \& Summary:} 2nd-order ODEs, convolution check, feedback sensitivity design, and key takeaways
   \end{enumerate}
 \end{frame}
 
-%----------------------------------------------------------------------
-\section{Evolution \& Architecture of Control Systems}
+%======================================================================
+\section{Control Paradigms, Architecture \& Sensitivity}
+%======================================================================
 
-\begin{frame}{Historical Context \& Control Paradigms}
+\begin{frame}{Control Paradigms \& Historical Evolution (Ogata 1-1, Stefani 1.1)}
   \begin{columns}[T]
     \begin{column}{0.31\textwidth}
       \begin{keybox}[Classical (1760s--1950s)]
         \scriptsize
-        $\bullet$ Watt governor \& Maxwell (1868).\\[2pt]
-        $\bullet$ Nyquist, Bode, Root Locus (Evans).\\[2pt]
-        $\bullet$ \textbf{Scope:} SISO, LTI $G(s)$ models.
+        $\bullet$ Watt governor (1788) \& Maxwell stability (1868).\\[3pt]
+        $\bullet$ Minorsky PID, Nyquist, Bode, Evans Root Locus.\\[3pt]
+        $\bullet$ \textbf{Scope:} SISO, LTI $G(s)$ frequency \& $s$-plane design.
       \end{keybox}
     \end{column}
     \begin{column}{0.32\textwidth}
       \begin{keybox}[Modern (1960s--1970s)]
         \scriptsize
-        $\bullet$ State space: $\dot{\mathbf{x}}=\mathbf{A}\mathbf{x}+\mathbf{B}\mathbf{u}$, $\mathbf{y}=\mathbf{C}\mathbf{x}$.\\[2pt]
-        $\bullet$ Kalman controllability \& observer.\\[2pt]
-        $\bullet$ \textbf{Scope:} MIMO, optimal LQR.
+        $\bullet$ State space: $\dot{\mathbf{x}}=\mathbf{A}\mathbf{x}+\mathbf{B}\mathbf{u}$, $\mathbf{y}=\mathbf{C}\mathbf{x}$.\\[3pt]
+        $\bullet$ Kalman controllability, observability \& LQR.\\[3pt]
+        $\bullet$ \textbf{Scope:} MIMO, time-varying \& optimal control.
       \end{keybox}
     \end{column}
     \begin{column}{0.33\textwidth}
       \begin{keybox}[Robust (1980s--Present)]
         \scriptsize
-        $\bullet$ Uncertainty: $\tilde{G} = G(1 + \Delta)$ or $G + \Delta$, $\|\Delta\|_\infty < \|W\|_\infty$.\\[2pt]
-        $\bullet$ $\mathcal{H}_\infty$ small-gain: $\|W_s/(1+KG)\|_\infty < 1$.\\[2pt]
-        $\bullet$ Stability over model family.
+        $\bullet$ Uncertainty $\Delta(s)$ ($\mathcal{H}_\infty$, Zames, Doyle).\\[3pt]
+        $\bullet$ Small-gain loop shaping over model families.\\[3pt]
+        $\bullet$ \textbf{Scope:} Guaranteed stability despite mismatch.
       \end{keybox}
     \end{column}
   \end{columns}
-  \vspace{0.08cm}
+  \vspace{0.10cm}
   \begin{takeaway}
     \scriptsize
-    \textbf{Robust Stability vs.\ Performance (Ogata 1-2):} $\|W_m KG/(1+KG)\|_\infty < 1$ guarantees robust stability under multiplicative uncertainty $\Delta$, while $\|W_s/(1+KG)\|_\infty < 1$ guarantees disturbance attenuation.
+    Modern \& classical tools complement each other: classical $G(s)$ gives frequency intuition, state space handles MIMO coupling, and robust control bridges models to uncertain hardware.
   \end{takeaway}
 \end{frame}
 
 %----------------------------------------------------------------------
-\begin{frame}{Control Terminology \& Canonical Physical Examples}
+\begin{frame}{Core Terminology \& Control Loop Anatomy}
   \begin{columns}[T]
-    \begin{column}{0.45\textwidth}
-      \scriptsize
-      \textbf{Core System Components:}
-      \begin{itemize}\setlength{\itemsep}{2.5pt}
-        \item \textbf{Plant $G_p(s)$:} fixed physical process to regulate.
-        \item \textbf{Actuator:} converts low-power $u(t)$ into force, torque, or heat.
-        \item \textbf{Sensor $H(s)$:} measures $y(t)$ (tachometer, thermocouple, encoder).
-        \item \textbf{Reference $r(t)$ \& Error $e(t)$:} setpoint minus measured feedback.
-        \item \textbf{Disturbance $d(t)$:} unmeasured external load or ambient drift.
-      \end{itemize}
-    \end{column}
-    \begin{column}{0.51\textwidth}
-      \begin{keybox}[Three Classic Feedback Examples]
+    \begin{column}{0.48\textwidth}
+      \begin{keybox}[Physical \& Signal Elements]
         \scriptsize
-        \begin{enumerate}\setlength{\itemsep}{2.5pt}
-          \item \textbf{Watt Centrifugal Governor:} spinning flyballs sense engine speed $\omega$; lift throttles the steam valve.
-          \item \textbf{Electric Furnace Loop:} thermocouple reads $T(t)$; controller adjusts heater power vs.\ ambient loss.
-          \item \textbf{Positioning Servo / Cruise Control:} potentiometer or tachometer drives motor/throttle against load torque or road grade.
-        \end{enumerate}
+        $\bullet$ \textbf{Plant / Process $G_p(s)$:} physical object or operation to regulate (motor, furnace, aircraft).\\[3pt]
+        $\bullet$ \textbf{Controlled Variable $y(t)$:} measured output quantity maintained at the desired value.\\[3pt]
+        $\bullet$ \textbf{Manipulated Variable $u(t)$:} control effort varied to drive the plant.\\[3pt]
+        $\bullet$ \textbf{Actuator:} power stage converting logic into force, torque, heat, or flow.\\[3pt]
+        $\bullet$ \textbf{Sensor $H(s)$:} transducer measuring $y(t)$ for feedback comparison.
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{keybox}[Commands, Errors \& Disturbances]
+        \scriptsize
+        $\bullet$ \textbf{Reference $r(t)$:} desired setpoint command.\\[3pt]
+        $\bullet$ \textbf{Actuating Error $e(t)$:} difference $r(t) - b(t)$ fed to the controller.\\[3pt]
+        $\bullet$ \textbf{External Disturbances $d(t)$:} unmeasured load torque, ambient heat loss, or wind gusts from outside.\\[3pt]
+        $\bullet$ \textbf{Internal Disturbances:} parameter drift, component aging, friction, or saturation inside the plant.
       \end{keybox}
     \end{column}
   \end{columns}
 \end{frame}
 
 %----------------------------------------------------------------------
-\begin{frame}{Open-Loop vs.\ Closed-Loop Block Diagrams \& Relations}
+\begin{frame}{Classic Physical Examples (Ogata Figs.\ 1-1 \& 1-2)}
+  \begin{columns}[T]
+    \begin{column}{0.47\textwidth}
+      \begin{keybox}[1.\ Watt Centrifugal Speed Governor]
+        \begin{center}
+          \begin{tikzpicture}[scale=0.76, transform shape]
+            \node[smallblock, minimum width=1.6cm] (eng) at (0,0) {Steam\\Engine};
+            \node[smallblock, minimum width=1.5cm] (fly) at (2.8,0) {Spinning\\Flyballs};
+            \node[smallblock, minimum width=1.5cm] (vlv) at (1.4,-1.3) {Throttle\\Valve};
+            \draw[ctrl] (eng) -- node[above, font=\tiny]{$\omega$} (fly);
+            \draw[ctrl] (fly) |- node[right, pos=0.25, font=\tiny]{sleeve lift} (vlv);
+            \draw[ctrl] (vlv) -| node[left, pos=0.75, font=\tiny]{steam flow} (eng);
+            \node[font=\tiny, InkMuted] at (0, 0.72) {Load $\tau_L$};
+            \draw[ctrl] (0, 0.56) -- (eng.north);
+          \end{tikzpicture}
+        \end{center}
+        \scriptsize
+        Flyballs sense $\omega$ mechanically; higher speed lifts the sleeve, throttling the steam valve without external electronics.
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \begin{keybox}[2.\ Digital Furnace Temperature Loop]
+        \begin{center}
+          \begin{tikzpicture}[scale=0.74, transform shape]
+            \node (r) at (-0.2, 0) {\tiny $T_{\text{ref}}$};
+            \node[sum, right=0.35cm of r] (s1) {};
+            \node[smallblock, right=0.35cm of s1] (dig) {Digital\\Controller};
+            \node[smallblock, right=0.35cm of dig] (act) {Heater\\Relay};
+            \node[smallblock, right=0.35cm of act] (fur) {Furnace};
+            \node[right=0.38cm of fur] (y) {\tiny $T(t)$};
+            \node[smallblock, below=0.40cm of act] (th) {Thermo-\\couple};
+            \draw[ctrl] (r) -- node[above, pos=0.65, font=\tiny]{$+$} (s1);
+            \draw[ctrl] (s1) -- (dig);
+            \draw[ctrl] (dig) -- (act);
+            \draw[ctrl] (act) -- (fur);
+            \draw[ctrl] (fur) -- (y);
+            \draw[ctrl] ($(fur.east)+(0.16,0)$) |- (th.east);
+            \draw[ctrl] (th.west) -| node[right, pos=0.88, font=\tiny]{$-$} (s1.south);
+          \end{tikzpicture}
+        \end{center}
+        \scriptsize
+        Thermocouple voltage is digitized (ADC) and compared with $T_{\text{ref}}$; heater power compensates for ambient heat loss.
+      \end{keybox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Robust Plant Uncertainty \& Small-Gain Control (Ogata 1-2)}
+  \footnotesize
+  Any mathematical model $G(s)$ differs from the actual physical plant $\tilde{G}(s)$ due to neglected dynamics and drift.
+  \vspace{0.08cm}
+  \begin{columns}[T]
+    \begin{column}{0.47\textwidth}
+      \begin{keybox}[Uncertainty Models ($\Delta(s)$)]
+        \scriptsize
+        \begin{itemize}\setlength{\itemsep}{3pt}
+          \item \textbf{Multiplicative:} $\tilde{G}(s) = G(s)\big[1 + \Delta(s)\big]$
+          \item \textbf{Additive:} $\tilde{G}(s) = G(s) + \Delta(s)$
+          \item \textbf{Norm Bound:} $\Delta(s)$ is unknown, bounded by a scalar weight $W(s)$:
+            \[
+              \|\Delta\|_\infty < \|W\|_\infty \triangleq \max_{\omega \ge 0}|W(j\omega)|
+            \]
+        \end{itemize}
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \begin{keybox}[$\mathcal{H}_\infty$ Small-Gain Design Inequalities]
+        \scriptsize
+        Choose $K(s)$ using nominal $G(s)$ to satisfy:
+        \[
+          \left\|\frac{W_s}{1 + KG}\right\|_\infty < 1 \quad\text{(Robust Performance)}
+        \]
+        \[
+          \left\|\frac{W_m KG}{1 + KG}\right\|_\infty < 1 \quad\text{(Robust Stability)}
+        \]
+        Guarantees stability \& performance over \emph{all} $\tilde{G}$ in the uncertainty set.
+      \end{keybox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Open-Loop vs.\ Closed-Loop Control (Ogata 1-3)}
   \begin{center}
-    \begin{tikzpicture}[node distance=0.75cm, scale=0.88, transform shape]
+    \begin{tikzpicture}[node distance=0.6cm, scale=0.84, transform shape]
       % Open loop on left
-      \node[font=\scriptsize\bfseries, AccentBlue] at (2.1, 1.25) {Open-Loop Control};
-      \node (r0) at (0, 0.65) {\scriptsize $R$};
-      \node[smallblock, right=0.4cm of r0] (C0) {$G_c(s)$};
-      \node[smallblock, right=0.4cm of C0] (P0) {$G_p(s)$};
-      \node[sum, right=0.4cm of P0] (ds0) {};
-      \node[right=0.4cm of ds0] (y0) {\scriptsize $Y$};
-      \node[above=0.28cm of ds0] (d0) {\scriptsize $D$};
+      \node[font=\footnotesize\bfseries, AccentBlue] at (2.1, 1.85) {Open-Loop Control};
+      \node (r0) at (0, 0.65) {\scriptsize $R(s)$};
+      \node[smallblock, right=0.38cm of r0] (C0) {$G_c(s)$};
+      \node[smallblock, right=0.38cm of C0] (P0) {$G_p(s)$};
+      \node[sum, right=0.38cm of P0] (ds0) {};
+      \node[right=0.38cm of ds0] (y0) {\scriptsize $Y(s)$};
+      \node[above=0.28cm of ds0] (d0) {\scriptsize $D(s)$};
       \draw[ctrl] (r0) -- (C0);
       \draw[ctrl] (C0) -- (P0);
       \draw[ctrl] (P0) -- node[above, pos=0.72, font=\tiny]{$+$} (ds0);
@@ -108,18 +190,18 @@
       \draw[ctrl] (ds0) -- (y0);
 
       % Closed loop on right
-      \node[font=\scriptsize\bfseries, AccentTeal] at (9.3, 1.25) {Closed-Loop (Feedback) Control};
-      \node (r1) at (5.9, 0.65) {\scriptsize $R$};
-      \node[sum, right=0.4cm of r1] (s1) {};
-      \node[smallblock, right=0.4cm of s1] (C1) {$G_c(s)$};
-      \node[smallblock, right=0.4cm of C1] (P1) {$G_p(s)$};
-      \node[sum, right=0.4cm of P1] (ds1) {};
-      \node[branch, right=0.35cm of ds1] (br1) {};
-      \node[right=0.4cm of br1] (y1) {\scriptsize $Y$};
-      \node[above=0.28cm of ds1] (d1) {\scriptsize $D$};
-      \node[smallblock, below=0.30cm of P1] (H1) {$H(s)$};
-      \node[sum, right=0.35cm of H1] (ns1) {};
-      \node[below=0.22cm of ns1] (n1) {\scriptsize $N$ (noise)};
+      \node[font=\footnotesize\bfseries, AccentTeal] at (9.1, 1.85) {Closed-Loop (Feedback) Control};
+      \node (r1) at (6.0, 0.65) {\scriptsize $R(s)$};
+      \node[sum, right=0.38cm of r1] (s1) {};
+      \node[smallblock, right=0.42cm of s1] (C1) {$G_c(s)$};
+      \node[smallblock, right=0.42cm of C1] (P1) {$G_p(s)$};
+      \node[sum, right=0.38cm of P1] (ds1) {};
+      \node[branch, right=0.32cm of ds1] (br1) {};
+      \node[right=0.38cm of br1] (y1) {\scriptsize $Y(s)$};
+      \node[above=0.28cm of ds1] (d1) {\scriptsize $D(s)$};
+      \node[smallblock, below=0.32cm of P1] (H1) {$H(s)$};
+      \node[sum, right=0.32cm of H1] (ns1) {};
+      \node[below=0.24cm of ns1] (n1) {\scriptsize $N(s)$};
       \draw[ctrl] (r1) -- node[above, pos=0.7, font=\tiny]{$+$} (s1);
       \draw[ctrl] (s1) -- node[above, font=\tiny]{$E$} (C1);
       \draw[ctrl] (C1) -- node[above, font=\tiny]{$U$} (P1);
@@ -132,63 +214,192 @@
       \draw[ctrl] (H1) -| node[pos=0.90, right, font=\tiny]{$-$} (s1);
     \end{tikzpicture}
   \end{center}
-  \vspace{-0.1cm}
-  \begin{keybox}[Exact Transfer Relations ($L(s) = G_c(s)G_p(s)H(s)$)]
-    \scriptsize
-    \textbf{Open-Loop:} $Y(s) = G_c(s)G_p(s)R(s) + D(s)$ (relies strictly on calibration; no instability).\\[2pt]
-    \textbf{Closed-Loop:}
-    $Y(s) = \dfrac{G_c G_p}{1 + L(s)} R(s) + \dfrac{1}{1 + L(s)} D(s) - \dfrac{G_c G_p H}{1 + L(s)} N(s)$.\\[3pt]
-    For $H=1$: \textbf{Sensitivity} $S = \frac{1}{1+L}$, \textbf{Complementary Sensitivity} $T = \frac{L}{1+L}$, $S + T = 1$ (rejecting $D$ at $|L|\gg 1$ passes noise $N$).
-  \end{keybox}
+  \vspace{-0.04cm}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{keybox}[Open-Loop Trade-Offs]
+        \scriptsize
+        \textbf{Pros:} Simple, low cost, \emph{no instability risk}; ideal when $y$ is unmeasurable (washer timer).\\[2pt]
+        \textbf{Cons:} Relies strictly on calibration; no immunity to disturbances or plant drift.
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{keybox}[Closed-Loop Trade-Offs]
+        \scriptsize
+        \textbf{Pros:} Rejects disturbances $D(s)$; insensitive to plant variations; tolerates cheaper components.\\[2pt]
+        \textbf{Cons:} Extra sensor cost; high gain or lag can induce \emph{instability} and pass sensor noise.
+      \end{keybox}
+    \end{column}
+  \end{columns}
 \end{frame}
 
 %----------------------------------------------------------------------
-\section{System Sensitivity}
+\begin{frame}{Closed-Loop Transfer Relations}
+  \footnotesize
+  From the closed-loop diagram with loop transfer function $L(s) = G_c(s)G_p(s)H(s)$:
+  \[
+    E(s) = R(s) - H(s)\big[Y(s)+N(s)\big], \qquad Y(s) = G_c(s)G_p(s)E(s) + D(s)
+  \]
+  \begin{keybox}[Superposition of Reference, Disturbance, and Sensor Noise]
+    \scriptsize
+    Solving for $Y(s)$ yields the exact three-input relation:
+    \[
+      Y(s) = \frac{G_c(s)G_p(s)}{1 + L(s)}\,R(s) \;+\; \frac{1}{1 + L(s)}\,D(s) \;-\; \frac{L(s)}{1 + L(s)}\,N(s)
+    \]
+  \end{keybox}
+  \vspace{0.06cm}
+  \begin{takeaway}
+    \scriptsize
+    \textbf{Unity-Feedback Case ($H=1$, $L=G_c G_p$):} Define \textbf{Sensitivity} $S(s) \triangleq \frac{1}{1+L(s)}$ ($D\to Y$, $R\to E$) and \textbf{Complementary Sensitivity} $T(s) \triangleq \frac{L(s)}{1+L(s)}$ ($R\to Y$, $-N\to Y$). For all $s\in\C$:
+    \[
+      S(s) + T(s) = \frac{1}{1+L(s)} + \frac{L(s)}{1+L(s)} = 1
+    \]
+  \end{takeaway}
+\end{frame}
 
+%----------------------------------------------------------------------
+\begin{frame}{Disturbance Rejection vs.\ Sensor Noise Trade-Off}
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+      \begin{keybox}[Fundamental Loop-Shaping Conflict]
+        \scriptsize
+        Since $S(j\omega) + T(j\omega) = 1$, we \emph{cannot} make both $|S|$ and $|T|$ small at the same frequency $\omega$:\\[4pt]
+        $\bullet$ \textbf{Low Frequencies ($\omega < \omega_c$):} Reference tracking \& disturbances dominate. Make $|L(j\omega)| \gg 1$ so $|S(j\omega)| \approx 1/|L| \ll 1$ and $T(j\omega) \approx 1$.\\[4pt]
+        $\bullet$ \textbf{High Frequencies ($\omega > \omega_c$):} Sensor noise $N(j\omega)$ \& unmodeled modes dominate. Roll off $|L(j\omega)| \ll 1$ so $|T(j\omega)| \approx |L| \ll 1$ and $S(j\omega) \approx 1$.
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      \begin{center}
+        \begin{tikzpicture}[scale=0.88, transform shape]
+          \draw[-Stealth, InkDark] (0,0) -- (4.8,0) node[right, font=\scriptsize]{$\log\omega$};
+          \draw[-Stealth, InkDark] (0,-1.4) -- (0,1.5) node[above, font=\scriptsize]{$\text{dB}$};
+          \draw[dashed, InkMuted] (0,0) -- (4.6,0);
+          \node[left, font=\tiny, InkMuted] at (0,0) {$0\text{ dB}$};
+          \draw[InkDark, thick] (0.2,1.25) -- (2.2,0) -- (4.4,-1.2);
+          \node[above right, font=\tiny, InkDark] at (0.3,1.15) {$|L(j\omega)|$};
+          \draw[AccentBlue, very thick] (0.2,-1.15) -- (2.2,-0.12) .. controls (2.5,0) .. (4.4,0);
+          \node[right, font=\tiny, AccentBlue] at (0.35,-1.25) {$|S|$ (rejects $D$)};
+          \draw[AccentTeal, very thick] (0.2,0) .. controls (1.9,0) .. (2.2,-0.12) -- (4.4,-1.2);
+          \node[right, font=\tiny, AccentTeal] at (2.35,-1.25) {$|T|$ (blocks $N$)};
+          \draw[dotted, AccentRed, thick] (2.2,-1.35) -- (2.2,1.35);
+          \node[below, font=\scriptsize, AccentRed] at (2.2,-1.35) {$\omega_c$};
+        \end{tikzpicture}
+      \end{center}
+      \scriptsize\centering\color{InkMuted}
+      Frequency separation lets one loop achieve both goals.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
 \begin{frame}{System Sensitivity Function (Stefani Sec.\ 3.6)}
-  How strongly does closed-loop $T(s) = \dfrac{G(s)}{1 + G(s)H(s)}$ vary when plant $G(s)$ or sensor $H(s)$ drifts?
-  \vspace{0.1cm}
-  \begin{keybox}[Bode Sensitivity Definitions]
+  \footnotesize
+  For $T(s) = \frac{G(s)}{1 + G(s)H(s)}$, how sensitive is $T(s)$ to relative variations in plant $G(s)$ or sensor $H(s)$?
+  \vspace{0.08cm}
+  \begin{keybox}[Bode Logarithmic Sensitivity Definitions]
     \scriptsize
     \[
       S_G^T(s) \triangleq \frac{\partial T / T}{\partial G / G} = \frac{G}{T}\frac{\partial T}{\partial G} = \frac{1}{1 + G(s)H(s)}, \qquad
       S_H^T(s) \triangleq \frac{\partial T / T}{\partial H / H} = \frac{H}{T}\frac{\partial T}{\partial H} = -\frac{G(s)H(s)}{1 + G(s)H(s)}
     \]
   \end{keybox}
-  \vspace{0.08cm}
-  \footnotesize
+  \vspace{0.06cm}
+  \scriptsize
   \begin{itemize}\setlength{\itemsep}{3pt}
-    \item \textbf{Parameter-Variation Formula:} For small fractional drift $\Delta G/G$, $\dfrac{\Delta T}{T} \approx S_G^T(s)\,\dfrac{\Delta G}{G}$.
-    \item \textbf{Engineering Consequence:} High loop gain $|GH| \gg 1$ yields $T \approx 1/H$, making the loop \emph{insensitive} to plant variations ($|S_G^T| \ll 1$) but \emph{directly sensitive} to sensor accuracy ($|S_H^T| \approx 1$).
+    \item \textbf{Derivation Check:} $\frac{\partial T}{\partial G} = \frac{(1+GH) - GH}{(1+GH)^2} = \frac{1}{(1+GH)^2}$, and multiplying by $\frac{G}{T} = 1 + GH$ gives $S_G^T = \frac{1}{1+GH}$.
+    \item \textbf{Fractional Error Formula:} For small relative drift $\Delta G/G$, $\Delta T/T \approx S_G^T(s)\,(\Delta G/G)$.
+    \item \textbf{Sensor Precision Requirement:} When $|GH| \gg 1$, $|S_G^T| \ll 1$ (plant-insensitive) while $|S_H^T| \approx 1$ ($T \approx 1/H$): feedback cannot correct errors in the sensor $H(s)$ itself.
   \end{itemize}
 \end{frame}
 
 %----------------------------------------------------------------------
-\section{Transfer Functions \& Laplace Foundations}
+\begin{frame}{Worked Example: Open- vs.\ Closed-Loop Sensitivity}
+  \footnotesize
+  Compare plant $G(s) = \frac{1}{s + 1}$ ($G(0)=1$) under \textbf{Open-Loop} ($G_c = 1$) vs.\ \textbf{Closed-Loop} ($G_c = 9$, $H = 1$):
+  \vspace{0.08cm}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{keybox}[Open-Loop ($T_{\text{OL}}(s) = G_c G(s)$)]
+        \scriptsize
+        \begin{itemize}\setlength{\itemsep}{3pt}
+          \item Nominal DC gain: $T_{\text{OL}}(0) = 1.0$.
+          \item \textbf{Sensitivity:} $S_G^{T_{\text{OL}}}(0) = 1$.
+          \item \textbf{$-20\%$ Drift ($G(0): 1 \to 0.8$):} $T_{\text{OL}}(0) = 0.80$ ($\mathbf{-20.0\%}$ output drop).
+          \item \textbf{Step Disturbance ($D = 1/s$):} $y_{ss,d} = \mathbf{1.0}$.
+        \end{itemize}
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{keybox}[Closed-Loop ($10\times$ Sensitivity Reduction)]
+        \scriptsize
+        \begin{itemize}\setlength{\itemsep}{3pt}
+          \item $L(0) = 9$, $T_{\text{CL}}(0) = \frac{9}{1+9} = 0.900$.
+          \item \textbf{DC Sensitivity:} $S_G^{T_{\text{CL}}}(0) = \frac{1}{1+9} = \mathbf{0.10}$ ($10\times$ smaller).
+          \item \textbf{$-20\%$ Drift ($G(0): 1 \to 0.8$):} Linear: $-2.0\%$. Exact: $\frac{7.2}{8.2} = 0.878$ ($\mathbf{-2.44\%}$).
+          \item \textbf{Step Disturbance ($D = 1/s$):} $y_{ss,d} = \frac{1}{1+9} = \mathbf{0.10}$ ($10\times$ less).
+        \end{itemize}
+      \end{keybox}
+    \end{column}
+  \end{columns}
+\end{frame}
 
-\begin{frame}{Transfer Function, DC Gain \& Convolution Integral}
-  \begin{keybox}[Transfer Function Definition (LTI System, Zero Initial Conditions)]
+%======================================================================
+\section{Transfer Functions \& Laplace Transform}
+%======================================================================
+
+\begin{frame}{Transfer Function Definition \& Modeling Scope (Ogata 2-2, Ellis 2.2)}
+  \begin{keybox}[Transfer Function of an LTI Differential Equation System]
     \scriptsize
-    For $a_0 y^{(n)} + \dots + a_n y = b_0 u^{(m)} + \dots + b_m u$ ($m \le n$) with all ICs $= 0$:
+    For $a_0 y^{(n)} + a_1 y^{(n-1)} + \dots + a_n y = b_0 u^{(m)} + \dots + b_m u$ ($m \le n$) with \textbf{all initial conditions zero}:
     \[
-      G(s) \triangleq \frac{\Lap\{y(t)\}}{\Lap\{u(t)\}}\Bigg|_{\text{IC}=0} = \frac{Y(s)}{U(s)} = \frac{b_0 s^m + b_1 s^{m-1} + \dots + b_m}{a_0 s^n + a_1 s^{n-1} + \dots + a_n}
+      G(s) \triangleq \left.\frac{\Lap\{y(t)\}}{\Lap\{u(t)\}}\right|_{\text{IC}=0} = \frac{Y(s)}{U(s)} = \frac{b_0 s^m + b_1 s^{m-1} + \dots + b_m}{a_0 s^n + a_1 s^{n-1} + \dots + a_n}
     \]
   \end{keybox}
-  \vspace{0.06cm}
-  \scriptsize
-  \begin{itemize}\setlength{\itemsep}{2.5pt}
-    \item \textbf{Core Assumptions (Ellis 2.2.2):} \emph{Homogeneity} ($kr \to kc$), \emph{Superposition} ($r_1+r_2 \to c_1+c_2$), \emph{Time Invariance} ($r(t-\tau) \to c(t-\tau)$), and \emph{Causality} ($g(t)=0$ for $t<0$).
-    \item \textbf{DC Gain:} $G(0) = b_m/a_n$ gives steady-state step ratio (when stable and $a_n \neq 0$).
-    \item \textbf{Impulse-Response (Weighting) Function:} For $u(t) = \delta(t)$, $g(t) = \Lap^{-1}\{G(s)\}$. For any $u(t)$, the zero-state output is the \textbf{Convolution Integral}:
-      $y(t) = \int_0^t g(t-\tau)u(\tau)\,d\tau = \int_0^t g(\tau)u(t-\tau)\,d\tau$.
+  \vspace{0.10cm}
+  \footnotesize
+  \begin{itemize}\setlength{\itemsep}{4pt}
+    \item \textbf{LTI Assumptions:} Homogeneity ($ku \to ky$), Superposition ($u_1+u_2 \to y_1+y_2$), and Time Invariance ($u(t-\tau) \to y(t-\tau)$).
+    \item \textbf{Non-Uniqueness:} $G(s)$ captures input-output dynamics only; physically distinct systems (e.g., $RC$ network vs.\ thermal chamber) can share the same $G(s)$.
+    \item \textbf{System Order \& DC Gain:} Order is $n = \deg D(s)$. For stable $G(s)$ ($a_n \neq 0$), DC gain $G(0) = b_m/a_n$ gives steady-state output/input ratio for constant inputs.
   \end{itemize}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Impulse-Response Function \& Convolution Integral (Ogata 2-2)}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{keybox}[Impulse-Response Function]
+        \scriptsize
+        Apply unit impulse $r(t) = \delta(t)$ ($\Lap\{\delta\}=1$) with zero initial conditions:
+        \[
+          C(s) = G(s) \implies g(t) = \Lap^{-1}\{G(s)\}
+        \]
+        $g(t)$ and $G(s)$ carry \emph{identical} dynamic information about the LTI system.
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{keybox}[Convolution Integral (Zero-State Output)]
+        \scriptsize
+        For any input $r(t)$ ($t\ge 0$), the $s$-domain product $G(s)R(s)$ corresponds to:
+        \begin{align*}
+          c(t) &= \int_0^t g(t-\tau)\,r(\tau)\,d\tau \\
+               &= \int_0^t g(\tau)\,r(t-\tau)\,d\tau
+        \end{align*}
+      \end{keybox}
+    \end{column}
+  \end{columns}
+  \vspace{0.12cm}
+  \begin{takeaway}
+    \scriptsize
+    \textbf{Causality \& Superposition:} A causal system satisfies $g(t) = 0$ for $t < 0$, so future inputs ($\tau > t$) cannot affect $c(t)$. Decomposing $r(t) = \int_0^t r(\tau)\delta(t-\tau)\,d\tau$ into weighted impulses yields convolution by superposition.
+  \end{takeaway}
 \end{frame}
 
 %----------------------------------------------------------------------
 \begin{frame}{One-Sided Laplace Transform \& Region of Convergence}
   \begin{columns}[T]
     \begin{column}{0.54\textwidth}
-      \begin{keybox}[One-Sided Definition ($f(t)=0$ for $t<0$)]
+      \begin{keybox}[One-Sided Definition ($f(t) = 0$ for $t < 0$)]
         \scriptsize
         \[
           F(s) = \Lap\{f(t)\} = \int_{0^-}^{\infty} f(t)\,e^{-st}\,dt, \quad s = \sigma + j\omega \in \C
@@ -196,23 +407,21 @@
       \end{keybox}
       \vspace{0.04cm}
       \scriptsize
-      \begin{itemize}\setlength{\itemsep}{2pt}
-        \item \textbf{Why $0^-$?} Captures $\delta(t)$ at $t=0$ and initial states $f(0^-), \dot{f}(0^-)$.
-        \item \textbf{ROC:} Half-plane $\re(s) = \sigma > \sigma_a$ (right of all poles) where $\int_{0^-}^\infty |f(t)|e^{-\sigma t}\,dt < \infty$.
-        \item \textbf{Example:} $f(t) = e^{-at}u_s(t) \implies F(s) = \frac{1}{s+a}$, ROC $\re(s) > -a$.
-      \end{itemize}
+      $\bullet$ \textbf{Why $0^-$?} Captures impulses $\delta(t)$ at $t=0$ and pre-switch initial states $f(0^-), \dot{f}(0^-)$.\\[3pt]
+      $\bullet$ \textbf{ROC:} Half-plane $\re(s) = \sigma > \sigma_c$ (right of all poles) where $\int_{0^-}^\infty |f(t)|e^{-\sigma t}\,dt < \infty$.\\[3pt]
+      $\bullet$ \textbf{Example:} $f(t) = e^{-at}u_s(t) \implies F(s) = \frac{1}{s+a}$, ROC $\sigma > -a$.
     \end{column}
     \begin{column}{0.42\textwidth}
       \begin{center}
-        \begin{tikzpicture}[scale=0.66, transform shape]
-          \fill[SoftBlueBg] (-0.8,-1.15) rectangle (1.7,1.15);
-          \draw[dashed, AccentBlue, thick] (-0.8,-1.15) -- (-0.8,1.15);
-          \draw[-Stealth, InkDark] (-1.5,0) -- (1.75,0) node[right, font=\scriptsize]{$\sigma$};
-          \draw[-Stealth, InkDark] (0,-1.2) -- (0,1.3) node[above, font=\scriptsize]{$j\omega$};
-          \node[AccentRed, font=\small\bfseries] at (-0.8,0) {$\times$};
-          \node[below left, font=\scriptsize, AccentRed] at (-0.8,0) {$-a$};
-          \node[font=\scriptsize\bfseries, AccentBlue] at (0.65, 0.72) {ROC: $\re(s) > -a$};
-          \node[font=\tiny, InkMuted] at (0.65, 0.42) {Integral converges};
+        \begin{tikzpicture}[scale=0.76, transform shape]
+          \fill[SoftBlueBg] (-0.85,-1.45) rectangle (2.05,1.45);
+          \draw[dashed, AccentBlue, thick] (-0.85,-1.45) -- (-0.85,1.45);
+          \draw[-Stealth, InkDark] (-1.75,0) -- (2.2,0) node[right, font=\scriptsize]{$\sigma$};
+          \draw[-Stealth, InkDark] (0,-1.55) -- (0,1.65) node[above, font=\scriptsize]{$j\omega$};
+          \node[AccentRed, font=\normalsize\bfseries] at (-0.85,0) {$\times$};
+          \node[below left, font=\scriptsize, AccentRed] at (-0.85,-0.05) {$-a$};
+          \node[font=\footnotesize\bfseries, AccentBlue] at (0.70, 0.90) {ROC: $\sigma > -a$};
+          \node[font=\scriptsize, InkMuted] at (0.70, 0.50) {Integral converges};
         \end{tikzpicture}
       \end{center}
     \end{column}
@@ -220,35 +429,60 @@
 \end{frame}
 
 %----------------------------------------------------------------------
-\begin{frame}{Complete Table of Laplace Transform Properties}
+\begin{frame}{Laplace Properties I: Linearity, Differentiation \& Integration}
   \begin{center}
-    \scriptsize
-    \renewcommand{\arraystretch}{1.15}
+    \footnotesize
+    \renewcommand{\arraystretch}{1.22}
     \begin{tabular}{@{}lll@{}}
       \toprule
       \textbf{Property} & \textbf{Time Domain ($t \ge 0$)} & \textbf{$s$-Domain} \\
       \midrule
       Linearity & $a f_1(t) + b f_2(t)$ & $a F_1(s) + b F_2(s)$ \\
-      1st \& 2nd Derivative & $\dot{f}(t)$;\quad $\ddot{f}(t)$ & $sF(s)-f(0^-)$;\quad $s^2F(s)-sf(0^-)-\dot{f}(0^-)$ \\
-      $n$-th Derivative & $\dfrac{d^n f(t)}{dt^n}$ & $s^n F(s) - \sum_{k=1}^n s^{n-k} f^{(k-1)}(0^-)$ \\
-      Integration & $\int_0^t f(\tau)\,d\tau$ & $\dfrac{1}{s}F(s)$ \\
-      Time Delay ($T > 0$) & $f(t-T)\,u_s(t-T)$ & $e^{-sT}F(s)$ \\
-      Frequency Shift & $e^{-at}f(t)$ & $F(s+a)$ \\
-      Time Scaling ($a > 0$) & $f(at)$ & $\dfrac{1}{a}F\!\left(\dfrac{s}{a}\right)$ \\
-      $t$-Multiplication & $t^n f(t)$ & $(-1)^n \dfrac{d^n F(s)}{ds^n}$ \\
-      Periodic ($f(t+T)=f(t)$) & $f(t)$ ($T$-periodic) & $\dfrac{1}{1 - e^{-sT}}\int_0^T f(t)e^{-st}\,dt$ \\
-      Convolution & $\int_0^t f_1(t-\tau)f_2(\tau)\,d\tau$ & $F_1(s)F_2(s)$ \\
+      1st Derivative & $\dot{f}(t) = \dfrac{df(t)}{dt}$ & $sF(s) - f(0^-)$ \\
+      2nd Derivative & $\ddot{f}(t) = \dfrac{d^2f(t)}{dt^2}$ & $s^2F(s) - s\,f(0^-) - \dot{f}(0^-)$ \\
+      $n$-th Derivative & $f^{(n)}(t) = \dfrac{d^n f(t)}{dt^n}$ & $s^n F(s) - \displaystyle\sum_{k=1}^n s^{n-k} f^{(k-1)}(0^-)$ \\
+      Integration & $\displaystyle\int_{0^-}^t f(\tau)\,d\tau$ & $\dfrac{1}{s}F(s)$ \\
       \bottomrule
     \end{tabular}
   \end{center}
+  \vspace{0.06cm}
+  \begin{takeaway}
+    \scriptsize
+    \textbf{Integration by Parts Sketch:} $\int_{0^-}^\infty \dot{f}(t)e^{-st}dt = \big[f(t)e^{-st}\big]_{0^-}^\infty + s\int_{0^-}^\infty f(t)e^{-st}dt = sF(s) - f(0^-)$ for $\sigma > \sigma_c$.
+  \end{takeaway}
 \end{frame}
 
 %----------------------------------------------------------------------
-\begin{frame}{Essential Laplace Transform Pairs (Ogata Table A-1)}
+\begin{frame}{Laplace Properties II: Shifts, Scaling \& Multiplication by $t$}
+  \begin{center}
+    \scriptsize
+    \renewcommand{\arraystretch}{1.22}
+    \begin{tabular}{@{}lll@{}}
+      \toprule
+      \textbf{Property} & \textbf{Time Domain ($t \ge 0$)} & \textbf{$s$-Domain} \\
+      \midrule
+      Time Delay ($T > 0$) & $f(t-T)\,u_s(t-T)$ & $e^{-sT}F(s)$ \\
+      Frequency Shift & $e^{-at}f(t)$ & $F(s+a)$ \\
+      Time Scaling ($a > 0$) & $f(at)$ & $\dfrac{1}{a}F\!\left(\dfrac{s}{a}\right)$ \\
+      Multiplication by $t$ & $t\,f(t)$;\quad $t^n f(t)$ & $-\dfrac{dF(s)}{ds}$;\quad $(-1)^n \dfrac{d^n F(s)}{ds^n}$ \\
+      Periodic ($f(t+T)=f(t)$) & $f(t)$ ($T$-periodic, $t\ge 0$) & $\dfrac{1}{1 - e^{-sT}}\displaystyle\int_0^T f(t)e^{-st}\,dt$ \\
+      Convolution & $\displaystyle\int_0^t f_1(t-\tau)f_2(\tau)\,d\tau$ & $F_1(s)\,F_2(s)$ \\
+      \bottomrule
+    \end{tabular}
+  \end{center}
+  \vspace{0.06cm}
+  \begin{takeaway}
+    \scriptsize
+    \textbf{Intuition:} Compressing time ($f(2t)$) stretches frequency ($F(s/2)/2$); multiplying by $t$ differentiates in $s$; multiplying by $e^{-at}$ shifts all poles left by $a$.
+  \end{takeaway}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Essential Laplace Pairs I: Singularity, Polynomial \& Exponential}
   \begin{columns}[T]
-    \begin{column}{0.47\textwidth}
+    \begin{column}{0.48\textwidth}
       \scriptsize
-      \renewcommand{\arraystretch}{1.18}
+      \renewcommand{\arraystretch}{1.24}
       \begin{tabular}{@{}ll@{}}
         \toprule
         $f(t)$ ($t \ge 0$) & $F(s) = \Lap\{f(t)\}$ \\
@@ -263,9 +497,27 @@
         \bottomrule
       \end{tabular}
     \end{column}
-    \begin{column}{0.49\textwidth}
+    \begin{column}{0.48\textwidth}
+      \begin{keybox}[Key Derivations]
+        \scriptsize
+        \begin{itemize}\setlength{\itemsep}{3pt}
+          \item \textbf{Impulse:} $\int_{0^-}^\infty \delta(t)e^{-st}dt = e^0 = 1$.
+          \item \textbf{Exponential:} $\int_0^\infty e^{-(s+a)t}dt = \frac{1}{s+a}$ ($\re(s)>-a$).
+          \item \textbf{Step:} Set $a=0 \implies 1/s$.
+          \item \textbf{Powers $t^n$:} Apply $(-1)^n\frac{d^n}{ds^n}(1/s) = \frac{n!}{s^{n+1}}$.
+          \item \textbf{Damped Powers:} Apply $s$-shift ($s\to s+a$) to get $\frac{n!}{(s+a)^{n+1}}$.
+        \end{itemize}
+      \end{keybox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Essential Laplace Pairs II: Trigonometric \& Pulse Functions}
+  \begin{columns}[T]
+    \begin{column}{0.54\textwidth}
       \scriptsize
-      \renewcommand{\arraystretch}{1.18}
+      \renewcommand{\arraystretch}{1.24}
       \begin{tabular}{@{}ll@{}}
         \toprule
         $f(t)$ ($t \ge 0$) & $F(s) = \Lap\{f(t)\}$ \\
@@ -274,83 +526,114 @@
         $\cos\omega t$ & $\dfrac{s}{s^2+\omega^2}$ \\
         $e^{-at}\sin\omega t$ & $\dfrac{\omega}{(s+a)^2+\omega^2}$ \\
         $e^{-at}\cos\omega t$ & $\dfrac{s+a}{(s+a)^2+\omega^2}$ \\
-        $1 - e^{-at}$ & $\dfrac{a}{s(s+a)}$ \\
-        $\frac{\omega_n}{\sqrt{1-\zeta^2}}e^{-\zeta\omega_n t}\sin(\omega_d t)$ & $\dfrac{\omega_n^2}{s^2+2\zeta\omega_n s+\omega_n^2}$ \\
-        \multicolumn{2}{@{}l}{\tiny ($\omega_d = \omega_n\sqrt{1-\zeta^2}$,\quad $0 < \zeta < 1$)} \\
+        $u_s(t - T)$ (step delay) & $\dfrac{e^{-sT}}{s}$ \\
+        $\frac{A}{t_0}[u_s(t)-u_s(t-t_0)]$ & $\dfrac{A}{t_0 s}(1 - e^{-st_0})$ \\
         \bottomrule
       \end{tabular}
     \end{column}
+    \begin{column}{0.43\textwidth}
+      \begin{keybox}[Euler \& $s$-Shift Derivations]
+        \scriptsize
+        $\bullet$ Write $\sin\omega t = \frac{e^{j\omega t} - e^{-j\omega t}}{2j}$:
+        \[
+          \frac{1}{2j}\!\left(\frac{1}{s-j\omega} - \frac{1}{s+j\omega}\right) = \frac{\omega}{s^2+\omega^2}
+        \]
+        $\bullet$ Replace $s \to s+a$ for damped sinusoids $e^{-at}\sin\omega t$, $e^{-at}\cos\omega t$.\\[3pt]
+        $\bullet$ As $t_0 \to 0$, $\frac{A}{t_0 s}(1 - e^{-st_0}) \to A$, recovering $A\,\delta(t) \leftrightarrow A$.
+      \end{keybox}
+    \end{column}
   \end{columns}
 \end{frame}
 
 %----------------------------------------------------------------------
-\section{Value Theorems \& Partial Fractions}
-
-\begin{frame}{Initial \& Final Value Theorems: Conditions \& Failure Traps}
+\begin{frame}{Initial Value Theorem (IVT): Proof Sketch \& Example}
+  \begin{keybox}[Initial Value Theorem]
+    \scriptsize
+    If $f, \dot{f}$ are Laplace-transformable and $F(s)$ is strictly proper ($\deg N < \deg D$, no impulses at $t=0$):
+    \quad $f(0^+) = \lim_{t\to 0^+} f(t) = \lim_{s\to\infty} sF(s)$.
+  \end{keybox}
+  \vspace{-0.02cm}
   \begin{columns}[T]
-    \begin{column}{0.47\textwidth}
-      \begin{keybox}[Initial Value Theorem (IVT)]
+    \begin{column}{0.49\textwidth}
+      \begin{keybox}[Proof Sketch]
         \scriptsize
+        Split the derivative integral at $t=0^+$:
         \[
-          f(0^+) = \lim_{t\to 0^+} f(t) = \lim_{s\to\infty} sF(s)
+          \Lap\{\dot{f}\} = \big[f(0^+)-f(0^-)\big] + \int_{0^+}^\infty \dot{f}(t)e^{-st}dt
         \]
-        Valid if $f, \dot{f}$ are Laplace-transformable and limit exists (fails if $F(s)$ is improper).
-      \end{keybox}
-      \vspace{0.08cm}
-      \begin{keybox}[Final Value Theorem (FVT)]
-        \scriptsize
-        \[
-          \lim_{t\to\infty} f(t) = \lim_{s\to 0} sF(s)
-        \]
-        \textbf{Strict Condition:} All poles of $sF(s)$ MUST lie strictly in the open LHP ($\re(p_i) < 0$).
+        Equating to $sF(s) - f(0^-)$ cancels $f(0^-)$. Letting $s\to\infty$ sends the $0^+$ integral to $0$, giving $f(0^+) = \lim_{s\to\infty} sF(s)$.
       \end{keybox}
     \end{column}
-    \begin{column}{0.49\textwidth}
-      \begin{keybox}[FVT Failure Counterexamples]
+    \begin{column}{0.47\textwidth}
+      \begin{keybox}[Worked Example \& Improper Trap]
         \scriptsize
-        \begin{enumerate}\setlength{\itemsep}{3pt}
-          \item \textbf{Imaginary-Axis Poles ($j\omega$-axis):}
-            $f(t) = \sin\omega t \implies sF(s) = \dfrac{\omega s}{s^2 + \omega^2}$.
-            Poles at $s = \pm j\omega$ (not open LHP)!
-            $\lim_{s\to 0} sF(s) = 0$, \textbf{WRONG} — $\sin\omega t$ oscillates forever.
-          \item \textbf{Right-Half-Plane (RHP) Pole:}
-            $f(t) = e^{2t} \implies sF(s) = \dfrac{s}{s - 2}$.
-            Pole at $s = +2$ (RHP)!
-            $\lim_{s\to 0} sF(s) = 0$, \textbf{WRONG} — $e^{2t} \to +\infty$.
-        \end{enumerate}
+        \textbf{Valid:} $F(s) = \frac{3s + 7}{(s+1)(s+4)}$ (strictly proper):
+        \[
+          f(0^+) = \lim_{s\to\infty}\frac{3s^2 + 7s}{s^2 + 5s + 4} = 3
+        \]
+        \textbf{Trap:} If $F(s) = \frac{s+2}{s+1} = 1 + \frac{1}{s+1}$, $f(t)=\delta(t)+e^{-t}$, so $\lim_{s\to\infty}sF(s)=\infty \neq f(0^+)=1$.
       \end{keybox}
     \end{column}
   \end{columns}
 \end{frame}
 
 %----------------------------------------------------------------------
-\begin{frame}{Partial-Fraction Expansion: Distinct \& Complex Poles}
-  For proper rational $F(s) = \dfrac{N(s)}{D(s)}$ ($\deg N < \deg D$):
+\begin{frame}{Final Value Theorem (FVT): Strict Stability Condition \& Traps}
+  \begin{keybox}[Final Value Theorem]
+    \scriptsize
+    $f(\infty) = \lim_{t\to\infty} f(t) = \lim_{s\to 0} sF(s)$.\\[2pt]
+    \textbf{Strict Validity Condition:} All poles of $sF(s)$ MUST lie strictly in the open LHP ($\re(p_i) < 0$); equivalently, $F(s)$ has at most one simple pole at $s=0$ and all other poles in the open LHP.
+  \end{keybox}
+  \vspace{-0.02cm}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{keybox}[Counterexample 1: $j\omega$-Axis Poles]
+        \scriptsize
+        Let $f(t) = \sin\omega t \implies F(s) = \frac{\omega}{s^2+\omega^2}$.\\[3pt]
+        $sF(s) = \frac{\omega s}{s^2+\omega^2}$ has poles at $s = \pm j\omega$ (NOT open LHP).\\[3pt]
+        Formula gives $\lim_{s\to 0} sF(s) = 0$, \textbf{WRONG}: $\sin\omega t$ oscillates forever and has no limit.
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{keybox}[Counterexample 2: RHP Pole]
+        \scriptsize
+        Let $f(t) = e^{2t} \implies F(s) = \frac{1}{s - 2}$.\\[3pt]
+        $sF(s) = \frac{s}{s-2}$ has an unstable pole at $s = +2$ (RHP).\\[3pt]
+        Formula gives $\lim_{s\to 0} sF(s) = 0$, \textbf{WRONG}: $e^{2t} \to +\infty$ as $t\to\infty$.
+      \end{keybox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%======================================================================
+\section{Partial-Fraction Expansion \& ODE Solution}
+%======================================================================
+
+\begin{frame}{Partial-Fraction Overview \& Case 1: Distinct Real Poles}
+  \footnotesize
+  For a proper rational function $F(s) = \frac{N(s)}{D(s)}$ ($\deg N < \deg D$): factor $D(s)$, expand into elementary terms, and invert term-by-term.
   \vspace{0.08cm}
   \begin{columns}[T]
-    \begin{column}{0.43\textwidth}
+    \begin{column}{0.46\textwidth}
       \begin{keybox}[Case 1: Distinct Real Poles]
         \scriptsize
-        If $D(s) = \prod_{i=1}^n (s + p_i)$ (distinct $p_i$):
+        If $D(s) = \prod_{i=1}^n (s + p_i)$ with distinct $p_i$:
         \[
           F(s) = \sum_{i=1}^n \frac{K_i}{s + p_i}
         \]
-        $K_i = [(s+p_i)F(s)]_{s=-p_i}$,\quad $f(t) = \sum_{i=1}^n K_i e^{-p_i t}$.
+        with $K_i = \lim_{s\to -p_i} (s + p_i)F(s)$ and $f(t) = \sum_{i=1}^n K_i e^{-p_i t}$ ($t \ge 0$).
       \end{keybox}
     \end{column}
-    \begin{column}{0.54\textwidth}
-      \begin{keybox}[Case 2: Complex Conjugate Poles $-\alpha \pm j\omega_d$]
+    \begin{column}{0.50\textwidth}
+      \begin{keybox}[Worked Example (Ogata Ex.\ B-1)]
         \scriptsize
-        \textbf{Method A (Complete the Square):}
+        Invert $F(s) = \frac{s + 3}{(s+1)(s+2)} = \frac{K_1}{s+1} + \frac{K_2}{s+2}$:
+        \begin{align*}
+          K_1 &= \left.\frac{s+3}{s+2}\right|_{s=-1} = 2, \\
+          K_2 &= \left.\frac{s+3}{s+1}\right|_{s=-2} = -1
+        \end{align*}
         \[
-          \frac{A(s+\alpha) + B\omega_d}{(s+\alpha)^2 + \omega_d^2}
-          \leftrightarrow e^{-\alpha t}(A\cos\omega_d t + B\sin\omega_d t)
-        \]
-        \textbf{Method B (Residue Phase Formula):}
-        With residue $K = |K|\angle\phi$ at $s = -\alpha + j\omega_d$:
-        \[
-          \frac{K}{s+\alpha-j\omega_d} + \frac{K^*}{s+\alpha+j\omega_d}
-          \leftrightarrow 2|K|e^{-\alpha t}\cos(\omega_d t + \phi)
+          \implies f(t) = 2e^{-t} - e^{-2t}, \quad t \ge 0
         \]
       \end{keybox}
     \end{column}
@@ -358,112 +641,281 @@
 \end{frame}
 
 %----------------------------------------------------------------------
-\begin{frame}{Partial-Fraction Expansion: Repeated Poles \& Improper Fractions}
+\begin{frame}{Partial Fractions Case 2: Complex Conjugate Poles}
+  \footnotesize
+  For poles at $s = -\alpha \pm j\omega$, two equivalent inversion methods avoid complex time algebra:
+  \vspace{0.08cm}
   \begin{columns}[T]
+    \begin{column}{0.49\textwidth}
+      \begin{keybox}[Method A: Completing the Square]
+        \scriptsize
+        \[
+          \frac{As + B}{(s+\alpha)^2 + \omega^2}
+          = \frac{A(s+\alpha) + \frac{B - A\alpha}{\omega}\,\omega}{(s+\alpha)^2+\omega^2}
+        \]
+        Inverts to $e^{-\alpha t}\!\left(A\cos\omega t + \frac{B-A\alpha}{\omega}\sin\omega t\right)$.\\[4pt]
+        \textbf{Ex.\ (Ogata B-3):} $\frac{2s+12}{s^2+2s+5} = \frac{2(s+1) + 5(2)}{(s+1)^2+2^2}$
+        $\implies f(t) = e^{-t}(2\cos 2t + 5\sin 2t)$.
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      \begin{keybox}[Method B: Residue Magnitude/Phase]
+        \scriptsize
+        With residue $K_1 = |K_1|\angle\theta$ at $s = -\alpha + j\omega$:
+        \begin{align*}
+          \frac{K_1}{s+\alpha-j\omega} &+ \frac{K_1^*}{s+\alpha+j\omega} \\
+          &\leftrightarrow 2|K_1|e^{-\alpha t}\cos(\omega t + \theta)
+        \end{align*}
+        \textbf{Same Ex.:} $K_1 = \left.\frac{2s+12}{s+1+j2}\right|_{s=-1+j2} = 1 - j2.5$,\\
+        $|K_1| = \sqrt{7.25},\; \theta = -68.2^\circ$,\\
+        $\implies f(t) = 2\sqrt{7.25}\,e^{-t}\cos(2t - 68.2^\circ)$.
+      \end{keybox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Partial Fractions Case 3: Repeated Poles}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{keybox}[Multiplicity-$r$ Derivative Formula]
+        \scriptsize
+        A repeated factor $(s + p)^r$ expands into $r$ terms:
+        \[
+          \frac{c_1}{s+p} + \frac{c_2}{(s+p)^2} + \dots + \frac{c_r}{(s+p)^r}
+        \]
+        Coefficients come from differentiating $(s+p)^r F(s)$:
+        \[
+          c_k = \frac{1}{(r-k)!}\frac{d^{r-k}}{ds^{r-k}}\Big[(s+p)^r F(s)\Big]_{s=-p}
+        \]
+        with $\Lap^{-1}\!\left\{\frac{c_k}{(s+p)^k}\right\} = \frac{c_k}{(k-1)!}\,t^{k-1}e^{-pt}$.
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{keybox}[Worked Example (Ogata App.\ B)]
+        \scriptsize
+        Invert $F(s) = \frac{s^2 + 2s + 3}{(s + 1)^3}$ ($p = 1$, $r = 3$):
+        \begin{align*}
+          c_3 &= \big[s^2 + 2s + 3\big]_{s=-1} = 1 - 2 + 3 = 2 \\
+          c_2 &= \big[2s + 2\big]_{s=-1} = 0 \\
+          c_1 &= \frac{1}{2!}\big[2\big]_{s=-1} = 1
+        \end{align*}
+        \[
+          f(t) = \Lap^{-1}\!\left\{\frac{1}{s+1} + \frac{2}{(s+1)^3}\right\} = (1 + t^2)e^{-t}
+        \]
+      \end{keybox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Partial Fractions Case 4: Improper Rational Functions ($m \ge n$)}
+  \footnotesize
+  When $\deg N(s) \ge \deg D(s)$, cover-up formulas are invalid until polynomial long division reduces the degree.
+  \vspace{0.06cm}
+  \begin{columns}[T]
+    \begin{column}{0.45\textwidth}
+      \begin{keybox}[Long Division Rule]
+        \scriptsize
+        Divide $N(s)$ by $D(s)$ first ($\deg R < \deg D$):
+        \[
+          F(s) = \frac{N(s)}{D(s)} = Q(s) + \frac{R(s)}{D(s)}
+        \]
+        \begin{itemize}\setlength{\itemsep}{2pt}
+          \item Quotient $Q(s) = q_0 + q_1 s + \dots$ yields impulses: $q_0\delta(t) + q_1\dot{\delta}(t) + \dots$
+          \item Expand proper $\frac{R(s)}{D(s)}$ via Cases 1--3.
+        \end{itemize}
+      \end{keybox}
+    \end{column}
     \begin{column}{0.51\textwidth}
-      \begin{keybox}[Case 3: Repeated Poles of Multiplicity $m$]
+      \begin{keybox}[Worked Example (Ogata Ex.\ B-2)]
         \scriptsize
-        A factor $(s + p_1)^m$ yields $\sum_{k=1}^m \dfrac{c_k}{(s+p_1)^k}$, where:
+        Invert $G(s) = \frac{s^3 + 5s^2 + 9s + 7}{(s+1)(s+2)}$ ($D(s)=s^2+3s+2$):\\[3pt]
+        1.\ Polynomial long division gives $Q(s)=s+2$, $R(s)=s+3$:
         \[
-          c_k = \frac{1}{(m-k)!}\frac{d^{m-k}}{ds^{m-k}}\Big[(s+p_1)^m F(s)\Big]_{s=-p_1}
+          G(s) = s + 2 + \frac{s + 3}{(s+1)(s+2)}
         \]
-        and $\Lap^{-1}\!\left\{\dfrac{c_k}{(s+p_1)^k}\right\} = \dfrac{c_k}{(k-1)!}\,t^{k-1}e^{-p_1 t}$.\\[4pt]
-        \textbf{Ogata Ex.:} $\dfrac{s^2+2s+3}{(s+1)^3} = \dfrac{1}{s+1} + \dfrac{0}{(s+1)^2} + \dfrac{2}{(s+1)^3} \leftrightarrow (1 + t^2)e^{-t}$.
-      \end{keybox}
-    \end{column}
-    \begin{column}{0.46\textwidth}
-      \begin{keybox}[Case 4: Improper Fractions ($m \ge n$)]
-        \scriptsize
-        If $\deg N \ge \deg D$, apply polynomial long division first:
-        \[
-          F(s) = Q(s) + \frac{R(s)}{D(s)}, \qquad \deg R < \deg D
-        \]
-        Quotient $Q(s)$ gives $\delta(t)$ and its derivatives.\\[4pt]
-        \textbf{Ogata Ex.\ B-2:}
-        \[
-          \frac{s^3+5s^2+9s+7}{(s+1)(s+2)} = s + 2 + \frac{s+3}{(s+1)(s+2)}
-        \]
-        \[
-          \implies g(t) = \dot{\delta}(t) + 2\delta(t) + 2e^{-t} - e^{-2t}
-        \]
+        2.\ By Case 1, $\frac{s+3}{(s+1)(s+2)} = \frac{2}{s+1} - \frac{1}{s+2}$.\\[2pt]
+        3.\ Invert ($t \ge 0^-$): $g(t) = \dot{\delta}(t) + 2\delta(t) + 2e^{-t} - e^{-2t}$.
       \end{keybox}
     \end{column}
   \end{columns}
 \end{frame}
 
 %----------------------------------------------------------------------
-\section{Worked Examples}
-
-\begin{frame}{Worked Example 1: Sensitivity \& Disturbance Attenuation}
-  Compare $G_p(s) = \frac{2}{s + 1}$ under \textbf{Open-Loop} ($G_c = 0.5$) vs.\ \textbf{Closed-Loop} ($G_c = 10$, $H = 1$):
-  \vspace{0.04cm}
-  \begin{columns}[T]
-    \begin{column}{0.48\textwidth}
-      \begin{keybox}[Open-Loop Performance]
-        \scriptsize
-        $\bullet$ $T_{\text{OL}}(s) = 0.5\,G_p(s) = \frac{1}{s+1}$,\quad $T_{\text{OL}}(0) = 1$.\\[3pt]
-        $\bullet$ \textbf{Sensitivity:} $S_{G_p}^{T_{\text{OL}}} = 1$. A $20\%$ drop in $G_p$ causes a full \textbf{$20\%$ output drop}.\\[3pt]
-        $\bullet$ \textbf{Step Disturbance ($D(s)=1/s$):} $Y_D = \frac{1}{s} \implies y_{ss,d} = \mathbf{1.0}$.
-      \end{keybox}
-    \end{column}
-    \begin{column}{0.48\textwidth}
-      \begin{keybox}[Closed-Loop Performance]
-        \scriptsize
-        $\bullet$ $T_{\text{CL}}(s) = \frac{20}{s+21}$,\quad $S(s) = \frac{s+1}{s+21}$.\\[3pt]
-        $\bullet$ \textbf{DC Sensitivity:} $S_{G_p}^{T_{\text{CL}}}(0) = \frac{1}{21} \approx 4.76\%$. A $20\%$ drop in $G_p$ shifts output by only \textbf{$0.95\%$}.\\[3pt]
-        $\bullet$ \textbf{Step Disturbance ($D(s)=1/s$):} $y_{ss,d} = \lim_{s\to 0} s\frac{s+1}{s+21}\frac{1}{s} = \frac{1}{21} \approx \mathbf{0.048}$ ($21\times$ attenuation).
-      \end{keybox}
-    \end{column}
-  \end{columns}
+\begin{frame}{Solving LTI ODEs with Non-Zero Initial Conditions}
+  \footnotesize
+  Consider $a_0 y^{(n)} + a_1 y^{(n-1)} + \dots + a_n y = b_0 u^{(m)} + \dots + b_m u$ with given $y(0^-), \dot{y}(0^-), \dots$:
+  \vspace{0.06cm}
+  \begin{keybox}[Four-Step Laplace Solution \& Response Decomposition]
+    \scriptsize
+    1.\ \textbf{Transform Both Sides:} Apply the $n$-th derivative rule preserving all $0^-$ initial conditions.\\[3pt]
+    2.\ \textbf{Separate Input \& ICs:} Solve $D(s)Y(s) = N_{\text{IC}}(s) + N(s)U(s)$ into two physical parts:
+    \[
+      Y(s) = \underbrace{\frac{N_{\text{IC}}(s)}{D(s)}}_{Y_{\text{zi}}(s)\text{ (Zero-Input Response)}} \;+\; \underbrace{\frac{N(s)}{D(s)}\,U(s)}_{Y_{\text{zs}}(s)\text{ (Zero-State Response)}}
+    \]
+    3.\ \textbf{Expand \& Invert:} Apply PFE to $Y(s)$ (or $Y_{\text{zi}}, Y_{\text{zs}}$ separately) and invert term-by-term.\\[3pt]
+    4.\ \textbf{Cross-Check:} Verify $y(0^+)$ via IVT and $y(\infty)$ via FVT (once open-LHP poles are confirmed).
+  \end{keybox}
 \end{frame}
 
-%----------------------------------------------------------------------
-\begin{frame}{Worked Example 2: 2nd-Order ODE with Non-Zero ICs}
-  Solve $\ddot{y} + 5\dot{y} + 4y = 8\,u_s(t)$ with $y(0^-) = 1,\; \dot{y}(0^-) = 0$:
+%======================================================================
+\section{Worked Examples \& Summary}
+%======================================================================
+
+\begin{frame}{Worked Example 1: Complete 2nd-Order ODE Solution}
+  \footnotesize
+  Solve $\ddot{y} + 3\dot{y} + 2y = 5\,u_s(t)$ with non-zero initial conditions $y(0^-) = 2,\; \dot{y}(0^-) = -1$:
   \vspace{0.06cm}
   \scriptsize
-  \begin{enumerate}\setlength{\itemsep}{3pt}
-    \item \textbf{Laplace Transform with Initial Conditions:}
+  \begin{enumerate}\setlength{\itemsep}{4pt}
+    \item \textbf{Laplace Transform with ICs:}
       \[
-        \big[s^2 Y(s) - s\big] + 5\big[sY(s) - 1\big] + 4Y(s) = \frac{8}{s}
-        \implies (s^2 + 5s + 4)Y(s) = s + 5 + \frac{8}{s}
+        \big[s^2 Y(s) - 2s - (-1)\big] + 3\big[sY(s) - 2\big] + 2Y(s) = \frac{5}{s}
+        \implies (s^2 + 3s + 2)Y(s) = 2s + 5 + \frac{5}{s}
       \]
-    \item \textbf{Solve \& Expand into Partial Fractions:}
+    \item \textbf{Partial-Fraction Expansion:}
       \[
-        Y(s) = \frac{s^2 + 5s + 8}{s(s+1)(s+4)} = \frac{K_0}{s} + \frac{K_1}{s+1} + \frac{K_2}{s+4}
+        Y(s) = \frac{2s^2 + 5s + 5}{s(s+1)(s+2)} = \frac{K_0}{s} + \frac{K_1}{s+1} + \frac{K_2}{s+2}
       \]
-      $K_0 = \frac{8}{1\cdot 4} = 2$,\quad
-      $K_1 = \frac{1 - 5 + 8}{(-1)(3)} = -\frac{4}{3}$,\quad
-      $K_2 = \frac{16 - 20 + 8}{(-4)(-3)} = \frac{1}{3}$.
-    \item \textbf{Invert \& Verify IVT/FVT:}
-      $y(t) = 2 - \frac{4}{3}e^{-t} + \frac{1}{3}e^{-4t}$ ($t \ge 0$).\\
-      IVT: $\lim_{s\to\infty} sY(s) = 1 = y(0^+)$.\quad
-      FVT: poles of $sY(s)$ at $-1, -4$ (open LHP) $\implies \lim_{t\to\infty} y(t) = \lim_{s\to 0} sY(s) = 2$.
+      $K_0 = \frac{5}{1\cdot 2} = 2.5$,\qquad
+      $K_1 = \frac{2(1)-5+5}{(-1)(1)} = -2$,\qquad
+      $K_2 = \frac{2(4)-10+5}{(-2)(-1)} = 1.5$.
+    \item \textbf{Invert \& Verify:}
+      $y(t) = 2.5 - 2e^{-t} + 1.5e^{-2t}$ ($t \ge 0$).\\[2pt]
+      IVT: $\lim_{s\to\infty} sY(s) = 2 = y(0^+)$.\quad
+      FVT (poles at $-1,-2$ in open LHP): $\lim_{s\to 0} sY(s) = 2.5 = y(\infty)$.
   \end{enumerate}
 \end{frame}
 
 %----------------------------------------------------------------------
-\begin{frame}{Worked Example 3: Complex Poles \& In-Class Exercise}
+\begin{frame}{Worked Example 2: Complex-Pole ODE \& Overshoot Check}
+  \footnotesize
+  Solve $\ddot{y} + 2\dot{y} + 5y = 10\,u_s(t)$ from rest ($y(0^-) = 0,\; \dot{y}(0^-) = 0$) and find peak overshoot:
+  \vspace{0.06cm}
   \begin{columns}[T]
-    \begin{column}{0.50\textwidth}
-      \begin{keybox}[Worked Example: Complex Inversion]
+    \begin{column}{0.52\textwidth}
+      \begin{keybox}[Completing-the-Square Solution]
         \scriptsize
-        Invert $F(s) = \frac{2s + 12}{s^2 + 2s + 5}$ (Ogata Ex.\ B-3):\\[3pt]
-        1.\ Complete square: $s^2 + 2s + 5 = (s+1)^2 + 2^2$.\\[2pt]
-        2.\ Split numerator into $(s+1)$ and $2$:
-        \[
-          F(s) = 2\frac{s+1}{(s+1)^2+2^2} + 5\frac{2}{(s+1)^2+2^2}
-        \]
-        3.\ Invert: $f(t) = e^{-t}(2\cos 2t + 5\sin 2t),\; t \ge 0$.
+        1.\ Transform: $(s^2 + 2s + 5)Y(s) = \frac{10}{s}$.\\[2pt]
+        2.\ PFE: $Y(s) = \frac{A}{s} + \frac{Bs+C}{s^2+2s+5}$, with $A = \frac{10}{5} = 2$.\\
+        $10 = 2(s^2+2s+5) + (Bs+C)s$\\
+        $\implies B=-2,\; C=-4$:
+        \begin{align*}
+          Y(s) &= \frac{2}{s} - \frac{2(s+1)}{(s+1)^2+2^2} \\
+               &\quad - \frac{2}{(s+1)^2+2^2}
+        \end{align*}
+        3.\ Invert: $y(t) = 2 - e^{-t}(2\cos 2t + \sin 2t)$ ($t \ge 0$).
       \end{keybox}
     \end{column}
-    \begin{column}{0.46\textwidth}
-      \begin{keybox}[In-Class Exercise: Frequency Sensitivity]
+    \begin{column}{0.44\textwidth}
+      \begin{keybox}[Peak Time \& Overshoot Check]
         \scriptsize
-        Consider unity feedback with $G(s) = \dfrac{K}{s + 2}$ and $H(s) = 1$:\\[3pt]
-        1.\ Derive $T(s) = Y(s)/R(s)$ and sensitivity $S_G^T(s)$.\\[2pt]
-        2.\ For $K = 18$, evaluate $|S_G^T(j\omega)|$ at $\omega = 0$, $\omega = 2\text{ rad/s}$, and $\omega \to \infty$.\\[2pt]
-        3.\ \emph{Check:} Why does feedback lose plant-insensitivity above the loop bandwidth?
+        Differentiate: $\dot{y}(t) = 5e^{-t}\sin 2t$ ($\dot{y}(0)=0$).\\[3pt]
+        First peak at $\sin 2t_p = 0 \implies t_p = \frac{\pi}{2} \approx 1.57\text{ s}$.\\[3pt]
+        Peak value:
+        \begin{align*}
+          y(t_p) &= 2 - e^{-\pi/2}(-2) \\
+                 &= 2\big(1 + e^{-\pi/2}\big) \approx 2.416
+        \end{align*}
+        Since $y(\infty) = 2$, percent overshoot is $e^{-\pi/2} = \mathbf{20.8\%}$.
+      \end{keybox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Worked Example 3: Convolution vs.\ Laplace Verification}
+  \footnotesize
+  Compute the unit-step response ($r(t) = u_s(t)$, zero ICs) of $G(s) = \frac{1}{s + a}$ ($a > 0$) by two methods:
+  \vspace{0.06cm}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{keybox}[Method 1: Time-Domain Convolution]
+        \scriptsize
+        Impulse response is $g(t) = \Lap^{-1}\!\left\{\frac{1}{s+a}\right\} = e^{-at}u_s(t)$.
+        \begin{align*}
+          y(t) &= \int_0^t g(t-\tau)\,r(\tau)\,d\tau \\
+               &= \int_0^t e^{-a(t-\tau)}\cdot 1\,d\tau = e^{-at}\!\left[\frac{e^{a\tau}}{a}\right]_0^t \\
+               &= \frac{1 - e^{-at}}{a}, \qquad t \ge 0
+        \end{align*}
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{keybox}[Method 2: Laplace Transform + PFE]
+        \scriptsize
+        Multiply transfer function by $R(s) = 1/s$:
+        \[
+          Y(s) = G(s)R(s) = \frac{1}{s(s+a)} = \frac{1/a}{s} - \frac{1/a}{s+a}
+        \]
+        Invert term-by-term:
+        \[
+          y(t) = \frac{1 - e^{-at}}{a}, \qquad t \ge 0
+        \]
+        \emph{Result:} Exact match---$s$-domain algebra avoids integration!
+      \end{keybox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Worked Example 4: Sensitivity \& Feedback Design}
+  \scriptsize
+  Plant $G_p(s) = \frac{2}{s+1}$ (nominal DC gain $G_0 = 2$) drifts by $\pm 20\%$. Choose forward gain $K$ and sensor gain $H$ so that (1) nominal $T(0) = 1.0$, and (2) closed-loop DC output drift stays within $\pm 1\%$.
+  \vspace{0.06cm}
+  \begin{columns}[T]
+    \begin{column}{0.49\textwidth}
+      \begin{keybox}[Step 1: Size Loop Gain $KH$ via Sensitivity]
+        \scriptsize
+        Required sensitivity bound:
+        \[
+          \left|S_{G_p}^T(0)\right| = \frac{1}{1 + K G_0 H} \le \frac{1\%}{20\%} = 0.05
+        \]
+        Thus $1 + 2KH \ge 20 \implies KH \ge 9.5$.\\
+        Pick $KH = 12$ (margin for finite $\pm 20\%$ drift):
+        \[
+          S_{G_p}^T(0) = \frac{1}{1 + 2(12)} = 0.04 \quad (\pm 0.80\%\text{ linear})
+        \]
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      \begin{keybox}[Step 2: Solve for $K, H$ \& Check Drift]
+        \scriptsize
+        Enforce $T(0) = \frac{K G_0}{1 + K G_0 H} = \frac{2K}{25} = 1$:
+        \[
+          K = 12.5, \qquad H = \frac{12}{12.5} = 0.96
+        \]
+        \textbf{Exact Worst-Case Check ($G_0 \pm 20\%$):}
+        \begin{itemize}\setlength{\itemsep}{2pt}
+          \item $G_0 = 1.6$: $T(0) = \frac{20}{1+19.2} = 0.9901$ ($-0.99\%$)
+          \item $G_0 = 2.4$: $T(0) = \frac{30}{1+28.8} = 1.0067$ ($+0.67\%$)
+        \end{itemize}
+      \end{keybox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+\begin{frame}{Summary \& Key Takeaways}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{keybox}[Feedback Architecture \& Sensitivity]
+        \scriptsize
+        \begin{itemize}\setlength{\itemsep}{3pt}
+          \item Feedback rejects disturbances and plant drift ($S = \frac{1}{1+L}$) at the cost of stability risk and sensor cost.
+          \item Fundamental trade-off $S + T = 1$: keep $|L|\gg 1$ at low $\omega$ (disturbances) and $|L|\ll 1$ at high $\omega$ (noise).
+          \item High loop gain shrinks $S_G^T = \frac{1}{1+GH}$ but leaves $|S_H^T| \approx 1$: sensor accuracy bounds loop accuracy.
+        \end{itemize}
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{keybox}[Laplace, Value Theorems \& PFE]
+        \scriptsize
+        \begin{itemize}\setlength{\itemsep}{3pt}
+          \item $G(s) = Y(s)/U(s)|_{\text{IC}=0} = \Lap\{g(t)\}$ turns LTI ODEs and convolution into $s$-domain algebra.
+          \item IVT requires strictly proper $F(s)$; FVT requires all poles of $sF(s)$ strictly in the open LHP.
+          \item Always long-divide improper fractions first; use cover-up (distinct), square/polar (complex), or derivatives (repeated).
+        \end{itemize}
       \end{keybox}
     \end{column}
   \end{columns}

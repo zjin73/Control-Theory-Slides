@@ -7,581 +7,1065 @@
 \author{Zhiheng Jin}
 \date{}
 
+% Compact centered display math helper inside boxes
+\newcommand{\cmath}[1]{\par\vspace{2pt}\centerline{$\displaystyle #1$}\par\vspace{2pt}}
+
 \begin{document}
 
-%----------------------------------------------------------------------
+%======================================================================
+% Frame 1: Cover
+%======================================================================
 \begin{frame}[plain]
   \titlepage
 \end{frame}
 
-%----------------------------------------------------------------------
+%======================================================================
+% Frame 2: Outline
+%======================================================================
 \begin{frame}{Outline}
-  \begin{enumerate}\setlength{\itemsep}{5pt}
-    \item \textbf{Root Locus Concept:} angle and magnitude conditions from $1 + KG_0H = 0$
-    \item \textbf{Construction Rules 1--7:} branches, asymptotes, breakaway, departure \& crossings
-    \item \textbf{Detailed Worked Sketch:} $G(s)H(s) = \frac{K}{s(s+1)(s+2)}$ \& pole-zero shaping
-    \item \textbf{Special Loci:} complementary ($0^\circ$), conditional stability \& time delay ($e^{-sT_d}$)
-    \item \textbf{Cascade Compensation:} PD, PI, Lead, Lag, and Lag-Lead design
-    \item \textbf{Parallel Compensation \& Pole Placement:} minor loops and Diophantine synthesis
+  \small
+  \begin{enumerate}\setlength{\itemsep}{6pt}
+    \item \textbf{Root Locus Foundations \& Rules 1--7:} angle/magnitude laws, asymptotes, breakaway, departure \& crossings
+    \item \textbf{Worked Sketches \& Pole--Zero Shaping:} canonical 3rd-order locus, complex poles, adding poles vs.\ zeros
+    \item \textbf{Special Root Loci:} complementary ($0^\circ$), conditional stability, non-minimum phase \& pure time delay ($e^{-sT_d}$)
+    \item \textbf{Cascade Compensation:} PD, PI, phase-lag, phase-lead (bisector vs.\ cancellation) \& lag-lead design
+    \item \textbf{Parallel Compensation \& Pole Placement:} minor-loop rate feedback, Diophantine synthesis \& design summary
   \end{enumerate}
 \end{frame}
 
-%----------------------------------------------------------------------
-\section{Root Locus Theory \& Rules}
+%======================================================================
+\section{Root Locus Foundations \& Construction Rules}
+%======================================================================
 
-\begin{frame}{Angle \& Magnitude Conditions ($1 + G(s)H(s) = 0$)}
+% Frame 3: Why Root Locus?
+\begin{frame}{Why Root Locus? Characteristic Equation $1 + K G_0(s)H_0(s) = 0$}
   \begin{columns}[T]
     \begin{column}{0.51\textwidth}
-      Write $G(s)H(s) = K \frac{\prod_{j=1}^m (s + z_j)}{\prod_{i=1}^n (s + p_i)}$ ($K \ge 0$):
-      \vspace{0.05cm}
-      \begin{keybox}[Two Fundamental Conditions (Ogata Sec.\ 6-2)]
-        \scriptsize
-        \textbf{Angle Condition} ($G(s)H(s) = -1$):\\[2pt]
-        $\sum_{j=1}^m \angle(s + z_j) - \sum_{i=1}^n \angle(s + p_i) = \pm 180^\circ(2k+1)$\\[5pt]
-        \textbf{Magnitude Condition} (calibrates $K$ at $s^*$):\\[2pt]
-        $K = \frac{\prod_{i=1}^n |s + p_i|}{\prod_{j=1}^m |s + z_j|} = \frac{\prod A_i}{\prod B_j}$.
-      \end{keybox}
+      \footnotesize
+      \textbf{W.\ R.\ Evans' Key Insight (1948):} Closed-loop transient dynamics are governed by all roots of
+      \cmath{1 + G(s)H(s) = 0 \iff 1 + K\,G_0(s)H_0(s) = 0.}
+      \vspace{3pt}
+      $\bullet$ Repeatedly factoring $n$-th order polynomials as gain $K$ varies ($0 \to \infty$) is tedious and obscures trends.\\[4pt]
+      $\bullet$ \textbf{Root Locus:} A single $s$-plane map tracing all $n$ closed-loop poles simultaneously from $K=0$ to $K\to\infty$.\\[4pt]
+      $\bullet$ Works for \emph{any} parameter $\alpha \ge 0$: rewrite $P(s) + \alpha\,Q(s) = 0$ as $1 + \alpha \frac{Q(s)}{P(s)} = 0$.
     \end{column}
     \begin{column}{0.45\textwidth}
       {\centering
-      \begin{tikzpicture}[scale=0.78]
-        \draw[->, InkDark] (-3.5,0) -- (0.7,0) node[right, font=\scriptsize]{$\sigma$};
-        \draw[->, InkDark] (0,-0.4) -- (0,2.1) node[above, font=\scriptsize]{$j\omega$};
-        \node[AccentBlue, font=\small] at (0,0) {$\times$};
-        \node[AccentBlue, font=\small] at (-2.1,0) {$\times$};
-        \node[AccentTeal, font=\small] at (-3.1,0) {$\circ$};
-        \node[below, font=\tiny, AccentBlue] at (0,-0.08) {$0$};
-        \node[below, font=\tiny, AccentBlue] at (-2.1,-0.08) {$-p_2$};
-        \node[below, font=\tiny, AccentTeal] at (-3.1,-0.08) {$-z_1$};
-        \coordinate (s) at (-1.2,1.45);
-        \fill[AccentAmber] (s) circle (2.2pt) node[above right, font=\scriptsize, InkDark]{$s^*$};
-        \draw[dashed, AccentBlue] (0,0) -- node[right, font=\tiny]{$A_1$} (s);
-        \draw[dashed, AccentBlue] (-2.1,0) -- node[left, font=\tiny]{$A_2$} (s);
-        \draw[dashed, AccentTeal] (-3.1,0) -- node[above left, font=\tiny]{$B_1$} (s);
-        \node[font=\tiny, AccentBlue] at (-0.32,0.22) {$\theta_1$};
-        \node[font=\tiny, AccentBlue] at (-1.68,0.22) {$\theta_2$};
-        \node[font=\tiny, AccentTeal] at (-2.55,0.18) {$\phi_1$};
+      \begin{tikzpicture}[node distance=0.65cm]
+        \node (r) {\scriptsize $R(s)$};
+        \node[sum, right=0.45cm of r] (sum) {};
+        \node[smallblock, right=0.45cm of sum] (K) {$K$};
+        \node[smallblock, right=0.4cm of K] (G) {$G_0(s)$};
+        \node[right=0.55cm of G] (c) {\scriptsize $C(s)$};
+        \node[smallblock, below=0.55cm of G] (H) {$H_0(s)$};
+        \draw[ctrl] (r) -- (sum);
+        \draw[ctrl] (sum) -- (K);
+        \draw[ctrl] (K) -- (G);
+        \draw[ctrl] (G) -- (c);
+        \draw[ctrl] ($(G.east)+(0.22,0)$) |- (H.east);
+        \draw[ctrl] (H.west) -| (sum.south);
+        \node[font=\tiny] at ($(sum.west)+(-0.14,0.16)$) {$+$};
+        \node[font=\tiny] at ($(sum.south)+(-0.16,-0.14)$) {$-$};
       \end{tikzpicture}\par}
-      \scriptsize
-      Angles are measured CCW from $+\sigma$; $K = \frac{A_1 A_2}{B_1}$ at $s^*$.
+      \vspace{0.12cm}
+      \begin{keybox}[Standard Rational Form ($n \ge m$)]
+        \scriptsize
+        \cmath{1 + K\frac{\prod_{j=1}^m (s + z_j)}{\prod_{i=1}^n (s + p_i)} = 0 \quad (K \ge 0)}
+        $-p_i$ and $-z_j$ are the \emph{open-loop} poles and zeros of $G_0(s)H_0(s)$.
+      \end{keybox}
     \end{column}
   \end{columns}
 \end{frame}
 
 %----------------------------------------------------------------------
-\begin{frame}{Construction Rules 1--4: Branches, Real Axis, Asymptotes \& Breakaway}
-  Let $n$ = \# finite poles and $m$ = \# finite zeros of $G(s)H(s)$ ($n \ge m$, $K \ge 0$):
-  \vspace{0.08cm}
-  \begin{enumerate}\setlength{\itemsep}{4.5pt}
-    \footnotesize
-    \item \textbf{Branches \& Symmetry:} $n$ continuous branches, symmetric about the real axis; start at open-loop poles ($K=0$) and end at $m$ finite zeros + $(n-m)$ zeros at $\infty$ ($K\to\infty$).
-    \item \textbf{Real-Axis Segments:} A real-axis point lies on the locus iff the total number of real poles and real zeros to its \textbf{right} is \textbf{odd} (complex conjugate pairs contribute $360^\circ$ net).
-    \item \textbf{Asymptotes ($n > m$):} $n - m$ branches approach rays from centroid $\sigma_a$ at angles $\theta_a$:
-      \[
-        \sigma_a = \frac{\sum_{i=1}^n (-p_i) - \sum_{j=1}^m (-z_j)}{n - m}, \qquad
-        \theta_a = \frac{\pm 180^\circ(2k + 1)}{n - m} \quad (k = 0, \dots, n-m-1).
-      \]
-    \item \textbf{Breakaway / Break-in Points:} Multiple roots satisfy $\frac{dK}{ds} = 0$, equivalently $\sum_{i=1}^n \frac{1}{s+p_i} = \sum_{j=1}^m \frac{1}{s+z_j}$. Keep only roots yielding $K > 0$ on the locus.
-  \end{enumerate}
+% Frame 4: Angle & Magnitude Conditions
+\begin{frame}{Angle \& Magnitude Conditions}
+  \begin{columns}[T]
+    \begin{column}{0.51\textwidth}
+      \footnotesize
+      Since $G(s)H(s) = -1 + j0$ on the locus, equating phase and modulus of $K\frac{\prod_{j=1}^m (s+z_j)}{\prod_{i=1}^n (s+p_i)} = -1$ ($K>0$) yields:
+      \vspace{0.08cm}
+      \begin{keybox}[Two Fundamental Evans Conditions]
+        \scriptsize
+        \textbf{1.\ Angle Condition} (defines locus geometry):
+        \cmath{\sum_{j=1}^m \angle(s+z_j) - \sum_{i=1}^n \angle(s+p_i) = \pm 180^\circ(2k+1)}
+        for $k = 0,1,2,\dots$ (independent of $K$).\\[4pt]
+        \textbf{2.\ Magnitude Condition} (calibrates $K$ at any $s^*$):
+        \cmath{K = \frac{\prod_{i=1}^n |s^*+p_i|}{\prod_{j=1}^m |s^*+z_j|} = \frac{\prod_{i=1}^n A_i}{\prod_{j=1}^m B_j}.}
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      {\centering
+      \begin{tikzpicture}[scale=0.73]
+        \draw[->, InkDark] (-3.6,0) -- (0.7,0) node[right, font=\scriptsize]{$\sigma$};
+        \draw[->, InkDark] (0,-0.4) -- (0,2.25) node[above, font=\scriptsize]{$j\omega$};
+        \node[AccentBlue, font=\small] at (0,0) {$\times$};
+        \node[AccentBlue, font=\small] at (-2.0,0) {$\times$};
+        \node[AccentTeal, font=\small] at (-3.15,0) {$\circ$};
+        \node[below, font=\tiny, AccentBlue] at (0.12,-0.08) {$0$};
+        \node[below, font=\tiny, AccentBlue] at (-2.0,-0.08) {$-p_2$};
+        \node[below, font=\tiny, AccentTeal] at (-3.15,-0.08) {$-z_1$};
+        \coordinate (s) at (-1.15,1.6);
+        \fill[AccentAmber] (s) circle (2.2pt) node[above right, font=\scriptsize, InkDark]{$s^*$};
+        \draw[dashed, AccentBlue, thick] (0,0) -- node[right, font=\tiny]{$A_1$} (s);
+        \draw[dashed, AccentBlue, thick] (-2.0,0) -- node[left, font=\tiny]{$A_2$} (s);
+        \draw[dashed, AccentTeal, thick] (-3.15,0) -- node[above left, font=\tiny]{$B_1$} (s);
+        \draw[->, AccentBlue] (0.35,0) arc (0:125:0.35) node[above right, font=\tiny, xshift=1pt]{$\theta_1$};
+        \draw[->, AccentBlue] (-1.65,0) arc (0:63:0.35);
+        \node[font=\tiny, AccentBlue] at (-1.52,0.22) {$\theta_2$};
+        \draw[->, AccentTeal] (-2.75,0) arc (0:40:0.40);
+        \node[font=\tiny, AccentTeal] at (-2.52,0.16) {$\phi_1$};
+      \end{tikzpicture}\par}
+      \vspace{0.08cm}
+      \begin{takeaway}
+        \scriptsize
+        All angles $\theta_i, \phi_j$ are measured \textbf{CCW} from $+\sigma$. At $s^*$: $\phi_1 - (\theta_1 + \theta_2) = \pm 180^\circ$ and $K = A_1 A_2 / B_1$.
+      \end{takeaway}
+    \end{column}
+  \end{columns}
 \end{frame}
 
 %----------------------------------------------------------------------
-\begin{frame}{Construction Rules 5--7: Departure Angles, Crossings \& Calibration}
+% Frame 5: Rules 1 & 2
+\begin{frame}{Rules 1 \& 2: Branches, Symmetry \& Real-Axis Segments}
   \begin{columns}[T]
-    \begin{column}{0.52\textwidth}
-      \begin{enumerate}\setlength{\itemsep}{4pt}\setcounter{enumi}{4}
+    \begin{column}{0.51\textwidth}
+      \begin{keybox}[Rule 1: Number of Branches \& Symmetry]
         \scriptsize
-        \item \textbf{Departure / Arrival Angles:} Near a complex pole $-p_1$ (or complex zero $-z_1$):\\
-          $\theta_{\text{dep}} = 180^\circ - \sum_{i\neq 1}\theta_i + \sum_j \phi_j$,\\[2pt]
-          $\phi_{\text{arr}} = 180^\circ - \sum_{j\neq 1}\phi_j + \sum_i \theta_i$.
-        \item \textbf{$j\omega$-Axis Crossings:} Set $s = j\omega$ in $1+G(s)H(s)=0$ (equate Re and Im parts to $0$), or find $K_{\text{crit}}$ making a Routh row vanish and solve the auxiliary polynomial.
-        \item \textbf{Gain Calibration:} At any point $s^*$ on the locus (e.g., intersection with $\zeta = \cos\theta$ ray), compute $K = |D(s^*)|/|N(s^*)|$.
-      \end{enumerate}
+        $\bullet$ $D(s) + K N(s) = 0$ has degree $n \implies$ \textbf{$n$ continuous branches}.\\[3pt]
+        $\bullet$ \textbf{Start ($K=0$):} at the $n$ finite open-loop poles.\\[3pt]
+        $\bullet$ \textbf{End ($K\to\infty$):} $m$ branches reach finite zeros; $n-m$ go to \textbf{zeros at $\infty$}.\\[3pt]
+        $\bullet$ \textbf{Symmetry:} Real coefficients guarantee symmetry about the $\sigma$-axis.
+      \end{keybox}
+      \vspace{0.06cm}
+      \begin{keybox}[Rule 2: Real-Axis Segments (Odd-Right Rule)]
+        \scriptsize
+        A real test point $s=\sigma_0$ lies on the locus \textbf{iff} the total number of real poles and real zeros to its \textbf{right} is \textbf{odd}.
+      \end{keybox}
     \end{column}
     \begin{column}{0.45\textwidth}
-      \begin{keybox}[Worked Departure Angle (Ogata Ex.\ 6-2)]
+      \scriptsize
+      \textbf{Proof of Rule 2:}\\
+      $\bullet$ Poles/zeros to the \emph{left} of $\sigma_0$ contribute $0^\circ$.\\
+      $\bullet$ Complex-conjugate pairs contribute $\theta + (-\theta) = 0^\circ$.\\
+      $\bullet$ Each real pole/zero to the \emph{right} contributes $\pm 180^\circ$.\\
+      $\bullet$ Net angle is $\pm 180^\circ(2k+1)$ iff right count is \textbf{odd}.
+      \vspace{0.08cm}
+      {\centering
+      \begin{tikzpicture}[scale=0.76]
+        \draw[->, InkDark] (-3.7,0) -- (0.7,0) node[right, font=\tiny]{$\sigma$};
+        \draw[->, InkDark] (0,-0.75) -- (0,0.85) node[above, font=\tiny]{$j\omega$};
+        \draw[very thick, AccentBlue] (-1.0,0) -- (0,0);
+        \draw[very thick, AccentBlue] (-3.5,0) -- (-2.6,0);
+        \node[InkDark, font=\scriptsize] at (0,0) {$\times$};
+        \node[InkDark, font=\scriptsize] at (-1.0,0) {$\times$};
+        \node[InkDark, font=\scriptsize] at (-1.6,0.52) {$\times$};
+        \node[InkDark, font=\scriptsize] at (-1.6,-0.52) {$\times$};
+        \node[AccentTeal, font=\scriptsize] at (-2.6,0) {$\circ$};
+        \node[below, font=\tiny] at (0.12,-0.08) {$0$};
+        \node[below, font=\tiny] at (-1.0,-0.08) {$-1$};
+        \node[below, font=\tiny, AccentTeal] at (-2.6,-0.08) {$-3$};
+        \node[right, font=\tiny] at (-1.55,0.52) {$-1\pm j$};
+        \node[above, font=\tiny, AccentBlue] at (-0.5,0.05) {1 right};
+        \node[above, font=\tiny, AccentBlue] at (-3.05,0.05) {3 right};
+      \end{tikzpicture}\par}
+      Mini-check: $\frac{K(s+3)}{s(s+1)(s^2+2s+2)} \Rightarrow [-1,0]$ and $(-\infty,-3]$.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+% Frame 6: Rule 3: Asymptotes
+\begin{frame}{Rule 3: Asymptotes ($n > m$) — Centroid $\sigma_a$ \& Angles $\theta_a$}
+  \begin{columns}[T]
+    \begin{column}{0.53\textwidth}
+      \scriptsize
+      As $s \to \infty$, all $n$ pole vectors and $m$ zero vectors become parallel, leaving $n-m$ excess poles:
+      \vspace{0.05cm}
+      \begin{keybox}[Asymptote Formulas ($k = 0, 1, \dots, n-m-1$)]
         \scriptsize
-        $G(s)H(s) = \frac{K(s+2)}{s^2+2s+3}$: poles $-1 \pm j\sqrt{2}$, zero $-2$.\\[2pt]
+        \cmath{\theta_a = \frac{\pm 180^\circ(2k+1)}{n - m}, \quad \sigma_a = \frac{\sum_{i=1}^n (-p_i) - \sum_{j=1}^m (-z_j)}{n - m}.}
+      \end{keybox}
+      \vspace{0.05cm}
+      \textbf{Proof via Laurent Expansion ($|s| \gg 1$):}
+      \cmath{G_0 H_0 = \frac{s^m + b_1 s^{m-1} + \dots}{s^n + a_1 s^{n-1} + \dots} \approx \frac{1}{s^{n-m} + (a_1 - b_1)s^{n-m-1}}}
+      Matching with $\frac{1}{(s-\sigma_a)^{n-m}} = \frac{1}{s^{n-m} - (n-m)\sigma_a s^{n-m-1} + \dots}$ gives
+      \cmath{\sigma_a = -\frac{a_1 - b_1}{n-m} = \frac{\sum(-p_i) - \sum(-z_j)}{n-m}.}
+    \end{column}
+    \begin{column}{0.43\textwidth}
+      \begin{keybox}[Pole-Sum Conservation ($n - m \ge 2$)]
+        \scriptsize
+        In $s^n + a_1 s^{n-1} + \dots + K(s^m + \dots) = 0$:\\[3pt]
+        $\bullet$ Coefficient $a_1 = -\sum_{i=1}^n r_i(K)$ is \textbf{independent of $K$}.\\[3pt]
+        $\bullet$ Hence the centroid of the closed-loop poles stays fixed at $-a_1/n$ for all $K \ge 0$.\\[3pt]
+        $\bullet$ If some branches move left with $K$, others \emph{must} move right to keep $\sum r_i(K) = \text{const}$.
+      \end{keybox}
+      \vspace{0.06cm}
+      \begin{takeaway}
+        \scriptsize
+        \textbf{Quick Angles:}\; $n-m=1 \Rightarrow 180^\circ$;\; $2 \Rightarrow \pm 90^\circ$;\\
+        $3 \Rightarrow \pm 60^\circ, 180^\circ$;\; $4 \Rightarrow \pm 45^\circ, \pm 135^\circ$.
+      \end{takeaway}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+% Frame 7: Rule 4: Breakaway & Break-in Points
+\begin{frame}{Rule 4: Breakaway \& Break-in Points}
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+      \scriptsize
+      Where two (or more) branches coalesce and leave (or enter) the real axis, $D(s) + K N(s) = 0$ has a \textbf{repeated root}:
+      \cmath{K(s) = -\frac{D(s)}{N(s)} \implies \frac{dK}{ds} = 0 \iff D'(s)N(s) - D(s)N'(s) = 0.}
+      \begin{keybox}[Logarithmic Derivative Form]
+        \scriptsize
+        Setting $\frac{d}{ds}\ln K(s) = 0$ directly from factored poles/zeros:
+        \cmath{\sum_{i=1}^n \frac{1}{s + p_i} = \sum_{j=1}^m \frac{1}{s + z_j}.}
+      \end{keybox}
+      \textbf{Validity Rule:} Every break point satisfies $dK/ds = 0$, \emph{but not vice versa}---keep only roots giving real $K > 0$ (on the locus).
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \begin{keybox}[Worked Example: $G(s)H(s) = \frac{K(s+2)}{s(s+1)}$]
+        \scriptsize
+        Real-axis locus: $[-1,0]$ (between poles) and $(-\infty,-2]$ (zero to $-\infty$).\\[4pt]
+        Apply $\sum \frac{1}{s+p_i} = \sum \frac{1}{s+z_j}$:
+        \cmath{\frac{1}{s} + \frac{1}{s+1} = \frac{1}{s+2}}
+        \cmath{(2s+1)(s+2) = s(s+1) \implies s^2 + 4s + 2 = 0}
+        Roots $s = -2 \pm \sqrt{2}$:\\[3pt]
+        $\bullet$ $s_1 = -0.5858 \in [-1,0]$ ($K = 0.172 > 0$) $\Rightarrow$ \textbf{breakaway}.\\[2pt]
+        $\bullet$ $s_2 = -3.4142 \in (-\infty,-2]$ ($K = 5.828 > 0$) $\Rightarrow$ \textbf{break-in}.
+      \end{keybox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+% Frame 8: Rule 5: Departure & Arrival Angles
+\begin{frame}{Rule 5: Departure \& Arrival Angles}
+  \begin{columns}[T]
+    \begin{column}{0.51\textwidth}
+      \footnotesize
+      Place a test point $s = -p_1 + \epsilon e^{j\theta_{\text{dep}}}$ infinitesimally close to a complex pole $-p_1$. All other vector angles stay constant, so the angle condition gives:
+      \vspace{0.06cm}
+      \begin{keybox}[Exact Angle Formulas]
+        \scriptsize
+        \textbf{Departure angle} from complex pole $-p_1$:
+        \cmath{\theta_{\text{dep}} = 180^\circ - \sum_{i\neq 1}\theta_i + \sum_{j=1}^m \phi_j}
+        \textbf{Arrival angle} at complex zero $-z_1$:
+        \cmath{\phi_{\text{arr}} = 180^\circ - \sum_{j\neq 1}\phi_j + \sum_{i=1}^n \theta_i}
+        (evaluated modulo $360^\circ$ at $-p_1$ or $-z_1$).
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      \begin{keybox}[Worked Calculation (Ogata Ex.\ 6-2)]
+        \scriptsize
+        $G(s)H(s) = \frac{K(s+2)}{s^2+2s+3}$: poles $-1\pm j\sqrt{2}$, zero $-2$.\\[3pt]
         {\centering
-        \begin{tikzpicture}[scale=0.58, transform shape]
+        \begin{tikzpicture}[scale=0.66, transform shape]
           \draw[->, InkDark] (-3.2,0) -- (0.6,0) node[right, font=\scriptsize]{$\sigma$};
-          \draw[->, InkDark] (0,-1.6) -- (0,1.8) node[above, font=\scriptsize]{$j\omega$};
+          \draw[->, InkDark] (0,-1.55) -- (0,1.8) node[above, font=\scriptsize]{$j\omega$};
           \node[AccentBlue, font=\small] at (-1,1.414) {$\times$};
           \node[AccentBlue, font=\small] at (-1,-1.414) {$\times$};
           \node[AccentTeal, font=\small] at (-2,0) {$\circ$};
           \draw[dashed, AccentBlue] (-1,-1.414) -- (-1,1.414);
           \draw[dashed, AccentTeal] (-2,0) -- (-1,1.414);
-          \draw[ctrlblue] (-1,1.414) -- +(-0.85,0.60) node[left, font=\tiny]{$\theta_{\text{dep}}\approx 145^\circ$};
-          \node[right, font=\tiny, AccentBlue] at (-1.0,0.4) {$90^\circ$};
-          \node[left, font=\tiny, AccentTeal] at (-1.6,0.5) {$54.7^\circ$};
+          \draw[ctrlblue] (-1,1.414) -- +(-0.9,0.63) node[left, font=\tiny]{$\theta_{\text{dep}} = 144.7^\circ$};
+          \node[right, font=\tiny, AccentBlue] at (-0.98,0.45) {$\theta_2=90^\circ$};
+          \node[left, font=\tiny, AccentTeal] at (-1.55,0.65) {$\phi_1=54.7^\circ$};
+          \node[below, font=\tiny] at (-2,-0.08) {$-2$};
         \end{tikzpicture}\par}
-        At $p_1 = -1 + j\sqrt{2}$: $\theta_2 = 90^\circ$, $\phi_1 = \tan^{-1}\sqrt{2} \approx 54.7^\circ \Rightarrow \theta_{\text{dep}} = 180^\circ - 90^\circ + 54.7^\circ = \mathbf{144.7^\circ}$.
+        At $p_1 = -1 + j\sqrt{2}$: $\theta_2 = 90^\circ$,\; $\phi_1 = \tan^{-1}\!\sqrt{2} = 54.74^\circ$:
+        \cmath{\theta_{\text{dep}} = 180^\circ - 90^\circ + 54.74^\circ = \mathbf{144.74^\circ}.}
       \end{keybox}
     \end{column}
   \end{columns}
 \end{frame}
 
 %----------------------------------------------------------------------
-\begin{frame}{Worked Sketch: $G(s)H(s) = \frac{K}{s(s+1)(s+2)}$ (Ogata Ex.\ 6-1)}
+% Frame 9: Rules 6 & 7: jw-Axis Crossings & Gain Calibration
+\begin{frame}{Rules 6 \& 7: $j\omega$-Axis Crossings \& Gain Calibration $K$}
   \begin{columns}[T]
-    \begin{column}{0.51\textwidth}
-      \scriptsize
-      1.\ \textbf{Poles \& Real Axis:} $n=3$ poles ($0, -1, -2$), $m=0$; real-axis locus on $[-1, 0]$ and $(-\infty, -2]$.\\[3.5pt]
-      2.\ \textbf{Asymptotes:} $\sigma_a = \frac{0-1-2}{3} = -1$,\; $\theta_a = \pm 60^\circ,\; 180^\circ$.\\[3.5pt]
-      3.\ \textbf{Breakaway:} $K = -(s^3+3s^2+2s) \Rightarrow \frac{dK}{ds} = -(3s^2+6s+2)=0 \Rightarrow s = \mathbf{-0.4226}$ ($K=0.3849$). ($-1.5774$ has $K<0$, rejected.)\\[3.5pt]
-      4.\ \textbf{$j\omega$-Crossing:} $s^3+3s^2+2s+K=0 \Rightarrow$ Routh $K=6$ at $3s^2+6=0 \Rightarrow s = \mathbf{\pm j\sqrt{2}}$.\\[3.5pt]
-      5.\ \textbf{$\zeta = 0.5$ Design ($60^\circ$ ray):} $s_{1,2} = -0.3337 \pm j0.5780$ at $K = 1.0383$ ($s_3 = -2.3326$).
+    \begin{column}{0.49\textwidth}
+      \begin{keybox}[Rule 6: $j\omega$-Axis Crossings (Stability Limits)]
+        \scriptsize
+        Two equivalent methods for $(\omega_c, K_{\text{crit}})$:\\[1.5pt]
+        1.\ \textbf{Routh-Hurwitz Array:} Find $K_{\text{crit}}$ forcing an odd row to zero; solve the preceding even \emph{auxiliary polynomial} $P_{\text{aux}}(s)=0$ for $s = \pm j\omega_c$.\\[1.5pt]
+        2.\ \textbf{Direct $s = j\omega$ Substitution:} Plug $s=j\omega$ into $D(s) + K N(s) = 0$ and solve $\re(\cdot)=0$, $\im(\cdot)=0$.
+      \end{keybox}
     \end{column}
-    \begin{column}{0.45\textwidth}
+    \begin{column}{0.47\textwidth}
+      \begin{keybox}[Rule 7: Gain Calibration on a $\zeta$-Ray]
+        \scriptsize
+        To achieve desired damping ratio $\zeta \in (0,1)$:\\[1.5pt]
+        1.\ Draw the constant-$\zeta$ ray at $\theta = \cos^{-1}\zeta$ from $-\sigma$:
+        \par\vspace{1pt}\centerline{$\displaystyle s^* = -\zeta\omega_n + j\omega_n\sqrt{1-\zeta^2}.$}\par\vspace{1pt}
+        2.\ Locate intersection $s^*$ on the locus (angle condition).\\[1.5pt]
+        3.\ Compute gain via the magnitude condition:
+        \par\vspace{1pt}\centerline{$\displaystyle K = \frac{|D(s^*)|}{|N(s^*)|} = \frac{\prod |s^* + p_i|}{\prod |s^* + z_j|}.$}\par
+      \end{keybox}
+    \end{column}
+  \end{columns}
+  \vspace{-0.06cm}
+  \begin{takeaway}
+    \scriptsize
+    \textbf{Reminder:} Once $K$ is set from dominant poles $s^*$, always find the remaining $n-2$ closed-loop poles at that $K$ to verify dominance!
+  \end{takeaway}
+\end{frame}
+
+%======================================================================
+\section{Worked Sketches \& Pole--Zero Shaping}
+%======================================================================
+
+% Frame 10: Worked Sketch 1 (Analytic Steps)
+\begin{frame}{Worked Sketch 1 (Analytic Steps): $G(s)H(s) = \frac{K}{s(s+1)(s+2)}$}
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+      \footnotesize
+      1.\ \textbf{Poles, Zeros \& Real Axis:} $n=3$ poles ($0,-1,-2$), $m=0$. Odd-right test gives real-axis locus on $[-1, 0]$ and $(-\infty, -2]$.\\[5pt]
+      2.\ \textbf{Asymptotes ($n-m=3$):}
+      \cmath{\sigma_a = \frac{0 - 1 - 2}{3} = -1, \qquad \theta_a = \pm 60^\circ,\; 180^\circ.}
+      3.\ \textbf{Breakaway Point:} $K = -(s^3+3s^2+2s)$:
+      \cmath{\frac{dK}{ds} = -(3s^2+6s+2) = 0 \implies s = -1 \pm \frac{1}{\sqrt{3}}.}
+      Keep $s = \mathbf{-0.4226} \in [-1,0]$ ($K = 0.3849$); reject $-1.5774$ ($K = -0.3849 < 0$).
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \footnotesize
+      4.\ \textbf{$j\omega$-Axis Crossing:} Char.\ eq.\ $s^3 + 3s^2 + 2s + K = 0$.
+      Setting $s = j\omega$ gives $(-3\omega^2 + K) + j\omega(2 - \omega^2) = 0$:
+      \cmath{\implies \omega_c = \mathbf{\sqrt{2}} \approx 1.414,\quad K_{\max} = \mathbf{6}.}
+      5.\ \textbf{Calibration for $\zeta = 0.5$ ($\theta = 60^\circ$ ray):}
+      On $s = -\sigma + j\sqrt{3}\sigma$, angle condition yields
+      \cmath{s_{1,2} = \mathbf{-0.3337 \pm j0.5780}, \quad K = \mathbf{1.0383}.}
+      Remaining real pole (pole-sum conservation $\sum r_i = -3$):
+      \cmath{s_3 = -3 - 2(-0.3337) = \mathbf{-2.3326}.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+% Frame 11: Worked Sketch 1 (PGFPlots Locus & Step Responses)
+\begin{frame}{Worked Sketch 1: Root Locus Plot \& Closed-Loop Step Behavior}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
       {\centering
       \begin{tikzpicture}
         \begin{axis}[
-          width=5.3cm, height=2.75cm,
+          width=5.6cm, height=3.45cm,
           xlabel={\scriptsize $\sigma$}, ylabel={\scriptsize $j\omega$},
-          xmin=-3.1, xmax=0.8, ymin=-2.0, ymax=2.0,
+          xmin=-3.0, xmax=0.7, ymin=-1.95, ymax=1.95,
           xtick={-2,-1,0}, ytick={-1.414,0,1.414},
           yticklabels={\scriptsize $-\sqrt{2}$, \scriptsize $0$, \scriptsize $\sqrt{2}$},
+          tick label style={font=\tiny},
           axis lines=middle,
           grid=none
         ]
-          \addplot[dashed, BorderGray, domain=-1:0.5] {1.732*(x+1)};
-          \addplot[dashed, BorderGray, domain=-1:0.5] {-1.732*(x+1)};
-          \addplot[AccentBlue, very thick] coordinates {(-3.1,0) (-2,0)};
+          \addplot[dashed, BorderGray, domain=-1:0.35] {1.732*(x+1)};
+          \addplot[dashed, BorderGray, domain=-1:0.35] {-1.732*(x+1)};
+          \addplot[AccentBlue, very thick] coordinates {(-3.0,0) (-2,0)};
           \addplot[AccentBlue, very thick] coordinates {(-1,0) (0,0)};
           \addplot[AccentBlue, very thick, smooth] coordinates {
-            (-0.423,0) (-0.412,0.192) (-0.389,0.344) (-0.362,0.469) (-0.333,0.578)
-            (-0.284,0.732) (-0.239,0.858) (-0.164,1.047) (-0.074,1.254) (0.000,1.414)
-            (0.083,1.587) (0.154,1.732) (0.217,1.856)
+            (-0.423,0) (-0.353,0.506) (-0.298,0.691) (-0.252,0.824) (-0.212,0.929)
+            (-0.176,1.019) (-0.143,1.097) (-0.085,1.229) (-0.034,1.341) (0.000,1.414)
+            (0.053,1.525) (0.109,1.640) (0.143,1.710)
           };
           \addplot[AccentBlue, very thick, smooth] coordinates {
-            (-0.423,0) (-0.412,-0.192) (-0.389,-0.344) (-0.362,-0.469) (-0.333,-0.578)
-            (-0.284,-0.732) (-0.239,-0.858) (-0.164,-1.047) (-0.074,-1.254) (0.000,-1.414)
-            (0.083,-1.587) (0.154,-1.732) (0.217,-1.856)
+            (-0.423,0) (-0.353,-0.506) (-0.298,-0.691) (-0.252,-0.824) (-0.212,-0.929)
+            (-0.176,-1.019) (-0.143,-1.097) (-0.085,-1.229) (-0.034,-1.341) (0.000,-1.414)
+            (0.053,-1.525) (0.109,-1.640) (0.143,-1.710)
           };
-          \addplot[dotted, AccentTeal, thick, domain=-1.1:0] {-1.732*x};
+          \addplot[dotted, AccentTeal, thick, domain=-1.05:0] {-1.732*x};
           \node[font=\scriptsize, InkDark] at (axis cs:0,0) {$\times$};
           \node[font=\scriptsize, InkDark] at (axis cs:-1,0) {$\times$};
           \node[font=\scriptsize, InkDark] at (axis cs:-2,0) {$\times$};
           \fill[AccentAmber] (axis cs:-0.423,0) circle (1.8pt);
-          \node[below, font=\tiny, AccentAmber] at (axis cs:-0.423,-0.14) {$-0.423$};
-          \fill[AccentTeal] (axis cs:-0.333,0.578) circle (1.8pt);
-          \node[left, font=\tiny, AccentTeal] at (axis cs:-0.38,0.68) {$K=1.04$};
+          \node[below, font=\tiny, AccentAmber] at (axis cs:-0.45,-0.12) {$-0.423$};
+          \fill[AccentTeal] (axis cs:-0.334,0.578) circle (1.8pt);
+          \node[left, font=\tiny, AccentTeal] at (axis cs:-0.40,0.68) {$\zeta=0.5\;(K=1.04)$};
           \fill[AccentRed] (axis cs:0,1.414) circle (1.8pt);
-          \node[right, font=\tiny, AccentRed] at (axis cs:0.04,1.35) {$K=6$};
+          \node[right, font=\tiny, AccentRed] at (axis cs:0.05,1.35) {$K=6$};
+        \end{axis}
+      \end{tikzpicture}\par}
+      \scriptsize
+      Stable for $0 < K < 6$; critically damped at $K=0.385$.
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      {\centering
+      \begin{tikzpicture}
+        \begin{axis}[
+          width=5.6cm, height=3.45cm,
+          xlabel={\scriptsize Time $t$ (s)}, ylabel={\scriptsize Step $c(t)$},
+          xmin=0, xmax=12, ymin=-0.6, ymax=2.4,
+          xtick={0,3,6,9,12}, ytick={0,1,2},
+          tick label style={font=\tiny},
+          axis lines=left,
+          legend pos=north east,
+          legend style={font=\tiny, draw=none, fill=white, fill opacity=0.85}
+        ]
+          \addplot[AccentTeal, very thick, smooth] coordinates {
+            (0.00,0.000) (1.00,0.042) (2.00,0.186) (3.00,0.372) (4.00,0.552)
+            (5.00,0.700) (6.00,0.813) (8.00,0.943) (10.00,0.993) (12.00,1.006)
+          };
+          \addlegendentry{$K=0.5$}
+          \addplot[AccentBlue, very thick, smooth] coordinates {
+            (0.00,0.000) (1.00,0.166) (2.00,0.688) (3.00,1.190) (4.00,1.388)
+            (5.00,1.282) (6.00,1.050) (7.50,0.842) (9.00,0.914) (10.50,1.043) (12.00,1.059)
+          };
+          \addlegendentry{$K=2$}
+          \addplot[AccentAmber, thick, dashed, smooth] coordinates {
+            (0.00,0.000) (1.00,0.482) (1.50,1.097) (2.00,1.659) (2.50,1.903) (3.00,1.714)
+            (3.50,1.182) (4.00,0.563) (4.50,0.153) (5.00,0.149) (5.50,0.553) (6.00,1.172)
+            (6.50,1.707) (7.00,1.904) (7.50,1.667) (8.00,1.110) (8.50,0.501) (9.00,0.130)
+            (9.50,0.177) (10.00,0.618) (10.50,1.243) (11.00,1.751) (11.50,1.899) (12.00,1.616)
+          };
+          \addlegendentry{$K=6$ (marg.)}
+          \addplot[AccentRed, thick, dotted, smooth] coordinates {
+            (0.00,0.000) (0.50,0.144) (1.00,0.780) (1.50,1.655) (2.00,2.167) (2.50,1.868)
+            (3.00,0.854) (3.50,-0.218) (4.00,-0.534) (4.50,0.273) (5.00,1.773) (5.50,2.350)
+          };
+          \addlegendentry{$K=10$ (unst.)}
+          \addplot[InkMuted, dotted, domain=0:12] {1};
+        \end{axis}
+      \end{tikzpicture}\par}
+      \scriptsize
+      Higher $K$ speeds response and reduces $e_{ss}$, while lowering $\zeta$.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+% Frame 12: Worked Sketch 2 (Complex Poles & Finite Zero)
+\begin{frame}{Worked Sketch 2: Complex Poles \& Finite Zero (Ogata Ex.\ 6-2)}
+  \begin{columns}[T]
+    \begin{column}{0.51\textwidth}
+      \scriptsize
+      System: $G(s)H(s) = \frac{K(s+2)}{s^2+2s+3}$ (poles $-1\pm j\sqrt{2}$, zero $-2$):\\[4pt]
+      $\bullet$ \textbf{Real Axis \& Asymptote:} $(-\infty, -2]$; $n-m=1 \Rightarrow \theta_a = 180^\circ$.\\[4pt]
+      $\bullet$ \textbf{Departure Angle:} $\theta_{\text{dep}} = 180^\circ - 90^\circ + 54.7^\circ = \mathbf{144.7^\circ}$.\\[4pt]
+      $\bullet$ \textbf{Circular Locus Proof:} Expanding $\angle(s+2) - \angle(s+1-j\sqrt{2}) - \angle(s+1+j\sqrt{2}) = \pm 180^\circ$ gives
+      \cmath{\omega\big[(s_{\sigma}+2)^2 + \omega^2 - 3\big] = 0.}
+      Circle centered at $(-2,0)$ with radius $R = \sqrt{3} \approx 1.732$.\\[4pt]
+      $\bullet$ \textbf{Break-in:} $s = -2 - \sqrt{3} = \mathbf{-3.732}$ ($K = 5.464$).\\[4pt]
+      $\bullet$ \textbf{$\zeta=0.7$ Calibration:} $s^* = -1.666 + j1.700 \Rightarrow K = 1.33$.
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      {\centering
+      \begin{tikzpicture}
+        \begin{axis}[
+          width=5.4cm, height=3.3cm,
+          xlabel={\scriptsize $\sigma$}, ylabel={\scriptsize $j\omega$},
+          xmin=-4.8, xmax=0.6, ymin=-2.1, ymax=2.1,
+          xtick={-4,-3,-2,-1,0}, ytick={-1.414,0,1.414},
+          yticklabels={\scriptsize $-\sqrt{2}$, \scriptsize $0$, \scriptsize $\sqrt{2}$},
+          tick label style={font=\tiny},
+          axis lines=middle,
+          axis equal image
+        ]
+          \addplot[AccentBlue, very thick] coordinates {(-4.8,0) (-2,0)};
+          \addplot[AccentBlue, very thick, domain=54.74:305.26, samples=60]
+            ({-2 + 1.732*cos(x)}, {1.732*sin(x)});
+          \addplot[dashed, BorderGray, domain=-54.74:54.74, samples=30]
+            ({-2 + 1.732*cos(x)}, {1.732*sin(x)});
+          \addplot[dotted, AccentTeal, thick, domain=-2.2:0] {-1.02*x};
+          \node[font=\scriptsize, AccentBlue] at (axis cs:-1,1.414) {$\times$};
+          \node[font=\scriptsize, AccentBlue] at (axis cs:-1,-1.414) {$\times$};
+          \node[font=\scriptsize, AccentTeal] at (axis cs:-2,0) {$\circ$};
+          \fill[AccentAmber] (axis cs:-3.732,0) circle (1.8pt);
+          \node[above left, font=\tiny, AccentAmber] at (axis cs:-3.732,0.06) {$-3.732$};
+          \fill[AccentTeal] (axis cs:-1.666,1.700) circle (1.8pt);
+          \node[above, font=\tiny, AccentTeal] at (axis cs:-1.666,1.75) {$\zeta=0.7$};
+        \end{axis}
+      \end{tikzpicture}\par}
+      \scriptsize
+      Dashed right arc corresponds to $K < 0$ ($0^\circ$ locus).
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+% Frame 13: Effect of Adding Open-Loop Poles
+\begin{frame}{Effect of Adding Open-Loop Poles (Stefani 4.7, 5.3)}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      {\centering
+      \begin{tikzpicture}
+        \begin{axis}[
+          width=5.6cm, height=3.45cm,
+          xlabel={\scriptsize $\sigma$}, ylabel={\scriptsize $j\omega$},
+          xmin=-3.2, xmax=0.7, ymin=-1.7, ymax=1.7,
+          xtick={-3,-2,-1,0}, ytick={-1,0,1},
+          tick label style={font=\tiny},
+          axis lines=middle,
+          legend pos=north west,
+          legend style={font=\tiny, draw=none, fill=white, fill opacity=0.85}
+        ]
+          \addplot[InkMuted, dashed, very thick] coordinates {(-0.5,-1.65) (-0.5,1.65)};
+          \addlegendentry{2 poles: $0,-1$}
+          \addplot[AccentBlue, very thick, smooth] coordinates {
+            (-0.423,0) (-0.353,0.506) (-0.252,0.824) (-0.143,1.097) (0.000,1.414) (0.109,1.640)
+          };
+          \addlegendentry{$+$ pole at $-2$}
+          \addplot[AccentRed, very thick, smooth] coordinates {
+            (-0.37,0) (-0.363,0.204) (-0.318,0.384) (-0.246,0.569) (-0.162,0.734)
+            (-0.077,0.881) (0.000,1.000) (0.038,1.056)
+          };
+          \addlegendentry{$+$ pole at $-3$}
+          \addplot[AccentBlue, very thick, smooth, forget plot] coordinates {
+            (-0.423,0) (-0.353,-0.506) (-0.252,-0.824) (-0.143,-1.097) (0.000,-1.414) (0.109,-1.640)
+          };
+          \addplot[AccentRed, very thick, smooth, forget plot] coordinates {
+            (-0.37,0) (-0.363,-0.204) (-0.318,-0.384) (-0.246,-0.569) (-0.162,-0.734)
+            (-0.077,-0.881) (0.000,-1.000) (0.038,-1.056)
+          };
+          \node[font=\scriptsize, InkDark] at (axis cs:0,0) {$\times$};
+          \node[font=\scriptsize, InkDark] at (axis cs:-1,0) {$\times$};
+          \node[font=\scriptsize, AccentBlue] at (axis cs:-2,0) {$\times$};
+          \node[font=\scriptsize, AccentRed] at (axis cs:-3,0) {$\times$};
         \end{axis}
       \end{tikzpicture}\par}
     \end{column}
-  \end{columns}
-\end{frame}
-
-%----------------------------------------------------------------------
-\begin{frame}{Effect of Adding Open-Loop Poles \& Zeros (Stefani 4.7, 5.3)}
-  \begin{columns}[T]
     \begin{column}{0.48\textwidth}
-      {\centering
-      \textbf{\scriptsize Adding Poles Pushes Locus Right (Destabilizing)}\\[3pt]
-      \begin{tikzpicture}[scale=0.73]
-        \draw[->, InkDark] (-3.2,0) -- (0.9,0) node[right, font=\tiny]{$\sigma$};
-        \draw[->, InkDark] (0,-1.4) -- (0,1.5) node[above, font=\tiny]{$j\omega$};
-        \node[InkMuted, font=\scriptsize] at (0,0) {$\times$};
-        \node[InkMuted, font=\scriptsize] at (-1.1,0) {$\times$};
-        \node[AccentRed, font=\scriptsize] at (-2.2,0) {$\times$};
-        \draw[dashed, InkMuted, thick] (-0.55,-1.3) -- (-0.55,1.3);
-        \node[left, font=\tiny, InkMuted] at (-0.55,1.15) {2 poles};
-        \draw[very thick, AccentBlue] (0,0) -- (-1.1,0) (-2.2,0) -- (-3.1,0);
-        \draw[very thick, AccentBlue] (-0.45,0) .. controls (-0.45,0.6) and (-0.1,0.95) .. (0.4,1.35);
-        \draw[very thick, AccentBlue] (-0.45,0) .. controls (-0.45,-0.6) and (-0.1,-0.95) .. (0.4,-1.35);
-        \node[right, font=\tiny, AccentBlue] at (0.3,1.15) {$+$ 3rd pole};
-      \end{tikzpicture}\par}
-      \vspace{0.05cm}
-      \scriptsize
-      Adding a pole decreases $(n-m)$ asymptote angles ($90^\circ \to 60^\circ$), pulling branches toward the RHP and slowing response.
-    \end{column}
-    \begin{column}{0.48\textwidth}
-      {\centering
-      \textbf{\scriptsize Adding a Zero Pulls Locus Left (Stabilizing)}\\[3pt]
-      \begin{tikzpicture}[scale=0.73]
-        \draw[->, InkDark] (-3.2,0) -- (0.9,0) node[right, font=\tiny]{$\sigma$};
-        \draw[->, InkDark] (0,-1.4) -- (0,1.5) node[above, font=\tiny]{$j\omega$};
-        \node[InkDark, font=\scriptsize] at (0,0) {$\times$};
-        \node[InkDark, font=\scriptsize] at (-0.9,0) {$\times$};
-        \node[InkDark, font=\scriptsize] at (-2.0,0) {$\times$};
-        \node[AccentTeal, font=\scriptsize] at (-1.5,0) {$\circ$};
-        \draw[dashed, InkMuted, thick] (-0.38,0) .. controls (-0.38,0.6) and (0,0.95) .. (0.45,1.35);
-        \draw[dashed, InkMuted, thick] (-0.38,0) .. controls (-0.38,-0.6) and (0,-0.95) .. (0.45,-1.35);
-        \draw[very thick, AccentTeal] (0,0) -- (-0.9,0) (-1.5,0) -- (-2.0,0);
-        \draw[very thick, AccentTeal] (-0.38,0) .. controls (-0.38,0.8) and (-1.15,1.25) .. (-1.15,1.4);
-        \draw[very thick, AccentTeal] (-0.38,0) .. controls (-0.38,-0.8) and (-1.15,-1.25) .. (-1.15,-1.4);
-        \node[left, font=\tiny, AccentTeal] at (-1.15,1.2) {$+$ zero ($90^\circ$)};
-      \end{tikzpicture}\par}
-      \vspace{0.05cm}
-      \scriptsize
-      Adding a LHP zero moves $\sigma_a$ leftward and steepens asymptotes ($60^\circ \to 90^\circ$), stabilizing and speeding up the system.
-    \end{column}
-  \end{columns}
-\end{frame}
-
-%----------------------------------------------------------------------
-\begin{frame}{Complementary ($0^\circ$) Locus \& Conditionally Stable Systems}
-  \begin{columns}[T]
-    \begin{column}{0.49\textwidth}
-      \begin{keybox}[Positive Feedback / $K < 0$ ($1 - KG_0H = 0$, $K>0$)]
+      \begin{keybox}[Why Adding Poles Degrades Stability]
         \scriptsize
-        Angle condition becomes $\angle G_0 H = \mathbf{0^\circ \pm 360^\circ k}$:\\[3pt]
-        $\bullet$ \textbf{Real Axis:} odd $\to$ \textbf{even} number of real poles + zeros to the right.\\[2pt]
-        $\bullet$ \textbf{Asymptotes:} $\theta_a = \frac{\pm 360^\circ k}{n-m}$ ($0^\circ$ branch heads to $+\infty$).\\[2pt]
-        $\bullet$ \textbf{Departure / Arrival:} subtract from $0^\circ$ instead of $180^\circ$.
+        $\bullet$ \textbf{Smaller Asymptote Angles:} Increasing $n-m$ bends branches toward RHP ($90^\circ \to 60^\circ \to 45^\circ$).\\[4pt]
+        $\bullet$ \textbf{Lower Stability Margin:}\\
+        \;\;--\ 2 poles ($0,-1$): stable for all $K > 0$.\\
+        \;\;--\ 3 poles ($0,-1,-2$): unstable for $K > 6$.\\
+        \;\;--\ 4 poles ($0,-1,-2,-3$): unstable for $K > 10.9$ ($\omega_c = 1.0$).\\[4pt]
+        $\bullet$ \textbf{Slower Transient:} Dominant branches shift right (smaller $|\sigma|$, longer $t_s$, lower $\omega_n$).
       \end{keybox}
+      \vspace{0.06cm}
       \begin{takeaway}
         \scriptsize
-        \textbf{Conditionally Stable Systems:} Locus crosses the $j\omega$-axis multiple times $\implies$ stable only inside a finite window $K_{\min} < K < K_{\max}$.
+        Unmodeled actuator/sensor poles pull the locus right and shrink the stability margin!
       \end{takeaway}
-    \end{column}
-    \begin{column}{0.47\textwidth}
-      {\centering
-      \textbf{\scriptsize Conditionally Stable Locus ($K_{\min} < K < K_{\max}$)}\\[3pt]
-      \begin{tikzpicture}[scale=0.65]
-        \draw[->, InkDark] (-3.2,0) -- (1.0,0) node[right, font=\tiny]{$\sigma$};
-        \draw[->, InkDark] (0,-1.55) -- (0,1.65) node[above, font=\tiny]{$j\omega$};
-        \node[InkDark, font=\scriptsize] at (-0.3,0) {$\times$};
-        \node[InkDark, font=\scriptsize] at (-1.1,0) {$\times$};
-        \node[InkDark, font=\scriptsize] at (-2.4,0) {$\times$};
-        \node[AccentTeal, font=\scriptsize] at (-1.75,0) {$\circ$};
-        \draw[very thick, AccentBlue] (-0.3,0) -- (-1.1,0);
-        \draw[very thick, AccentBlue] (-1.75,0) -- (-2.4,0);
-        \draw[very thick, AccentBlue] (-0.65,0) .. controls (-0.65,0.4) and (0.3,0.45) .. (0.3,0.8)
-          .. controls (0.3,1.1) and (-0.5,1.2) .. (-0.5,1.4)
-          .. controls (-0.5,1.55) and (0.2,1.55) .. (0.65,1.65);
-        \draw[very thick, AccentBlue] (-0.65,0) .. controls (-0.65,-0.4) and (0.3,-0.45) .. (0.3,-0.8)
-          .. controls (0.3,-1.1) and (-0.5,-1.2) .. (-0.5,-1.4)
-          .. controls (-0.5,-1.55) and (0.2,-1.55) .. (0.65,-1.65);
-        \fill[AccentRed] (0,0.55) circle (1.5pt);
-        \fill[AccentTeal] (0,1.15) circle (1.5pt);
-        \fill[AccentRed] (0,1.53) circle (1.5pt);
-        \node[right, font=\tiny, AccentRed] at (0.04,0.52) {unstable};
-        \node[left, font=\tiny, AccentTeal] at (-0.05,1.02) {stable ($K_{\min}\!<\!K\!<\!K_{\max}$)};
-      \end{tikzpicture}\par}
     \end{column}
   \end{columns}
 \end{frame}
 
 %----------------------------------------------------------------------
-\begin{frame}{Root Locus for Systems with Pure Time Delay ($e^{-sT_d}$)}
+% Frame 14: Effect of Adding Open-Loop Zeros
+\begin{frame}{Effect of Adding Open-Loop Zeros (Stabilizing Shaping)}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      {\centering
+      \begin{tikzpicture}
+        \begin{axis}[
+          width=5.6cm, height=3.45cm,
+          xlabel={\scriptsize $\sigma$}, ylabel={\scriptsize $j\omega$},
+          xmin=-3.0, xmax=0.7, ymin=-2.2, ymax=2.2,
+          xtick={-2,-1,0}, ytick={-2,0,2},
+          tick label style={font=\tiny},
+          axis lines=middle,
+          legend pos=north east,
+          legend style={font=\tiny, draw=none, fill=white, fill opacity=0.85}
+        ]
+          \addplot[InkMuted, dashed, very thick, smooth] coordinates {
+            (-0.423,0) (-0.353,0.506) (-0.252,0.824) (-0.143,1.097) (0.000,1.414) (0.143,1.710)
+          };
+          \addlegendentry{Uncomp.\ 3 poles}
+          \addplot[InkMuted, dashed, very thick, smooth, forget plot] coordinates {
+            (-0.423,0) (-0.353,-0.506) (-0.252,-0.824) (-0.143,-1.097) (0.000,-1.414) (0.143,-1.710)
+          };
+          \addplot[AccentTeal, very thick, smooth] coordinates {
+            (-0.52,0) (-0.604,0.695) (-0.660,1.172) (-0.687,1.527) (-0.703,1.821) (-0.718,2.15)
+          };
+          \addlegendentry{$+$ zero at $-1.5$}
+          \addplot[AccentTeal, very thick, smooth, forget plot] coordinates {
+            (-0.52,0) (-0.604,-0.695) (-0.660,-1.172) (-0.687,-1.527) (-0.703,-1.821) (-0.718,-2.15)
+          };
+          \addplot[AccentTeal, very thick] coordinates {(-1,0) (0,0)} ;
+          \addplot[AccentTeal, very thick] coordinates {(-2,0) (-1.5,0)};
+          \node[font=\scriptsize, InkDark] at (axis cs:0,0) {$\times$};
+          \node[font=\scriptsize, InkDark] at (axis cs:-1,0) {$\times$};
+          \node[font=\scriptsize, InkDark] at (axis cs:-2,0) {$\times$};
+          \node[font=\scriptsize, AccentTeal] at (axis cs:-1.5,0) {$\circ$};
+          \draw[dotted, AccentTeal, thick] (-0.75,-2.15) -- (-0.75,2.15);
+          \node[left, font=\tiny, AccentTeal] at (-0.75,1.8) {$\sigma_a=-0.75$};
+        \end{axis}
+      \end{tikzpicture}\par}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{keybox}[Why LHP Zeros Improve Performance]
+        \scriptsize
+        Adding a zero at $s = -1.5$ to $G_0 = \frac{1}{s(s+1)(s+2)}$:\\[4pt]
+        $\bullet$ \textbf{Reduces Excess Order:} $n-m$ drops from $3 \to 2$, changing asymptotes from $\pm 60^\circ$ to $\pm 90^\circ$ at $\sigma_a = \frac{0-1-2-(-1.5)}{2} = -0.75$.\\[4pt]
+        $\bullet$ \textbf{Unconditional Stability:} Branches stay strictly inside the LHP for \emph{all} $K > 0$ (no $j\omega$ crossing).\\[4pt]
+        $\bullet$ \textbf{Faster Response:} Dominant branches bend leftward, raising both $\zeta$ and $\omega_n$.
+      \end{keybox}
+      \vspace{0.06cm}
+      \begin{takeaway}
+        \scriptsize
+        This is the geometric mechanism behind \textbf{PD} and \textbf{phase-lead} compensation!
+      \end{takeaway}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%======================================================================
+\section{Special Root Loci}
+%======================================================================
+
+% Frame 15: Complementary / Positive-Feedback Root Locus
+\begin{frame}{Complementary / Positive-Feedback Root Locus ($K < 0$, Ogata 6-4)}
   \begin{columns}[T]
     \begin{column}{0.51\textwidth}
-      \begin{keybox}[Exact Phase Lag vs.\ Pad\'e ($G_0=\frac{1}{s(s+1)},\;T_d=0.4\text{ s}$)]
+      \begin{keybox}[Modified $0^\circ$ Locus Rules ($1 - K G_0 H_0 = 0,\; K>0$)]
         \scriptsize
-        $\bullet$ \textbf{Exact Angle Condition:} along $s = \sigma + j\omega$, $e^{-sT_d}$ adds phase $-\omega T_d$ (rad), bending branches toward RHP:\\
-        $\angle G_0(s) - \omega T_d = \pm 180^\circ(2k+1)$\\
-        ($K_{\max,\text{exact}} = 2.653$ at $\omega = 1.483\text{ rad/s}$).\\[4pt]
-        $\bullet$ \textbf{1st-Order Pad\'e Approximation:}\\
-        $e^{-sT_d} \approx \frac{1 - sT_d/2}{1 + sT_d/2} = -\frac{s - 2/T_d}{s + 2/T_d}$.\\
-        Adds LHP pole $-5$ and RHP zero $+5$ (monic sign flips to $0^\circ$ rule; $K_{\max}=\frac{30}{11}\approx 2.73$ at $\omega=1.508$).
+        Angle condition is $\angle G_0 H_0 = \mathbf{0^\circ \pm 360^\circ k}$:\\[1pt]
+        $\bullet$ \textbf{Real Axis:} \textbf{even} count of real poles + zeros to right.\\[1pt]
+        $\bullet$ \textbf{Asymptotes:} $\theta_a = \frac{\pm 360^\circ k}{n - m}$ (includes $\mathbf{0^\circ}$ ray to $+\infty$).\\[1pt]
+        $\bullet$ \textbf{Dep./Arr.:} subtract angles from $\mathbf{0^\circ}$ instead of $180^\circ$.
+      \end{keybox}
+      \vspace{0.0cm}
+      \scriptsize
+      \textbf{Worked Sketch:} $G_0(s) = \frac{s+2}{(s+3)(s^2+2s+2)}$:\\
+      $\bullet$ Real axis: $[-2,+\infty)$ (0 right) and $(-\infty,-3]$ (2 right).\\
+      $\bullet$ $\theta_{\text{dep}} = 0^\circ - 26.6^\circ - 90^\circ + 45^\circ = \mathbf{-71.6^\circ}$.\\
+      $\bullet$ Break-in: $s = \mathbf{-0.803}$ ($K=1.91$); $j\omega$: $s=0$ ($K = \mathbf{3}$).
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      {\centering
+      \begin{tikzpicture}
+        \begin{axis}[
+          width=4.9cm, height=2.65cm,
+          xlabel={\scriptsize $\sigma$}, ylabel={\scriptsize $j\omega$},
+          xmin=-4.2, xmax=1.6, ymin=-1.5, ymax=1.5,
+          xtick={-3,-2,-1,0,1}, ytick={-1,0,1},
+          tick label style={font=\tiny},
+          axis lines=middle
+        ]
+          \addplot[AccentRed, very thick] coordinates {(-4.2,0) (-3,0)};
+          \addplot[AccentRed, very thick] coordinates {(-2,0) (1.5,0)};
+          \addplot[AccentRed, very thick, smooth] coordinates {
+            (-1.000,1.000) (-0.962,0.885) (-0.924,0.760) (-0.885,0.619)
+            (-0.846,0.444) (-0.813,0.212) (-0.803,0.000)
+          };
+          \addplot[AccentRed, very thick, smooth] coordinates {
+            (-1.000,-1.000) (-0.962,-0.885) (-0.924,-0.760) (-0.885,-0.619)
+            (-0.846,-0.444) (-0.813,-0.212) (-0.803,0.000)
+          };
+          \node[font=\scriptsize, InkDark] at (axis cs:-3,0) {$\times$};
+          \node[font=\scriptsize, InkDark] at (axis cs:-1,1) {$\times$};
+          \node[font=\scriptsize, InkDark] at (axis cs:-1,-1) {$\times$};
+          \node[font=\scriptsize, AccentTeal] at (axis cs:-2,0) {$\circ$};
+          \fill[AccentAmber] (axis cs:-0.803,0) circle (1.8pt);
+          \node[below, font=\tiny, AccentAmber] at (axis cs:-0.803,-0.12) {$-0.803$};
+          \fill[AccentRed] (axis cs:0,0) circle (1.8pt);
+          \node[above right, font=\tiny, AccentRed] at (axis cs:0.05,0.08) {$K=3$};
+        \end{axis}
+      \end{tikzpicture}\par}
+      \scriptsize
+      Positive feedback destabilizes via real pole at $K > 3$ (needs outer loop).
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+% Frame 16: Conditionally Stable Systems
+\begin{frame}{Conditionally Stable Systems (Multiple $j\omega$ Crossings)}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      {\centering
+      \begin{tikzpicture}
+        \begin{axis}[
+          width=5.6cm, height=3.45cm,
+          xlabel={\scriptsize $\sigma$}, ylabel={\scriptsize $j\omega$},
+          xmin=-6.5, xmax=1.0, ymin=-0.3, ymax=4.5,
+          xtick={-6,-4,-2,0}, ytick={0,1,2,3,4},
+          tick label style={font=\tiny},
+          axis lines=middle
+        ]
+          \addplot[AccentBlue, very thick] coordinates {(-6.5,0) (-6,0)};
+          \addplot[AccentBlue, very thick] coordinates {(-4,0) (0,0)};
+          \addplot[AccentBlue, very thick, smooth] coordinates {
+            (-0.700,0.714) (-0.361,0.606) (-0.193,0.787) (-0.074,1.005) (0.000,1.213)
+            (0.039,1.389) (0.061,1.727) (0.039,1.958) (0.000,2.151) (-0.067,2.405)
+            (-0.151,2.932) (-0.087,3.433) (0.000,3.755) (0.142,4.172) (0.199,4.323)
+          };
+          \addplot[AccentBlue, very thick, smooth] coordinates {
+            (-2.094,0) (-2.341,0.574) (-2.248,1.239) (-2.012,1.788) (-1.667,2.115)
+            (-1.332,2.181) (-1.143,2.071) (-1.059,1.929) (-1.000,1.732)
+          };
+          \node[font=\scriptsize, InkDark] at (axis cs:0,0) {$\times$};
+          \node[font=\scriptsize, InkDark] at (axis cs:-4,0) {$\times$};
+          \node[font=\scriptsize, InkDark] at (axis cs:-6,0) {$\times$};
+          \node[font=\scriptsize, InkDark] at (axis cs:-0.7,0.714) {$\times$};
+          \node[font=\scriptsize, AccentTeal] at (axis cs:-1,1.732) {$\circ$};
+          \fill[AccentRed] (axis cs:0,1.213) circle (1.7pt);
+          \fill[AccentTeal] (axis cs:0,2.151) circle (1.7pt);
+          \fill[AccentRed] (axis cs:0,3.755) circle (1.7pt);
+          \node[right, font=\tiny, AccentRed] at (axis cs:0.06,1.15) {$K_1=15.6$};
+          \node[right, font=\tiny, AccentTeal] at (axis cs:0.06,2.15) {$K_2=67.5$};
+          \node[right, font=\tiny, AccentRed] at (axis cs:0.06,3.75) {$K_3=163.6$};
+        \end{axis}
+      \end{tikzpicture}\par}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{keybox}[Ogata Fig.\ 6-25 (Upper-Half Plane)]
+        \scriptsize
+        \cmath{G(s) = \frac{K(s^2+2s+4)}{s(s+4)(s+6)(s^2+1.4s+1)}}
+        A branch crosses the $j\omega$-axis three times:\\[3pt]
+        $\bullet$ \textbf{Stable:} $0 < K < 15.6$ and $67.5 < K < 163.6$.\\[2pt]
+        $\bullet$ \textbf{Unstable:} $15.6 < K < 67.5$ and $K > 163.6$.
+      \end{keybox}
+      \vspace{0.06cm}
+      \begin{takeaway}
+        \scriptsize
+        \textbf{Practical Hazard:} If actuator saturation drops loop gain inside $67.5 < K < 163.6$, the system enters the unstable band $15.6 < K < 67.5$. Lead/zero compensation removes the RHP excursion.
+      \end{takeaway}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+% Frame 17: Non-Minimum-Phase Root Loci
+\begin{frame}{Non-Minimum-Phase Root Loci (RHP Zeros)}
+  \begin{columns}[T]
+    \begin{column}{0.51\textwidth}
+      \footnotesize
+      Plant with RHP zero ($T_a = 0.5\text{ s}$):
+      \cmath{G(s) = \frac{K(1 - 0.5s)}{s(s+1)} = \frac{-0.5K(s - 2)}{s(s+1)}.}
+      \begin{keybox}[Monic Sign Flip $\implies 0^\circ$ Locus]
+        \scriptsize
+        Writing $1 - 0.5K\frac{s-2}{s(s+1)} = 0$ reverses the sign, so $K>0$ obeys the \textbf{$0^\circ$ angle rule}:\\[3pt]
+        $\bullet$ Real axis: $[-1,0]$ and $[2,+\infty)$ (even-right).\\[2pt]
+        $\bullet$ Break points: $s = 2 \pm \sqrt{6} = \mathbf{-0.4495}$ ($K=0.202$) and $\mathbf{4.4495}$ ($K=19.8$).\\[2pt]
+        $\bullet$ Circle around $s=2$ of radius $\sqrt{6}$; crosses $j\omega$-axis at $\pm j\sqrt{2}$ for $\mathbf{K_{\max} = 2}$.
       \end{keybox}
     \end{column}
     \begin{column}{0.45\textwidth}
       {\centering
       \begin{tikzpicture}
         \begin{axis}[
-          width=5.3cm, height=3.1cm,
+          width=5.4cm, height=3.25cm,
           xlabel={\scriptsize $\sigma$}, ylabel={\scriptsize $j\omega$},
-          xmin=-1.6, xmax=0.6, ymin=-2.0, ymax=2.0,
-          xtick={-1,-0.5,0}, ytick={-1.5,0,1.5},
-          axis lines=middle
+          xmin=-1.6, xmax=5.2, ymin=-2.7, ymax=2.7,
+          xtick={-1,0,2,4}, ytick={-2,0,2},
+          tick label style={font=\tiny},
+          axis lines=middle,
+          axis equal image
         ]
-          \addplot[dashed, InkMuted, thick] coordinates {(-0.5,-1.9) (-0.5,1.9)};
-          \node[left, font=\tiny, InkMuted] at (axis cs:-0.52,1.6) {No delay};
+          \addplot[AccentBlue, very thick] coordinates {(-1,0) (0,0)};
+          \addplot[AccentBlue, very thick] coordinates {(2,0) (5.2,0)};
+          \addplot[AccentBlue, very thick, domain=0:360, samples=72]
+            ({2 + 2.4495*cos(x)}, {2.4495*sin(x)});
+          \node[font=\scriptsize, InkDark] at (axis cs:0,0) {$\times$};
+          \node[font=\scriptsize, InkDark] at (axis cs:-1,0) {$\times$};
+          \node[font=\scriptsize, AccentRed] at (axis cs:2,0) {$\circ$};
+          \fill[AccentAmber] (axis cs:-0.449,0) circle (1.8pt);
+          \fill[AccentRed] (axis cs:0,1.414) circle (1.8pt);
+          \node[above left, font=\tiny, AccentRed] at (axis cs:0,1.42) {$K=2$};
+        \end{axis}
+      \end{tikzpicture}\par}
+      \scriptsize
+      RHP zero limits bandwidth/gain ($K < 2$) and causes \textbf{initial undershoot} ($c(t)<0$ for small $t$) in step response.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+% Frame 18: Pure Time Delay
+\begin{frame}{Root Locus for Systems with Pure Time Delay ($e^{-sT_d}$, Stefani 4.6.3)}
+  \begin{columns}[T]
+    \begin{column}{0.51\textwidth}
+      \begin{keybox}[Exact Phase Lag vs.\ 1st-Order Pad\'e ($G_0=\frac{1}{s(s+1)},\;T_d=0.4\text{ s}$)]
+        \scriptsize
+        $\bullet$ \textbf{Exact Angle Condition:} Along $s = \sigma + j\omega$, $e^{-sT_d}$ adds phase $-\omega T_d$ rad, bending branches rightward:
+        \cmath{\angle G_0(s) - \omega T_d = \pm 180^\circ(2k+1)}
+        At $\sigma=0$: $90^\circ + \tan^{-1}\!\omega + 0.4\omega\frac{180^\circ}{\pi} = 180^\circ \Rightarrow$ $\omega_c = 1.483\text{ rad/s}$, $\mathbf{K_{\max,\text{exact}} = 2.653}$.\\[4pt]
+        $\bullet$ \textbf{1st-Order Pad\'e Approximation:}
+        \cmath{e^{-sT_d} \approx \frac{1 - sT_d/2}{1 + sT_d/2} = -\frac{s - 2/T_d}{s + 2/T_d}}
+        Adds LHP pole $-5$ and RHP zero $+5$ (monic sign flips to $0^\circ$ rule; $K_{\max} = \frac{30}{11} \approx 2.727$ at $\omega_c = 1.508\text{ rad/s}$).
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      {\centering
+      \begin{tikzpicture}
+        \begin{axis}[
+          width=5.4cm, height=3.45cm,
+          xlabel={\scriptsize $\sigma$}, ylabel={\scriptsize $j\omega$},
+          xmin=-1.35, xmax=0.55, ymin=-1.95, ymax=1.95,
+          xtick={-1,-0.5,0}, ytick={-1.5,0,1.5},
+          tick label style={font=\tiny},
+          axis lines=middle,
+          legend pos=south west,
+          legend style={font=\tiny, draw=none, fill=white, fill opacity=0.85}
+        ]
+          \addplot[InkMuted, dashed, thick] coordinates {(-0.5,-1.9) (-0.5,1.9)};
+          \addlegendentry{No delay}
           \addplot[AccentBlue, very thick] coordinates {(-1,0) (0,0)};
           \addplot[AccentBlue, very thick, smooth] coordinates {
-            (-0.48,0) (-0.429,0.329) (-0.363,0.661) (-0.283,0.916) (-0.193,1.140)
-            (-0.110,1.311) (0.000,1.508) (0.106,1.675) (0.231,1.852)
+            (-0.450,0.050) (-0.443,0.200) (-0.426,0.350) (-0.401,0.500) (-0.366,0.650)
+            (-0.322,0.800) (-0.269,0.950) (-0.206,1.100) (-0.133,1.250) (-0.050,1.400)
+            (0.043,1.550) (0.147,1.700) (0.263,1.850)
           };
-          \addplot[AccentBlue, very thick, smooth] coordinates {
-            (-0.48,0) (-0.429,-0.329) (-0.363,-0.661) (-0.283,-0.916) (-0.193,-1.140)
-            (-0.110,-1.311) (0.000,-1.508) (0.106,-1.675) (0.231,-1.852)
+          \addlegendentry{Exact $e^{-0.4s}$}
+          \addplot[AccentBlue, very thick, smooth, forget plot] coordinates {
+            (-0.450,-0.050) (-0.443,-0.200) (-0.426,-0.350) (-0.401,-0.500) (-0.366,-0.650)
+            (-0.322,-0.800) (-0.269,-0.950) (-0.206,-1.100) (-0.133,-1.250) (-0.050,-1.400)
+            (0.043,-1.550) (0.147,-1.700) (0.263,-1.850)
+          };
+          \addplot[AccentAmber, thick, densely dashed, smooth] coordinates {
+            (-0.428,0.335) (-0.362,0.667) (-0.300,0.868) (-0.243,1.021) (-0.189,1.147)
+            (-0.138,1.254) (-0.090,1.349) (-0.044,1.433) (0.001,1.509) (0.085,1.643) (0.201,1.811)
+          };
+          \addlegendentry{1st-order Pad\'e}
+          \addplot[AccentAmber, thick, densely dashed, smooth, forget plot] coordinates {
+            (-0.428,-0.335) (-0.362,-0.667) (-0.300,-0.868) (-0.243,-1.021) (-0.189,-1.147)
+            (-0.138,-1.254) (-0.090,-1.349) (-0.044,-1.433) (0.001,-1.509) (0.085,-1.643) (0.201,-1.811)
           };
           \node[font=\scriptsize, InkDark] at (axis cs:0,0) {$\times$};
           \node[font=\scriptsize, InkDark] at (axis cs:-1,0) {$\times$};
-          \fill[AccentRed] (axis cs:0,1.508) circle (1.8pt);
-          \node[right, font=\tiny, AccentRed] at (axis cs:0.04,1.45) {$K_{\max}\approx 2.73$};
+          \fill[AccentRed] (axis cs:0,1.483) circle (1.7pt);
+          \node[right, font=\tiny, AccentRed] at (axis cs:0.04,1.40) {$K_{\max}=2.65$};
         \end{axis}
       \end{tikzpicture}\par}
     \end{column}
   \end{columns}
 \end{frame}
 
-%----------------------------------------------------------------------
-\section{Root Locus Compensator Design}
+%======================================================================
+\section{Cascade Compensator Design}
+%======================================================================
 
-\begin{frame}{Compensator Design Philosophy \& Target Pole Selection}
-  When simple gain adjustment $K$ cannot meet both transient ($M_p, t_s, t_p$) and steady-state ($K_p, K_v, K_a$) specs, insert a dynamic compensator $G_c(s)$:
+% Frame 19: Compensator Design Philosophy
+\begin{frame}{Compensator Design Philosophy: Shaping vs.\ Cancellation}
+  \footnotesize
+  When simple gain adjustment $K$ cannot satisfy both transient and steady-state specs, insert a dynamic compensator $G_c(s)$:
   \vspace{0.08cm}
   \begin{columns}[T]
     \begin{column}{0.48\textwidth}
-      \begin{keybox}[Step 1: Translating Specs to $s^*$]
+      \begin{keybox}[Step 1: Translating Specs to Target Pole $s^*$]
         \scriptsize
         $\bullet$ Overshoot $M_p \implies \zeta = \frac{-\ln M_p}{\sqrt{\pi^2 + \ln^2 M_p}}$.\\[3pt]
         $\bullet$ Settling time $t_s(2\%) \implies \sigma = \zeta\omega_n \ge 4/t_s$.\\[3pt]
         $\bullet$ Peak time $t_p \implies \omega_d = \pi/t_p$.\\[3pt]
-        $\bullet$ Desired dominant poles: $\mathbf{s^* = -\sigma \pm j\omega_d}$.
+        $\bullet$ Dominant closed-loop pole target:
+        \cmath{s^* = -\sigma \pm j\omega_d.}
+        $\bullet$ Steady-state error specs $\implies$ target $K_p, K_v, K_a$ (DC gain / Type).
       \end{keybox}
     \end{column}
     \begin{column}{0.48\textwidth}
-      \begin{keybox}[Step 2: Locus Shaping vs.\ Cancellation]
+      \begin{keybox}[Step 2: Shaping vs.\ Pole--Zero Cancellation]
         \scriptsize
-        $\bullet$ \textbf{Reshaping:} Add poles/zeros so $\angle G_c(s^*)G(s^*)H(s^*) = \pm 180^\circ(2k+1)$.\\[3pt]
-        $\bullet$ \textbf{Pole-Zero Cancellation:} Simplifies order for stable LHP poles; \emph{never} cancel RHP or $j\omega$ poles (loss of internal stability!).\\[3pt]
-        $\bullet$ \textbf{Verification:} Always check non-dominant poles and closed-loop zeros on the final step response.
+        $\bullet$ \textbf{Locus Shaping:} Place poles/zeros of $G_c(s)$ so $\angle G_c(s^*)G(s^*)H(s^*) = \pm 180^\circ(2k+1)$.\\[4pt]
+        $\bullet$ \textbf{Pole--Zero Cancellation:} Canceling a stable plant pole reduces order, \emph{but}:\\
+        \;\;--\ \textbf{Never} cancel RHP or $j\omega$ poles (loss of internal stability!).\\
+        \;\;--\ Inexact cancellation leaves a slow residual mode.\\[4pt]
+        $\bullet$ \textbf{Verification:} Always check remaining poles and CL zeros on the step/ramp response.
       \end{keybox}
     \end{column}
   \end{columns}
 \end{frame}
 
 %----------------------------------------------------------------------
-\begin{frame}{Cascade PD \& Rate-Feedback Compensation}
-  \begin{columns}[T]
-    \begin{column}{0.52\textwidth}
-      \begin{keybox}[Ideal PD vs.\ Minor-Loop Rate Feedback]
-        \scriptsize
-        $\bullet$ \textbf{Cascade PD:} $G_c(s) = K_p + K_d s = K_d(s + z_c)$ adds one LHP zero ($z_c = K_p/K_d$) with \emph{no} pole, bending the root locus left without raising order.\\[3pt]
-        $\bullet$ \textbf{Practical Caveat:} Pure differentiation amplifies sensor noise $\implies$ use a lead filter $\frac{s+z_c}{s+p_c}$ or tachometer feedback.\\[3pt]
-        $\bullet$ \textbf{Rate Feedback ($K_h s$):} Increases damping without adding a closed-loop zero!
-      \end{keybox}
-    \end{column}
-    \begin{column}{0.44\textwidth}
-      {\centering
-      \textbf{\scriptsize PD Zero Bending Locus Left ($K_d(s+z_c)$)}\\[3pt]
-      \begin{tikzpicture}[scale=0.72]
-        \draw[->, InkDark] (-3.2,0) -- (0.6,0) node[right, font=\tiny]{$\sigma$};
-        \draw[->, InkDark] (0,-1.45) -- (0,1.65) node[above, font=\tiny]{$j\omega$};
-        \node[InkDark, font=\scriptsize] at (0,0) {$\times$};
-        \node[InkDark, font=\scriptsize] at (-0.8,0) {$\times$};
-        \node[AccentBlue, font=\scriptsize] at (-1.8,0) {$\circ$};
-        \node[below, font=\tiny, AccentBlue] at (-1.8,-0.08) {$-z_c$};
-        \draw[dashed, InkMuted, thick] (-0.4,-1.35) -- (-0.4,1.45);
-        \node[right, font=\tiny, InkMuted] at (-0.38,1.3) {uncomp.};
-        \draw[very thick, AccentBlue] (0,0) -- (-0.8,0) (-1.8,0) -- (-3.1,0);
-        \draw[very thick, AccentBlue] (-1.8,0) circle (1.3cm);
-        \fill[AccentAmber] (-1.3,1.2) circle (1.8pt) node[above, font=\tiny, InkDark]{$s^*$};
-      \end{tikzpicture}\par}
-    \end{column}
-  \end{columns}
-\end{frame}
-
-%----------------------------------------------------------------------
-\begin{frame}{Cascade PI \& Phase-Lag Compensation}
-  Used when transient response ($\zeta, \omega_n$) is already acceptable, but steady-state error ($K_v$ or $K_p$) is too large:
-  \vspace{0.05cm}
-  \begin{columns}[T]
-    \begin{column}{0.48\textwidth}
-      \begin{keybox}[Cascade PI ($G_c(s) = K_p \frac{s+z_c}{s}$)]
-        \scriptsize
-        $\bullet$ Pole at $s=0$ raises Type by $1$ ($e_{ss,\text{step}} \to 0$).\\[2pt]
-        $\bullet$ Place zero $z_c$ close to $0$ ($|z_c| \ll |s^*|$) so $\angle G_c(s^*) \approx 0^\circ$ and $s^*$ stays nearly unchanged.
-      \end{keybox}
-      \begin{takeaway}
-        \scriptsize
-        \textbf{Tradeoff:} Both PI and Lag add a slow closed-loop pole near $-z_c$, creating a small-amplitude long tail in the step response.
-      \end{takeaway}
-    \end{column}
-    \begin{column}{0.49\textwidth}
-      \begin{keybox}[Phase-Lag ($G_c(s) = \hat{K}_c \frac{s + 1/T}{s + 1/(\beta T)}$, $\beta > 1$)]
-        \scriptsize
-        $\bullet$ Place pole $p_c = \frac{1}{\beta T}$ and zero $z_c = \frac{1}{T}$ close together near $0$ ($0 < p_c < z_c \ll |s^*|$).\\[3pt]
-        $\bullet$ At $s^*$: $|G_c(s^*)| \approx \hat{K}_c \approx 1$ and $-5^\circ < \angle G_c(s^*) < 0^\circ$.\\[3pt]
-        $\bullet$ At DC ($s\to 0$): $G_c(0) = \hat{K}_c \beta \implies \mathbf{K_{v,\text{comp}} = \hat{K}_c \beta K_{v,\text{uncomp}}}$.
-      \end{keybox}
-    \end{column}
-  \end{columns}
-\end{frame}
-
-%----------------------------------------------------------------------
-\begin{frame}{Cascade Lead Compensation: Bisector vs.\ Pole Cancellation}
-  \begin{columns}[T]
-    \begin{column}{0.52\textwidth}
-      \begin{keybox}[$G_c(s) = K_c\frac{s+z_c}{s+p_c}$ ($0<z_c<p_c$): Two Methods]
-        \scriptsize
-        \textbf{Angle Deficiency:} $\phi = 180^\circ - \angle G(s^*)H(s^*)$.\\[3pt]
-        1. \textbf{Bisector Method (Max $\alpha \Rightarrow$ Max $K_v$):}
-        Draw horizontal ray $PA$ left from $P = s^*$ and ray $PO$ to origin; bisect $\angle APO$ with $PB$; draw rays at $\pm\phi/2$ from $PB$ to intersect $-\sigma$ at $-z_c, -p_c$.\\[3pt]
-        2. \textbf{Pole-Cancellation Method:}
-        Set $z_c$ to cancel a slow plant pole, then find $p_c$ from $\angle(s^*+p_c) = \angle(s^*+z_c) - \phi$. Lower order, smaller $K_v$.
-      \end{keybox}
-    \end{column}
-    \begin{column}{0.44\textwidth}
-      {\centering
-      \begin{tikzpicture}[scale=0.73]
-        \draw[->, InkDark] (-3.5,0) -- (0.5,0) node[right, font=\tiny]{$\sigma$};
-        \draw[->, InkDark] (0,-0.3) -- (0,1.95) node[above, font=\tiny]{$j\omega$};
-        \coordinate (P) at (-1.2,1.55);
-        \coordinate (O) at (0,0);
-        \draw[dotted, InkDark] (P) -- (-3.4,1.55) node[left, font=\tiny]{$A$};
-        \draw[dotted, InkDark] (P) -- (O);
-        \draw[dashed, AccentAmber] (P) -- (-2.25,-0.25) node[below, font=\tiny]{$B$ (bisector)};
-        \draw[AccentTeal, thick] (P) -- (-1.35,0);
-        \draw[AccentBlue, thick] (P) -- (-2.9,0);
-        \fill[AccentRed] (P) circle (2pt) node[above right, font=\tiny, InkDark]{$P=s^*$};
-        \node[AccentTeal, font=\scriptsize] at (-1.35,0) {$\circ$};
-        \node[AccentBlue, font=\scriptsize] at (-2.9,0) {$\times$};
-        \node[below, font=\tiny, AccentTeal] at (-1.35,-0.08) {$-z_c$};
-        \node[below, font=\tiny, AccentBlue] at (-2.9,-0.08) {$-p_c$};
-        \node[font=\tiny, AccentAmber] at (-1.8,0.65) {$\phi/2$};
-        \node[font=\tiny, AccentAmber] at (-1.35,0.65) {$\phi/2$};
-      \end{tikzpicture}\par}
-      \scriptsize
-      Magnitude condition fixes $K_c = \frac{|s^*+p_c|}{|s^*+z_c||G(s^*)H(s^*)|}$.
-    \end{column}
-  \end{columns}
-\end{frame}
-
-%----------------------------------------------------------------------
-\begin{frame}{Worked Lead Design: $G(s) = \frac{1}{s(s+2)}$ at $s^* = -2 + j2\sqrt{3}$}
-  Design $G_c(s) = K_c\frac{s+z_c}{s+p_c}$ for $\zeta = 0.5$, $\omega_n = 4\text{ rad/s}$ ($s^* = -2 + j2\sqrt{3}$):\\
-  \scriptsize
-  \textbf{Angle Deficiency:} $\angle G(s^*) = -\angle(-2+j2\sqrt{3}) - \angle(j2\sqrt{3}) = -120^\circ - 90^\circ = -210^\circ \implies \mathbf{\phi = 30^\circ}$.
-  \vspace{0.08cm}
-  \begin{columns}[T]
-    \begin{column}{0.48\textwidth}
-      \begin{keybox}[Method A: Pole Cancellation ($z_c = 2$)]
-        \scriptsize
-        $\bullet$ $\angle(s^*+2) = 90^\circ \Rightarrow \angle(s^*+p_c) = 60^\circ$.\\[2pt]
-        $\bullet$ $\tan 60^\circ = \frac{2\sqrt{3}}{p_c - 2} = \sqrt{3} \implies p_c = 4$.\\[2pt]
-        $\bullet$ $K_c = |s^*||s^*+4| = 4 \cdot 4 = 16$:\\[3pt]
-        {\centering $G_c(s) = 16\,\frac{s+2}{s+4}$,\quad $K_v = 4.00\text{ s}^{-1}$.\par}
-      \end{keybox}
-    \end{column}
-    \begin{column}{0.48\textwidth}
-      \begin{keybox}[Method B: Bisector ($\angle APO = 120^\circ$)]
-        \scriptsize
-        $\bullet$ Bisector at $60^\circ$ below $-\sigma$; $\pm 15^\circ$ rays give angles $75^\circ$ ($z_c$) and $45^\circ$ ($p_c$):\\[2pt]
-        $\bullet$ $z_c = 2 + \frac{2\sqrt{3}}{\tan 75^\circ} = 2.928$,\; $p_c = 2 + \frac{2\sqrt{3}}{\tan 45^\circ} = 5.464$.\\[2pt]
-        $\bullet$ $K_c = \frac{|s^*||s^*+2||s^*+5.464|}{|s^*+2.928|} = 18.93$:\\[3pt]
-        {\centering $G_c(s) = 18.93\,\frac{s+2.928}{s+5.464}$,\quad $K_v = \mathbf{5.07\text{ s}^{-1}}$.\par}
-      \end{keybox}
-    \end{column}
-  \end{columns}
-\end{frame}
-
-%----------------------------------------------------------------------
-\begin{frame}{Cascade Lag-Lead Compensation (Ogata Sec.\ 6-8)}
-  \begin{columns}[T]
-    \begin{column}{0.48\textwidth}
-      \begin{keybox}[Two-Stage Form ($\gamma,\beta>1$, $\gamma\neq\beta$)]
-        \scriptsize
-        $G_c(s) = K_c \left(\frac{s + 1/T_1}{s + \gamma/T_1}\right)\left(\frac{s + 1/T_2}{s + 1/(\beta T_2)}\right)$\\[4pt]
-        1. Locate desired $s^*$ from transient specs; find $\phi$.\\
-        2. Design \textbf{lead} $(T_1, \gamma, K_c)$ to supply $\phi$ and satisfy $|K_c \frac{s^*+1/T_1}{s^*+\gamma/T_1} G(s^*)| = 1$.\\
-        3. Solve for $\beta$ from $K_v = \lim_{s\to 0} s K_c \frac{\beta}{\gamma} G(s)$.\\
-        4. Pick large $T_2$ so $|\text{lag}(s^*)| \approx 1$ and $-5^\circ < \angle\text{lag}(s^*) < 0^\circ$.
-      \end{keybox}
-    \end{column}
-    \begin{column}{0.49\textwidth}
-      \begin{keybox}[Worked Example (Ogata Ex.\ 6-8)]
-        \scriptsize
-        Plant $G(s) = \frac{4}{s(s+0.5)}$ ($K_v=8$, $\zeta=0.125$, $\omega_n=2$).\\
-        Specs: $\zeta=0.5$, $\omega_n=5$ ($s^*=-2.5+j4.33$), $K_v = 80$.\\[3pt]
-        $\bullet$ $\angle G(s^*) = -235^\circ \implies \phi = 55^\circ$.\\
-        $\bullet$ Cancel $s+0.5$ ($T_1=2$): $\gamma/T_1 = 5.02$ ($\gamma=10.04$), $K_c = 6.26$.\\
-        $\bullet$ $K_v = 6.26\frac{\beta}{10.04}(8) = 80 \implies \beta = 16.04$.\\
-        $\bullet$ Pick $T_2 = 5$ ($\frac{1}{\beta T_2} = 0.01247$, phase $-2.1^\circ$):\\[2pt]
-        $G_c(s) = 6.26\,\frac{(s+0.5)(s+0.2)}{(s+5.02)(s+0.01247)}$.
-      \end{keybox}
-    \end{column}
-  \end{columns}
-\end{frame}
-
-%----------------------------------------------------------------------
-\begin{frame}{Parallel / Minor-Loop Compensation (Ogata Sec.\ 6-9)}
-  \begin{columns}[T]
-    \begin{column}{0.48\textwidth}
-      \begin{keybox}[Equivalent Single-Loop Characteristic Eq.]
-        \scriptsize
-        Inner feedback $G_c(s)$ around $G_2(s)$ gives:\\[3pt]
-        $1 + G_1 G_2 H + G_2 G_c = 0 \iff \mathbf{1 + G_c(s)\,G_f(s) = 0}$,\\[3pt]
-        where $G_f(s) = \frac{G_2(s)}{1 + G_1(s)G_2(s)H(s)}$ is fixed.\\[4pt]
-        Since $G_c(s)$ enters linearly, standard root-locus design applies directly to $G_c(s) G_f(s)$!
-      \end{keybox}
-    \end{column}
-    \begin{column}{0.49\textwidth}
-      \begin{keybox}[Worked Tachometer Example (Ogata Ex.\ 6-10)]
-        \scriptsize
-        $G_1 = 1$, $G_2 = \frac{20}{s(s+1)(s+4)}$, $H = 1$, inner loop $G_c(s) = k s$:\\[3pt]
-        $\bullet$ Char.\ eq.: $s(s+1)(s+4) + 20(1 + ks) = 0$.\\[2pt]
-        $\bullet$ Rewrite with $K = 20k$:
-        $1 + \frac{Ks}{(s+5)(s^2+4)} = 0$.\\[2pt]
-        $\bullet$ \textbf{Key Benefit:} Open-loop zero at $s=0$ bends the locus left without introducing a closed-loop zero! ($\zeta=0.4 \Rightarrow k=0.449$ or $1.413$.)
-      \end{keybox}
-    \end{column}
-  \end{columns}
-\end{frame}
-
-%----------------------------------------------------------------------
-\begin{frame}{Algebraic Pole Placement (Stefani Sec.\ 5.12)}
+% Frame 20: Cascade PD Compensation
+\begin{frame}{Cascade PD Compensation: Geometry \& Transient Speedup}
   \begin{columns}[T]
     \begin{column}{0.51\textwidth}
-      \begin{keybox}[Diophantine Polynomial Equation]
+      \begin{keybox}[Ideal PD Controller: $G_c(s) = K_p + K_d s = K_d(s + z_c)$]
         \scriptsize
-        Given strictly proper plant $G_p(s) = \frac{B(s)}{A(s)}$ ($\deg A = n$, coprime $A, B$) and proper compensator $G_c(s) = \frac{Q(s)}{P(s)}$ ($\deg P = n-1$):\\[4pt]
-        $\bullet$ Closed-loop characteristic polynomial:\\[2pt]
-        $A(s)P(s) + B(s)Q(s) = A_{\text{des}}(s)$\; ($\deg A_{\text{des}} = 2n-1$).\\[4pt]
-        $\bullet$ Matching the $2n$ coefficients produces a nonsingular Sylvester linear system for $(P, Q)$.
+        $\bullet$ Adds \textbf{one LHP zero} at $s = -z_c = -K_p/K_d$ with \emph{no finite pole}.\\[1.5pt]
+        $\bullet$ Supplies positive phase angle $\phi = \angle(s^* + z_c) > 0$:
+        \cmath{z_c = \sigma + \frac{\omega_d}{\tan(\theta_{\text{req}})} \quad\text{places } s^* \text{ on the locus.}}
+        $\bullet$ \textbf{Effect:} Bends root locus leftward $\implies$ faster $t_r, t_s$, higher $\omega_n$, wider stability margin.
+      \end{keybox}
+      \vspace{0.01cm}
+      \begin{takeaway}
+        \scriptsize
+        \textbf{Practical Caveats:} (1) Pure derivative amplifies sensor noise ($\implies$ use causal lead $\frac{s+z_c}{s+p_c}$); (2) $G_c(s)$ adds a CL zero at $-z_c$, increasing overshoot!
+      \end{takeaway}
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      {\centering
+      \textbf{\scriptsize PD Zero Bending Locus Left ($G_0 = \frac{1}{s(s+1)}$)}\\[2pt]
+      \begin{tikzpicture}[scale=0.66]
+        \draw[->, InkDark] (-3.5,0) -- (0.6,0) node[right, font=\tiny]{$\sigma$};
+        \draw[->, InkDark] (0,-1.55) -- (0,1.65) node[above, font=\tiny]{$j\omega$};
+        \node[InkDark, font=\scriptsize] at (0,0) {$\times$};
+        \node[InkDark, font=\scriptsize] at (-1.0,0) {$\times$};
+        \node[AccentBlue, font=\scriptsize] at (-1.8,0) {$\circ$};
+        \node[below, font=\tiny, AccentBlue] at (-1.8,-0.08) {$-z_c$};
+        \node[below, font=\tiny] at (0.12,-0.08) {$0$};
+        \node[below, font=\tiny] at (-1.0,-0.08) {$-1$};
+        \draw[dashed, InkMuted, thick] (-0.5,-1.45) -- (-0.5,1.5);
+        \node[right, font=\tiny, InkMuted] at (-0.48,1.35) {uncomp.};
+        \draw[very thick, AccentBlue] (0,0) -- (-1.0,0) (-2.85,0) -- (-3.4,0);
+        \draw[very thick, AccentBlue] (-1.8,0) circle (1.05cm);
+        \fill[AccentAmber] (-1.35,0.95) circle (2.0pt) node[above, font=\tiny, InkDark]{$s^*$};
+        \draw[dotted, AccentAmber, thick] (0,0) -- (-1.35,0.95);
+      \end{tikzpicture}\par}
+      \scriptsize
+      With $z_c=1.8$, the complex locus forms a circle around $-1.8$ of radius $\sqrt{1.8(0.8)} = 1.20$.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+% Frame 21: Rate-Feedback (Parallel Tachometer) PD Compensation
+\begin{frame}{Rate-Feedback (Parallel Tachometer) PD Compensation}
+  \begin{columns}[T]
+    \begin{column}{0.51\textwidth}
+      {\centering
+      \begin{tikzpicture}[node distance=0.45cm]
+        \node (r) {\scriptsize $R(s)$};
+        \node[sum, right=0.38cm of r] (s1) {};
+        \node[smallblock, right=0.38cm of s1] (Kp) {$K$};
+        \node[sum, right=0.38cm of Kp] (s2) {};
+        \node[smallblock, right=0.38cm of s2] (G) {$G_p(s)$};
+        \node[right=0.45cm of G] (c) {\scriptsize $C(s)$};
+        \node[smallblock, below=0.22cm of Kp] (Kt) {$K_t s$};
+        \draw[ctrl] (r) -- (s1);
+        \draw[ctrl] (s1) -- (Kp);
+        \draw[ctrl] (Kp) -- (s2);
+        \draw[ctrl] (s2) -- (G);
+        \draw[ctrl] (G) -- (c);
+        \coordinate (tap) at ($(G.east)+(0.22,0)$);
+        \draw[ctrl] (tap) |- (Kt.east);
+        \draw[ctrl] (Kt.west) -| (s2.south);
+        \draw[ctrl] (tap) -- ++(0,-0.74) -| (s1.south);
+        \node[font=\tiny] at ($(s1.west)+(-0.14,0.16)$) {$+$};
+        \node[font=\tiny] at ($(s1.south)+(-0.16,-0.14)$) {$-$};
+        \node[font=\tiny] at ($(s2.west)+(-0.14,0.16)$) {$+$};
+        \node[font=\tiny] at ($(s2.south)+(-0.16,-0.14)$) {$-$};
+      \end{tikzpicture}\par}
+      \vspace{0.01cm}
+      \begin{keybox}[Equivalent Transfer Functions ($G_p = \frac{1}{s(s+a)}$)]
+        \scriptsize
+        \cmath{T_{\text{tach}}(s) = \frac{K}{s^2 + (a + K_t)s + K},\qquad T_{\text{PD}}(s) = \frac{K(1 + K_d s)}{s^2 + (a + K K_d)s + K}.}
       \end{keybox}
     \end{column}
     \begin{column}{0.45\textwidth}
-      \begin{keybox}[Design Properties]
+      \begin{keybox}[Why Rate Feedback Beats Cascade PD]
         \scriptsize
-        $\bullet$ \textbf{Full Pole Assignment:} All $2n-1$ closed-loop poles can be placed arbitrarily (e.g., to an optimal ITAE polynomial).\\[4pt]
-        $\bullet$ \textbf{No RHP Cancellation:} Avoids unstable pole-zero cancellation inside the loop.\\[4pt]
-        $\bullet$ \textbf{Note:} Closed-loop zeros of $T(s) = \frac{B(s)Q(s)}{A_{\text{des}}(s)}$ come from $B(s)$ and $Q(s)$ and still shape overshoot.
+        $\bullet$ \textbf{Same Poles:} Choosing $K_t = K K_d$ gives the identical characteristic polynomial.\\[1pt]
+        $\bullet$ \textbf{No CL Zero:} $T_{\text{tach}}(s)$ has \emph{no finite zero}, avoiding the overshoot spike of cascade PD.\\[1pt]
+        $\bullet$ \textbf{No Derivative Kick:} Step commands in $R(s)$ are never differentiated; rate is sensed directly.
+      \end{keybox}
+      \vspace{0.0cm}
+      \begin{takeaway}
+        \scriptsize
+        Tachometer feedback boosts damping without altering forward DC gain, slightly reducing $K_v = \frac{K}{a+K_t}$.
+      \end{takeaway}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+% Frame 22: Cascade PI Compensation
+\begin{frame}{Cascade PI Compensation}
+  \begin{columns}[T]
+    \begin{column}{0.51\textwidth}
+      \begin{keybox}[PI Controller: $G_c(s) = K_p + \frac{K_i}{s} = K_p\frac{s + z_c}{s}$]
+        \scriptsize
+        $\bullet$ \textbf{Purpose:} Raises system \textbf{Type by $1$} ($e_{ss,\text{step}} \to 0$, or finite $e_{ss,\text{ramp}}$ for Type 0) when transient response is already acceptable.\\[4pt]
+        $\bullet$ \textbf{Placement Rule:} Choose $z_c = K_i/K_p$ close to $0$ ($z_c \ll |s^*|$) so at the dominant pole $s^*$:
+        \cmath{\left|\frac{s^* + z_c}{s^*}\right| \approx 1, \qquad -5^\circ < \angle\frac{s^* + z_c}{s^*} < 0^\circ.}
+        Then $s^*$ and the transient speed remain nearly unchanged.
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      {\centering
+      \begin{tikzpicture}[scale=0.74]
+        \draw[->, InkDark] (-3.3,0) -- (0.6,0) node[right, font=\tiny]{$\sigma$};
+        \draw[->, InkDark] (0,-0.45) -- (0,2.05) node[above, font=\tiny]{$j\omega$};
+        \node[InkDark, font=\scriptsize] at (0,0) {$\times$};
+        \node[AccentBlue, font=\scriptsize] at (-0.28,0) {$\circ$};
+        \node[InkDark, font=\scriptsize] at (-2.2,0) {$\times$};
+        \node[below, font=\tiny] at (0.12,-0.08) {$0$};
+        \node[below, font=\tiny, AccentBlue] at (-0.36,-0.08) {$-z_c$};
+        \node[below, font=\tiny] at (-2.2,-0.08) {$-p_1$};
+        \coordinate (s) at (-1.1,1.6);
+        \fill[AccentAmber] (s) circle (2.2pt) node[above right, font=\tiny, InkDark]{$s^*$};
+        \draw[dashed, InkMuted] (0,0) -- (s);
+        \draw[dashed, AccentBlue] (-0.28,0) -- (s);
+        \draw[AccentRed, thick] (-0.28,0) -- (0,0);
+        \node[above, font=\tiny, AccentRed] at (-0.14,0.12) {slow dipole};
+      \end{tikzpicture}\par}
+      \vspace{0.08cm}
+      \begin{takeaway}
+        \scriptsize
+        \textbf{Slow Tail Tradeoff:} The pole at $s=0$ creates a closed-loop pole just right of $-z_c$, producing a small-amplitude, slowly decaying tail in the step response.
+      \end{takeaway}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+% Frame 23: Cascade Phase-Lag Compensation Theory
+\begin{frame}{Cascade Phase-Lag Compensation Theory (Ogata Sec.\ 6-7)}
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+      \begin{keybox}[Phase-Lag Compensator ($\beta > 1$)]
+        \scriptsize
+        \cmath{G_c(s) = \hat{K}_c\,\frac{s + z_c}{s + p_c} = \hat{K}_c\,\frac{s + 1/T}{s + 1/(\beta T)}, \qquad \beta = \frac{z_c}{p_c} > 1.}
+        \textbf{Core Idea:} Place $0 < p_c < z_c \ll |s^*|$ close together near $0$ so the locus near $s^*$ barely shifts:\\[3pt]
+        $\bullet$ At $s^*$: $|G_c(s^*)| \approx \hat{K}_c \approx 1$ and $-5^\circ < \angle G_c(s^*) < 0^\circ$.\\[3pt]
+        $\bullet$ At DC ($s\to 0$): $G_c(0) = \hat{K}_c\beta$, boosting error constant:
+        \cmath{K_{v,\text{comp}} = \lim_{s\to 0} s\,G_c(s)G(s) = \hat{K}_c\,\beta\,K_{v,\text{uncomp}}.}
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \begin{keybox}[Root-Locus Design Procedure]
+        \scriptsize
+        1.\ Locate $s^*$ on the uncompensated locus meeting transient specs ($\zeta, \omega_n$).\\[4pt]
+        2.\ Find required boost $\beta \approx K_{v,\text{req}} / K_{v,\text{uncomp}}$.\\[4pt]
+        3.\ Choose $z_c = 1/T$ small ($z_c \le 0.1|s^*|$) and $p_c = z_c/\beta$; verify $-5^\circ < \angle\frac{s^*+z_c}{s^*+p_c} < 0^\circ$.\\[4pt]
+        4.\ Re-locate dominant poles on the new locus for the same $\zeta$; compute $\hat{K}_c \approx 1$ from the magnitude condition.
       \end{keybox}
     \end{column}
   \end{columns}
 \end{frame}
 
 %----------------------------------------------------------------------
-\begin{frame}{Worked Lag Design Comparison (Ogata Ex.\ 6-7)}
-  Plant $G(s) = \frac{1.06}{s(s+1)(s+2)}$ ($\zeta=0.491,\; K_v = 0.53\text{ s}^{-1}$) $\to$ Lag $G_c(s) = 0.966\,\frac{s+0.05}{s+0.005}$ ($K_v = 5.12\text{ s}^{-1}$):
-  \vspace{0.03cm}
+% Frame 24: Worked Lag Design Example (Ogata Ex. 6-7)
+\begin{frame}{Worked Lag Design Example (Ogata Ex.\ 6-7)}
+  \scriptsize
+  Plant $G(s) = \frac{1.06}{s(s+1)(s+2)}$ has $s^* = -0.3307 \pm j0.5864$ ($\zeta=0.491$, $K_v = 0.53\text{ s}^{-1}$). Target: $K_v \ge 5\text{ s}^{-1}$ ($\approx 10\times$ boost) with $\zeta = 0.491$ preserved $\implies$ choose $\beta = 10$, $z_c = 0.05$, $p_c = 0.005$ ($\angle G_c(s^*) \approx -3.8^\circ$):\; $G_c(s) = 0.966\,\frac{s+0.05}{s+0.005}$ gives $s^* = -0.31 \pm j0.55$, $K_v = \mathbf{5.12\text{ s}^{-1}}$.
+  \vspace{0.06cm}
   \begin{columns}[T]
     \begin{column}{0.48\textwidth}
       {\centering
       \begin{tikzpicture}
         \begin{axis}[
-          width=5.5cm, height=3.05cm,
+          width=5.5cm, height=3.2cm,
           xlabel={\scriptsize Time $t$ (s)}, ylabel={\scriptsize Step $c(t)$},
-          xmin=0, xmax=40, ymin=0, ymax=1.35,
+          xmin=0, xmax=40, ymin=0, ymax=1.38,
           xtick={0,10,20,30,40}, ytick={0,0.5,1,1.25},
+          tick label style={font=\tiny},
           axis lines=left,
           legend pos=south east,
-          legend style={font=\tiny, draw=none, fill=none}
+          legend style={font=\tiny, draw=none, fill=white, fill opacity=0.85}
         ]
           \addplot[InkMuted, dashed, very thick, smooth] coordinates {
             (0,0.000) (1,0.088) (2,0.383) (3,0.728) (4,0.992) (5,1.131) (6,1.161) (7,1.125)
-            (8,1.067) (10,0.984) (12,0.976) (15,1.001) (20,1.000) (25,1.000) (30,1.000) (40,1.000)
+            (8,1.067) (10,0.984) (12,0.976) (15,1.001) (20,1.000) (30,1.000) (40,1.000)
           };
           \addlegendentry{Uncompensated}
           \addplot[AccentBlue, very thick, smooth] coordinates {
             (0,0.000) (1,0.086) (2,0.381) (3,0.739) (4,1.030) (5,1.200) (6,1.256) (7,1.233)
-            (8,1.173) (10,1.062) (12,1.027) (15,1.043) (20,1.038) (25,1.027) (30,1.021) (35,1.016) (40,1.012)
+            (8,1.173) (10,1.062) (12,1.027) (15,1.043) (20,1.038) (25,1.027) (30,1.021) (40,1.012)
           };
           \addlegendentry{Lag Comp.}
           \addplot[dotted, InkDark, domain=0:40] {1};
         \end{axis}
       \end{tikzpicture}\par}
       \scriptsize
-      Slow dipole ($p=-0.055,\; z=-0.05$) adds a small long tail.
+      Slow pole ($-0.0549$) near zero ($-0.05$) adds a small long tail.
     \end{column}
     \begin{column}{0.48\textwidth}
       {\centering
       \begin{tikzpicture}
         \begin{axis}[
-          width=5.5cm, height=3.05cm,
+          width=5.5cm, height=3.2cm,
           xlabel={\scriptsize Time $t$ (s)}, ylabel={\scriptsize Ramp $c(t)$},
           xmin=0, xmax=30, ymin=0, ymax=30,
           xtick={0,10,20,30}, ytick={0,10,20,30},
+          tick label style={font=\tiny},
           axis lines=left,
           legend pos=north west,
-          legend style={font=\tiny, draw=none, fill=none}
+          legend style={font=\tiny, draw=none, fill=white, fill opacity=0.85}
         ]
           \addplot[InkDark, dotted, thick, domain=0:30] {x};
           \addlegendentry{Input $r(t)=t$}
@@ -596,9 +1080,424 @@
         \end{axis}
       \end{tikzpicture}\par}
       \scriptsize
-      Steady-state ramp error shrinks by $\approx 10\times$!
+      Steady-state ramp error shrinks by $\approx 9.7\times$!
     \end{column}
   \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+% Frame 25: Cascade Phase-Lead Compensation: Cancellation vs. Bisector
+\begin{frame}{Cascade Phase-Lead: Pole Cancellation vs.\ Bisector Method}
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+      \begin{keybox}[Lead Network $G_c(s) = K_c\frac{s+z_c}{s+p_c}$,\; $\gamma = \frac{p_c}{z_c} = \frac{1}{\alpha} > 1$]
+        \scriptsize
+        \textbf{Angle Deficiency:} $\phi = 180^\circ - \angle G(s^*)H(s^*)$ (supplied by $G_c$ at $s^*$).\\[4pt]
+        \textbf{1.\ Bisector Method} (maximizes $\alpha = z_c/p_c \Rightarrow$ largest $K_v$):
+        From $P = s^*$, draw horizontal ray $PA$ (left) and ray $PO$ to origin; bisect $\angle APO$ with $PB$; rays at $\pm \phi/2$ around $PB$ hit $-\sigma$ at $-z_c, -p_c$.\\[4pt]
+        \textbf{2.\ Pole-Cancellation Method:}
+        Set $z_c$ to cancel a slow LHP plant pole, then solve $\angle(s^*+p_c) = \angle(s^*+z_c) - \phi$. Lower order, smaller $K_v$.
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      {\centering
+      \begin{tikzpicture}[scale=0.76]
+        \draw[->, InkDark] (-3.5,0) -- (0.55,0) node[right, font=\tiny]{$\sigma$};
+        \draw[->, InkDark] (0,-0.35) -- (0,2.0) node[above, font=\tiny]{$j\omega$};
+        \coordinate (P) at (-1.2,1.58);
+        \coordinate (O) at (0,0);
+        \draw[dotted, InkDark] (P) -- (-3.4,1.58) node[left, font=\tiny]{$A$};
+        \draw[dotted, InkDark] (P) -- (O) node[below right, font=\tiny]{$O$};
+        \draw[dashed, AccentAmber] (P) -- (-2.28,-0.25) node[below, font=\tiny]{$B$ (bisector)};
+        \draw[AccentTeal, thick] (P) -- (-1.35,0);
+        \draw[AccentBlue, thick] (P) -- (-2.95,0);
+        \fill[AccentRed] (P) circle (2pt) node[above right, font=\tiny, InkDark]{$P=s^*$};
+        \node[AccentTeal, font=\scriptsize] at (-1.35,0) {$\circ$};
+        \node[AccentBlue, font=\scriptsize] at (-2.95,0) {$\times$};
+        \node[below, font=\tiny, AccentTeal] at (-1.32,-0.08) {$-z_c$};
+        \node[below, font=\tiny, AccentBlue] at (-2.95,-0.08) {$-p_c$};
+        \node[font=\tiny, AccentAmber] at (-1.92,0.62) {$\phi/2$};
+        \node[font=\tiny, AccentAmber] at (-1.42,0.62) {$\phi/2$};
+      \end{tikzpicture}\par}
+      \vspace{0.06cm}
+      \scriptsize
+      Magnitude condition sets $K_c = \frac{|s^*+p_c|}{|s^*+z_c||G(s^*)H(s^*)|}$.\\
+      (If $\phi > 60^\circ$, cascade two lead stages.)
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+% Frame 26: Worked Lead Design 1: G(s) = 1/[s(s+2)]
+\begin{frame}{Worked Lead Design 1: $G(s) = \frac{1}{s(s+2)}$ (Bisector vs.\ Cancellation)}
+  \scriptsize
+  Specs: $\zeta = 0.5$, $\omega_n = 4\text{ rad/s} \implies s^* = -2 + j2\sqrt{3}$.\quad
+  Angle check: $\angle G(s^*) = -120^\circ - 90^\circ = -210^\circ \implies \mathbf{\phi = 30^\circ}$.
+  \vspace{0.08cm}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{keybox}[Method A: Pole Cancellation ($z_c = 2$)]
+        \scriptsize
+        $\bullet$ $\angle(s^*+2) = 90^\circ \implies \angle(s^*+p_c) = 90^\circ - 30^\circ = 60^\circ$.\\[3pt]
+        $\bullet$ $\tan 60^\circ = \frac{2\sqrt{3}}{p_c - 2} = \sqrt{3} \implies p_c = 4$.\\[3pt]
+        $\bullet$ $K_c = |s^*||s^*+4| = 4 \cdot 4 = 16$:
+        \cmath{G_c(s) = 16\,\frac{s+2}{s+4}, \qquad K_v = \mathbf{4.00\text{ s}^{-1}}.}
+        $\bullet$ Exact 2nd-order closed-loop: $T(s) = \frac{16}{s^2+4s+16}$.
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{keybox}[Method B: Bisector ($\angle APO = 120^\circ$)]
+        \scriptsize
+        $\bullet$ Bisector at $60^\circ$ below $-\sigma$; $\pm 15^\circ$ rays give $75^\circ$ ($z_c$) and $45^\circ$ ($p_c$):\\[3pt]
+        $\bullet$ $z_c = 2 + \frac{2\sqrt{3}}{\tan 75^\circ} = 2.928$,\quad $p_c = 2 + \frac{2\sqrt{3}}{\tan 45^\circ} = 5.464$.\\[3pt]
+        $\bullet$ $K_c = \frac{|s^*||s^*+2||s^*+5.464|}{|s^*+2.928|} = 18.93$:
+        \cmath{G_c(s) = 18.93\,\frac{s+2.928}{s+5.464}, \qquad K_v = \mathbf{5.07\text{ s}^{-1}}.}
+        $\bullet$ Bisector achieves $+27\%$ higher $K_v$ (smaller ramp error)!
+      \end{keybox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+% Frame 27: Worked Lead Design 2: Ogata Ex. 6-6
+\begin{frame}{Worked Lead Design 2: $G(s) = \frac{10}{s(s+1)}$ (Ogata Ex.\ 6-6)}
+  \begin{columns}[T]
+    \begin{column}{0.49\textwidth}
+      \scriptsize
+      Uncompensated: $s = -0.5 \pm j3.12$ ($\zeta=0.158$, $K_v = 10$).\\
+      Target: $\zeta = 0.5$, $\omega_n = 3 \implies s^* = -1.5 + j2.598$.\\
+      Angle deficiency: $180^\circ - 120^\circ - 100.89^\circ = -40.89^\circ \Rightarrow \mathbf{\phi = 40.89^\circ}$.
+      \vspace{0.06cm}
+      \begin{keybox}[Two Lead Designs]
+        \scriptsize
+        \textbf{Method 1 (Bisector, $\alpha = 0.418$):}
+        \cmath{G_{c1}(s) = 1.229\,\frac{s+1.943}{s+4.646},\quad K_v = 5.14\text{ s}^{-1}}
+        (3rd CL pole at $-2.65$, near zero $-1.943$).\\[4pt]
+        \textbf{Method 2 (Cancel $s+1$):}
+        \cmath{G_{c2}(s) = 0.9\,\frac{s+1}{s+3},\quad K_v = 3.00\text{ s}^{-1}}
+        (pure 2nd-order $T(s) = \frac{9}{s^2+3s+9}$).
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      {\centering
+      \begin{tikzpicture}
+        \begin{axis}[
+          width=5.5cm, height=3.4cm,
+          xlabel={\scriptsize Time $t$ (s)}, ylabel={\scriptsize Step $c(t)$},
+          xmin=0, xmax=5.0, ymin=0, ymax=1.75,
+          xtick={0,1,2,3,4,5}, ytick={0,0.5,1,1.5},
+          tick label style={font=\tiny},
+          axis lines=left,
+          legend pos=north east,
+          legend style={font=\tiny, draw=none, fill=white, fill opacity=0.85}
+        ]
+          \addplot[InkMuted, dotted, very thick, smooth] coordinates {
+            (0.00,0.000) (0.20,0.181) (0.40,0.617) (0.60,1.108) (0.80,1.472) (1.00,1.605)
+            (1.20,1.501) (1.40,1.241) (1.60,0.943) (1.80,0.720) (2.00,0.635) (2.40,0.849)
+            (2.80,1.167) (3.20,1.188) (3.60,0.986) (4.00,0.867) (4.60,1.007) (5.00,1.080)
+          };
+          \addlegendentry{Uncompensated}
+          \addplot[AccentBlue, very thick, smooth] coordinates {
+            (0.00,0.000) (0.20,0.189) (0.40,0.562) (0.60,0.916) (0.80,1.152) (1.00,1.253)
+            (1.20,1.249) (1.40,1.185) (1.60,1.104) (1.80,1.033) (2.00,0.986) (2.40,0.962)
+            (2.80,0.984) (3.20,1.002) (3.60,1.006) (4.00,1.003) (4.60,0.999) (5.00,0.999)
+          };
+          \addlegendentry{Method 1 (Bisector)}
+          \addplot[AccentTeal, thick, dashed, smooth] coordinates {
+            (0.00,0.000) (0.20,0.145) (0.40,0.449) (0.60,0.760) (0.80,0.994) (1.00,1.124)
+            (1.20,1.163) (1.40,1.141) (1.60,1.092) (1.80,1.041) (2.00,1.002) (2.40,0.973)
+            (2.80,0.985) (3.20,0.999) (3.60,1.004) (4.00,1.003) (4.60,1.000) (5.00,0.999)
+          };
+          \addlegendentry{Method 2 (Cancel)}
+          \addplot[InkDark, dotted, domain=0:5] {1};
+        \end{axis}
+      \end{tikzpicture}\par}
+      \scriptsize
+      Method 1 zero ($-1.943$) adds slightly more overshoot ($25.3\%$ vs.\ $16.3\%$), while giving $71\%$ higher $K_v$.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+% Frame 28: Cascade Lag-Lead Compensation Theory
+\begin{frame}{Cascade Lag-Lead Compensation Theory (Ogata Sec.\ 6-8)}
+  \scriptsize
+  Combines \textbf{lead} (improves transient speed/damping) and \textbf{lag} (boosts $K_v$ without distorting $s^*$):
+  \cmath{G_c(s) = K_c \underbrace{\left(\frac{s + 1/T_1}{s + \gamma/T_1}\right)}_{\text{lead }(\gamma > 1)} \underbrace{\left(\frac{s + 1/T_2}{s + 1/(\beta T_2)}\right)}_{\text{lag }(\beta > 1)}}
+  \vspace{0.03cm}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{keybox}[Case 1: $\gamma \neq \beta$ (Two Independent Stages)]
+        \scriptsize
+        1.\ Choose $s^*$ from transient specs; find $\phi$.\\[3pt]
+        2.\ Design \textbf{lead} $(T_1,\gamma, K_c)$ to supply $\phi$ and satisfy $\big|K_c \frac{s^*+1/T_1}{s^*+\gamma/T_1}G(s^*)\big| = 1$.\\[3pt]
+        3.\ Solve $\beta$ from $K_v = \lim_{s\to 0} s K_c \frac{\beta}{\gamma} G(s)$.\\[3pt]
+        4.\ Pick large $T_2$ so $|\text{lag}(s^*)| \approx 1$ and $-5^\circ < \angle\text{lag}(s^*) < 0^\circ$.
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{keybox}[Case 2: $\gamma = \beta$ (Symmetric Network)]
+        \scriptsize
+        1.\ With $\gamma = \beta$, DC gain of $\text{lead}\times\text{lag}$ is $\frac{\beta}{\gamma} = 1$, so $K_v = \lim_{s\to 0} s K_c G(s)$ directly fixes $K_c$!\\[3pt]
+        2.\ With $K_c$ locked, solve $(T_1, \beta)$ jointly from the angle ($\phi$) and magnitude ($=1$) conditions of the lead stage at $s^*$.\\[3pt]
+        3.\ Pick $T_2$ large so lag angle at $s^*$ is in $(-5^\circ, 0^\circ)$ (check realizable $\beta T_2$).
+      \end{keybox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+% Frame 29: Worked Lag-Lead Design Example (Ogata Ex. 6-8)
+\begin{frame}{Worked Lag-Lead Design Example (Ogata Ex.\ 6-8)}
+  \begin{columns}[T]
+    \begin{column}{0.50\textwidth}
+      \scriptsize
+      Plant: $G(s) = \frac{4}{s(s+0.5)}$ ($\zeta=0.125, \omega_n=2, K_v=8$).\\
+      Specs: $\zeta=0.5, \omega_n=5 \Rightarrow s^* = -2.5+j4.33$, $K_v = \mathbf{80\text{ s}^{-1}}$.
+      \vspace{0.03cm}
+      \begin{keybox}[Step-by-Step Synthesis ($\gamma \neq \beta$)]
+        \scriptsize
+        1.\ $\angle G(s^*) = -235^\circ \implies \phi = 55^\circ$.\\[1.5pt]
+        2.\ \textbf{Lead} (cancel $s+0.5$, $T_1=2$): pole at $-5.02$ ($\gamma = 10.04$), $K_c = 6.26$.\\[1.5pt]
+        3.\ \textbf{Lag gain:} $K_v = 6.26\frac{\beta}{10.04}(8) = 80 \implies \beta = 16.04$.\\[1.5pt]
+        4.\ Pick $T_2 = 5 \implies p_2 = 0.01247$ ($\angle\text{lag}(s^*) = -2.1^\circ$):
+        \cmath{G_c(s) = 6.26\,\frac{(s+0.5)(s+0.2)}{(s+5.02)(s+0.01247)}.}
+        CL poles: $-2.41 \pm j4.28$ ($\zeta=0.491$) and $-0.2078$ (near $-0.2$).
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      {\centering
+      \begin{tikzpicture}
+        \begin{axis}[
+          width=5.4cm, height=3.15cm,
+          xlabel={\scriptsize Time $t$ (s)}, ylabel={\scriptsize Step $c(t)$},
+          xmin=0, xmax=4.0, ymin=0, ymax=1.78,
+          xtick={0,1,2,3,4}, ytick={0,0.5,1,1.5},
+          tick label style={font=\tiny},
+          axis lines=left,
+          legend pos=north east,
+          legend style={font=\tiny, draw=none, fill=white, fill opacity=0.85}
+        ]
+          \addplot[InkMuted, dashed, very thick, smooth] coordinates {
+            (0.00,0.000) (0.20,0.076) (0.40,0.284) (0.60,0.580) (0.80,0.910) (1.00,1.223)
+            (1.20,1.472) (1.40,1.627) (1.60,1.673) (1.80,1.613) (2.00,1.467) (2.40,1.042)
+            (2.80,0.671) (3.20,0.548) (3.60,0.696) (4.00,0.984)
+          };
+          \addlegendentry{Uncomp.\ ($K_v=8$)}
+          \addplot[AccentBlue, very thick, smooth] coordinates {
+            (0.00,0.000) (0.20,0.345) (0.40,0.872) (0.60,1.166) (0.80,1.203) (1.00,1.120)
+            (1.20,1.038) (1.40,1.002) (1.60,1.004) (1.80,1.018) (2.00,1.029) (2.40,1.028)
+            (2.80,1.022) (3.20,1.020) (3.60,1.019) (4.00,1.018)
+          };
+          \addlegendentry{Lag-Lead ($K_v=80$)}
+          \addplot[InkDark, dotted, domain=0:4] {1};
+        \end{axis}
+      \end{tikzpicture}\par}
+      \scriptsize
+      Simultaneously cuts overshoot ($67\% \to 20\%$), speeds settling $4\times$, and reduces ramp error $10\times$!
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%======================================================================
+\section{Parallel Compensation \& Pole Placement}
+%======================================================================
+
+% Frame 30: Parallel / Minor-Loop Compensation Theory
+\begin{frame}{Parallel / Minor-Loop Compensation Theory (Ogata Sec.\ 6-9)}
+  \begin{columns}[T]
+    \begin{column}{0.49\textwidth}
+      {\centering
+      \begin{tikzpicture}[node distance=0.45cm]
+        \node (r) {\scriptsize $R(s)$};
+        \node[sum, right=0.35cm of r] (s1) {};
+        \node[smallblock, right=0.35cm of s1] (G1) {$G_1(s)$};
+        \node[sum, right=0.35cm of G1] (s2) {};
+        \node[smallblock, right=0.35cm of s2] (G2) {$G_2(s)$};
+        \node[right=0.45cm of G2] (c) {\scriptsize $C(s)$};
+        \node[smallblock, below=0.45cm of s2, xshift=0.45cm] (Gc) {$G_c(s)$};
+        \node[smallblock, below=1.08cm of G1, xshift=0.45cm] (H) {$H(s)$};
+        \draw[ctrl] (r) -- (s1);
+        \draw[ctrl] (s1) -- (G1);
+        \draw[ctrl] (G1) -- (s2);
+        \draw[ctrl] (s2) -- (G2);
+        \draw[ctrl] (G2) -- (c);
+        \coordinate (tap) at ($(G2.east)+(0.2,0)$);
+        \draw[ctrl] (tap) |- (Gc.east);
+        \draw[ctrl] (Gc.west) -| (s2.south);
+        \draw[ctrl] (tap) |- (H.east);
+        \draw[ctrl] (H.west) -| (s1.south);
+        \node[font=\tiny] at ($(s1.west)+(-0.14,0.16)$) {$+$};
+        \node[font=\tiny] at ($(s1.south)+(-0.16,-0.14)$) {$-$};
+        \node[font=\tiny] at ($(s2.west)+(-0.14,0.16)$) {$+$};
+        \node[font=\tiny] at ($(s2.south)+(-0.16,-0.14)$) {$-$};
+      \end{tikzpicture}\par}
+      \vspace{0.08cm}
+      \begin{keybox}[Equivalent Single-Loop Characteristic Eq.]
+        \scriptsize
+        From $T(s) = \frac{G_1 G_2}{1 + G_2 G_c + G_1 G_2 H}$:
+        \cmath{1 + G_1 G_2 H + G_2 G_c = 0 \iff \mathbf{1 + G_c(s)\,G_f(s) = 0},}
+        where $G_f(s) = \frac{G_2(s)}{1 + G_1(s)G_2(s)H(s)}$ is fixed!
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      \begin{keybox}[Why Minor-Loop Design Works]
+        \scriptsize
+        $\bullet$ \textbf{Linearity in $G_c(s)$:} Rewriting as $1 + G_c(s)G_f(s) = 0$ turns minor-loop tuning into standard root-locus design.\\[4pt]
+        $\bullet$ \textbf{Inner Bandwidth Conditioning:} An inner velocity/rate loop turns a sluggish or oscillatory plant into a well-damped inner plant before closing the outer loop.\\[4pt]
+        $\bullet$ \textbf{Clean Numerator:} Zeros of $G_c(s)$ shape the open-loop characteristic equation \emph{without} becoming closed-loop zeros of $C(s)/R(s)$!
+      \end{keybox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+% Frame 31: Worked Parallel Design: Tachometer Inner Loop (Ogata Ex. 6-10)
+\begin{frame}{Worked Parallel Design: Tachometer Inner Loop (Ogata Ex.\ 6-10)}
+  \begin{columns}[T]
+    \begin{column}{0.49\textwidth}
+      \scriptsize
+      Plant $G_1 = 1$, $G_2 = \frac{20}{s(s+1)(s+4)}$, $H = 1$, tachometer feedback $G_c(s) = k s$.
+      Char.\ eq.: $s(s+1)(s+4) + 20(1 + ks) = 0$. Let $K = 20k$:
+      \cmath{1 + \frac{Ks}{(s+5)(s^2+4)} = 0.}
+      $\bullet$ Poles at $-5, \pm j2$; \textbf{open-loop zero at $s=0$} (not a CL zero).\\[3pt]
+      $\bullet$ Asymptotes: $\sigma_a = -2.5$, $\theta_a = \pm 90^\circ$; $\theta_{\text{dep}}(+j2) = 158.2^\circ$.\\[3pt]
+      $\bullet$ \textbf{Two crossings with $\zeta = 0.4$ ($66.42^\circ$) ray:}\\[2pt]
+      \;\;--\ $k = 0.449$: poles $-1.05 \pm j2.41$, $s_3 = -2.90$ (complex dominant).\\[2pt]
+      \;\;--\ $k = 1.413$: poles $-2.16 \pm j4.97$, $s_3 = -0.68$ (\textbf{real pole dominant!}).
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      {\centering
+      \begin{tikzpicture}
+        \begin{axis}[
+          width=5.5cm, height=3.3cm,
+          xlabel={\scriptsize Time $t$ (s)}, ylabel={\scriptsize Step $c(t)$},
+          xmin=0, xmax=8, ymin=0, ymax=1.28,
+          xtick={0,2,4,6,8}, ytick={0,0.5,1},
+          tick label style={font=\tiny},
+          axis lines=left,
+          legend pos=south east,
+          legend style={font=\tiny, draw=none, fill=white, fill opacity=0.85}
+        ]
+          \addplot[AccentBlue, very thick, smooth] coordinates {
+            (0.00,0.000) (0.40,0.126) (0.80,0.555) (1.20,0.974) (1.60,1.152) (2.00,1.118)
+            (2.40,1.021) (2.80,0.964) (3.20,0.964) (3.60,0.988) (4.00,1.007) (4.40,1.010)
+            (5.20,0.999) (6.00,0.998) (7.20,1.001) (8.00,1.000)
+          };
+          \addlegendentry{$k=0.449$ (fast, $15\%$ OS)}
+          \addplot[AccentTeal, thick, dashed, smooth] coordinates {
+            (0.00,0.000) (0.40,0.110) (0.80,0.370) (1.20,0.527) (1.60,0.630) (2.00,0.721)
+            (2.40,0.788) (2.80,0.838) (3.20,0.877) (3.60,0.906) (4.00,0.929) (4.80,0.959)
+            (5.60,0.976) (6.40,0.986) (7.20,0.992) (8.00,0.995)
+          };
+          \addlegendentry{$k=1.413$ (real-pole dom.)}
+          \addplot[InkDark, dotted, domain=0:8] {1};
+        \end{axis}
+      \end{tikzpicture}\par}
+      \scriptsize
+      Always check \emph{all} CL poles: $k=1.413$ satisfies $\zeta=0.4$ on the complex pair, yet behaves 1st-order!
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+% Frame 32: Algebraic Pole Placement via Diophantine Equation
+\begin{frame}{Algebraic Pole Placement via Diophantine Equation (Stefani 5.12)}
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+      \begin{keybox}[Polynomial Diophantine Synthesis]
+        \scriptsize
+        Given strictly proper plant $G_p(s) = \frac{B(s)}{A(s)}$ ($\deg A = n$, coprime $A, B$) and proper compensator $G_c(s) = \frac{S(s)}{R(s)}$ ($\deg R = n-1$):
+        \cmath{A(s)R(s) + B(s)S(s) = A_{\text{des}}(s)}
+        where $\deg A_{\text{des}} = 2n - 1$.\\[3pt]
+        $\bullet$ \textbf{Causal Degree Condition:} $\deg S \le \deg R = n - 1$ yields $2n$ unknowns matching the $2n$ coefficients of monic $A_{\text{des}}(s)$.\\[3pt]
+        $\bullet$ \textbf{Sylvester Matrix:} Coprime $(A,B)$ guarantees the $2n \times 2n$ linear system has a \textbf{unique solution} $(R, S)$.
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \begin{keybox}[Properties \& Sensitivity]
+        \scriptsize
+        $\bullet$ \textbf{Exact Arbitrary Assignment:} Every closed-loop pole can be placed (e.g., optimal ITAE or Butterworth).\\[4pt]
+        $\bullet$ \textbf{No RHP Pole--Zero Cancellation:} Guarantees internal stability even for unstable or non-minimum-phase plants.\\[4pt]
+        $\bullet$ \textbf{Sensitivity Functions:} With $L = \frac{B S}{A R}$, sensitivity $S_e(s) = \frac{A R}{A_{\text{des}}}$ and $T(s) = \frac{B S}{A_{\text{des}}}$ share $A_{\text{des}}(s)$, though zeros of $S(s)$ still shape overshoot.
+      \end{keybox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+% Frame 33: Worked Algebraic Pole Placement Example
+\begin{frame}{Worked Algebraic Pole Placement Example}
+  \begin{columns}[T]
+    \begin{column}{0.51\textwidth}
+      \scriptsize
+      Plant $G_p(s) = \frac{1}{s(s+1)} \Rightarrow A(s) = s^2+s,\; B(s) = 1$ ($n=2$).\\
+      Proper compensator ($\deg R = n-1 = 1$): $G_c(s) = \frac{S(s)}{R(s)} = \frac{q_1 s + q_0}{s + p_0}$.\\
+      Desired poles: $-2 \pm j2$ ($\zeta=0.707$) and $-4$:
+      \cmath{A_{\text{des}}(s) = (s+4)(s^2+4s+8) = s^3 + 8s^2 + 24s + 32.}
+      \begin{keybox}[Matching Diophantine Coefficients]
+        \scriptsize
+        \cmath{(s^2+s)(s+p_0) + (q_1 s + q_0) = s^3 + (p_0+1)s^2 + (p_0+q_1)s + q_0}
+        Equating with $s^3 + 8s^2 + 24s + 32$:\\[2pt]
+        $\bullet$ $p_0 + 1 = 8 \implies \mathbf{p_0 = 7}$,\quad $p_0 + q_1 = 24 \implies \mathbf{q_1 = 17}$,\quad $\mathbf{q_0 = 32}$.
+        \cmath{G_c(s) = \frac{17s + 32}{s + 7} = 17\,\frac{s + 1.882}{s + 7},\quad K_v = \frac{32}{7} = 4.57\text{ s}^{-1}.}
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      {\centering
+      \begin{tikzpicture}
+        \begin{axis}[
+          width=5.5cm, height=3.3cm,
+          xlabel={\scriptsize Time $t$ (s)}, ylabel={\scriptsize Step $c(t)$},
+          xmin=0, xmax=4.0, ymin=0, ymax=1.28,
+          xtick={0,1,2,3,4}, ytick={0,0.5,1,1.2},
+          tick label style={font=\tiny},
+          axis lines=left,
+          legend pos=south east,
+          legend style={font=\tiny, draw=none, fill=white, fill opacity=0.85}
+        ]
+          \addplot[AccentBlue, very thick, smooth] coordinates {
+            (0.00,0.000) (0.20,0.226) (0.40,0.602) (0.60,0.905) (0.80,1.084)
+            (1.00,1.156) (1.20,1.159) (1.40,1.128) (1.60,1.088) (1.80,1.051)
+            (2.00,1.024) (2.40,0.998) (2.80,0.994) (3.20,0.997) (3.60,0.999) (4.00,1.000)
+          };
+          \addlegendentry{$T(s) = \frac{17s+32}{s^3+8s^2+24s+32}$}
+          \addplot[InkDark, dotted, domain=0:4] {1};
+        \end{axis}
+      \end{tikzpicture}\par}
+      \scriptsize
+      All 3 poles are placed exactly; closed-loop zero at $-1.882$ gives $16\%$ overshoot and $t_s \approx 2.1\text{ s}$.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+% Frame 34: Summary: Choosing the Right Root-Locus Compensator
+\begin{frame}{Summary: Choosing the Right Root-Locus Compensator}
+  \vspace{-0.26cm}
+  \begin{center}
+  \scriptsize
+  \setlength{\tabcolsep}{3pt}
+  \renewcommand{\arraystretch}{0.96}
+  \begin{tabular}{@{}p{2.05cm}p{2.5cm}p{3.0cm}p{3.1cm}p{2.85cm}@{}}
+    \toprule
+    \textbf{Compensator} & \textbf{Structure} & \textbf{Locus Effect} & \textbf{Primary Benefit} & \textbf{Key Caveat} \tabularnewline
+    \midrule
+    \textbf{Cascade PD} & $K_d(s+z_c)$ & Adds LHP zero; pulls left & Faster $t_r, t_s$; higher $\zeta, \omega_n$ & Amplifies noise; CL zero \tabularnewline
+    \textbf{Rate Feedback} & Minor loop $K_t s$ & Adds OL zero; pulls left & High damping; no CL zero/kick & Needs rate sensor; $K_v\downarrow$ \tabularnewline
+    \textbf{Cascade PI} & $K_p\frac{s+z_c}{s}$ ($z_c\ll|s^*|$) & Dipole near $0$; tiny shift & Type $+1$ ($e_{ss,\text{step}}\to 0$) & Slow decay tail near $-z_c$ \tabularnewline
+    \textbf{Phase-Lag} & $\hat{K}_c\frac{s+z_c}{s+p_c}$ ($z_c>p_c$) & Dipole near $0$; $<5^\circ$ lag & Boosts $K_v$ by $\beta = z_c/p_c$ & Slow tail; longer $t_s$ \tabularnewline
+    \textbf{Phase-Lead} & $K_c\frac{s+z_c}{s+p_c}$ ($p_c>z_c$) & $+\phi$; bends locus left & Meets $(\zeta, \omega_n)$ specs & Modest $K_v$; noise BW$\uparrow$ \tabularnewline
+    \textbf{Lag-Lead} & Lead $\times$ Lag & Lead shapes $s^*$; lag DC & Both transient \& high $K_v$ & Higher order ($+2$) \tabularnewline
+    \textbf{Diophantine} & $\frac{S(s)}{R(s)}$, $\deg R=n-1$ & Assigns all $2n-1$ poles & Arbitrary poles; no RHP cancel & $S(s)$ zeros shape OS \tabularnewline
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \vspace{-0.28cm}
+  \begin{takeaway}
+    \scriptsize
+    \textbf{Design Workflow:} Check if gain $K$ alone works $\to$ if steady-state fails, use \textbf{PI/Lag} $\to$ if transient fails, use \textbf{Lead/PD/Rate} $\to$ if both fail, use \textbf{Lag-Lead} or \textbf{Diophantine}.
+  \end{takeaway}
 \end{frame}
 
 \end{document}

@@ -7,269 +7,474 @@
 \author{Zhiheng Jin}
 \date{}
 
+% Compact display math helper for airy boxes
+\newcommand{\cmath}[1]{\par\vspace{3pt}{\centering$\displaystyle #1$\par}\vspace{3pt}}
+
 \begin{document}
 
-%----------------------------------------------------------------------
+%======================================================================
+% Frame 1: Cover
+%======================================================================
 \begin{frame}[plain]
   \titlepage
 \end{frame}
 
-%----------------------------------------------------------------------
+%======================================================================
+% Frame 2: Outline
+%======================================================================
 \begin{frame}{Outline}
-  \begin{enumerate}\setlength{\itemsep}{5pt}
-    \item \textbf{Test Signals \& First-Order Systems:} impulse, step, and ramp responses
-    \item \textbf{Second-Order Systems:} damping regimes, transient specs \& $s$-plane geometry
-    \item \textbf{Higher-Order Dynamics:} dominant poles, extra poles, and LHP/RHP zeros
-    \item \textbf{Routh-Hurwitz Criterion:} Hurwitz determinants, special cases \& relative stability
-    \item \textbf{Uncertain Plants:} parameter boundaries \& Kharitonov's theorem
-    \item \textbf{Steady-State Error \& Control Actions:} Type $0/1/2$, disturbances, P/I/D \& ITAE
+  \small
+  \begin{enumerate}\setlength{\itemsep}{6pt}
+    \item \textbf{Test Signals \& First-Order Systems:} canonical inputs, impulse, step, and ramp responses
+    \item \textbf{Second-Order Systems \& Transient Specs:} damping regimes, impulse response, $t_d, t_r, t_p, M_p, t_s$, and $s$-plane geometry
+    \item \textbf{Higher-Order Dynamics, Poles \& Zeros:} dominant poles, extra LHP poles, LHP zeros, and RHP non-minimum-phase undershoot
+    \item \textbf{Routh-Hurwitz \& Robust Stability:} Hurwitz determinants, special cases, axis shifting, and Kharitonov's theorem
+    \item \textbf{Steady-State Error \& Control Actions:} Type $0/1/2$, non-unity feedback, disturbances, and P/I/PI/PD/PID actions
+    \item \textbf{Optimal Indices \& Worked Design:} ISE/IAE/ITAE, Graham--Lathrop polynomials, worked examples, and exam sheet
   \end{enumerate}
 \end{frame}
 
-%----------------------------------------------------------------------
-\section{First-Order \& Second-Order Systems}
+%======================================================================
+\section{Test Signals \& First-Order Systems}
+%======================================================================
 
-\begin{frame}{Canonical Test Signals \& Time-Response Decomposition}
+% Frame 3: Standard Test Signals & Decomposition
+\begin{frame}{Canonical Test Signals \& Response Decomposition}
   \begin{columns}[T]
-    \begin{column}{0.54\textwidth}
+    \begin{column}{0.53\textwidth}
       \scriptsize
-      \setlength{\tabcolsep}{2.5pt}
+      \setlength{\tabcolsep}{3.5pt}
+      \renewcommand{\arraystretch}{1.15}
       \begin{tabular}{@{}llll@{}}
         \toprule
-        \textbf{Input} & $r(t)$ ($t \ge 0$) & $R(s)$ & \textbf{Physical Meaning} \\
+        \textbf{Signal} & $r(t)$ ($t \ge 0$) & $R(s)$ & \textbf{Physical Meaning} \\
         \midrule
-        Impulse & $\delta(t)$ & $1$ & Shock / impact \\
-        Step & $u_s(t) = 1$ & $1/s$ & Setpoint change \\
-        Ramp & $t\,u_s(t)$ & $1/s^2$ & Constant velocity \\
-        Parabolic & $\frac{1}{2}t^2 u_s(t)$ & $1/s^3$ & Constant accel. \\
+        Impulse & $\delta(t)$ & $1$ & Sudden shock / impact \\
+        Step & $u_s(t) = 1$ & $1/s$ & Instant setpoint change \\
+        Ramp & $t\,u_s(t)$ & $1/s^2$ & Constant-velocity target \\
+        Parabolic & $\frac{1}{2}t^2 u_s(t)$ & $1/s^3$ & Constant-accel.\ target \\
         \bottomrule
       \end{tabular}
-      \vspace{0.12cm}
+      \vspace{0.16cm}
       \begin{takeaway}
         \scriptsize
-        \textbf{LTI Derivative/Integral Property:} Differentiating (or integrating) an input differentiates (or integrates) the zero-state output.
+        \textbf{LTI Derivative/Integral Property:} Differentiating (or integrating) an input differentiates (or integrates) the zero-state output $c(t)$.
       \end{takeaway}
     \end{column}
-    \begin{column}{0.43\textwidth}
-      \begin{keybox}[Total Response Decomposition]
+    \begin{column}{0.44\textwidth}
+      \begin{keybox}[Transient vs.\ Steady-State Split]
         \scriptsize
-        $c(t) = \underbrace{c_{\text{tr}}(t)}_{\text{transient}} + \underbrace{c_{\text{ss}}(t)}_{\text{steady-state}}$\\[4pt]
-        $\bullet$ \textbf{Transient $c_{\text{tr}}(t)$:} decays to $0$ in a stable system; governed by \emph{closed-loop poles}.\\[3pt]
-        $\bullet$ \textbf{Steady-State $c_{\text{ss}}(t)$:} long-time behavior ($t\to\infty$); governed by \emph{input poles} and DC gain.\\[3pt]
-        $\bullet$ \textbf{Design Pillars:} absolute stability, relative stability (damping), and accuracy.
+        \cmath{c(t) = \underbrace{c_{\text{tr}}(t)}_{\text{transient}} + \underbrace{c_{\text{ss}}(t)}_{\text{steady-state}}}
+        $\bullet$ \textbf{Transient $c_{\text{tr}}(t)$:} decays to $0$ in a stable system; governed by \emph{closed-loop poles}.\\[4pt]
+        $\bullet$ \textbf{Steady-State $c_{\text{ss}}(t)$:} long-time behavior ($t \to \infty$); governed by \emph{input poles} and DC gain.\\[4pt]
+        $\bullet$ \textbf{Three Design Pillars:} absolute stability, relative stability (damping), and accuracy.
       \end{keybox}
     \end{column}
   \end{columns}
 \end{frame}
 
 %----------------------------------------------------------------------
-\begin{frame}{First-Order Systems: Step, Impulse \& Ramp ($G(s) = \frac{1}{Ts+1}$)}
+% Frame 4: First-Order System: Impulse & Unit-Step Response
+\begin{frame}{First-Order System: Impulse \& Unit-Step Response}
   \begin{columns}[T]
     \begin{column}{0.47\textwidth}
       {\centering
       \begin{tikzpicture}
         \begin{axis}[
-          width=5.7cm, height=3.15cm,
-          xlabel={\scriptsize $t / T$}, ylabel={\scriptsize Response},
-          xmin=0, xmax=5.2, ymin=0, ymax=5.2,
-          xtick={1,2,3,4,5},
-          ytick={0.632,1,2,3,4,5},
-          yticklabels={\scriptsize $0.632$,\scriptsize $1$,\scriptsize $2$,\scriptsize $3$,\scriptsize $4$,\scriptsize $5$},
+          width=5.9cm, height=3.45cm,
+          xlabel={\scriptsize $t / T$}, ylabel={\scriptsize $c(t)$},
+          xmin=0, xmax=5.3, ymin=0, ymax=1.18,
+          xtick={0,1,2,3,4,5},
+          xticklabels={$0$,$T$,$2T$,$3T$,$4T$,$5T$},
+          ytick={0,0.632,1},
+          yticklabels={$0$,$0.632$,$1$},
           axis lines=left,
-          legend pos=north west,
-          legend style={font=\tiny, draw=none, fill=none}
+          tick label style={font=\tiny},
+          legend pos=south east,
+          legend style={font=\tiny, draw=none, fill=white, fill opacity=0.85}
         ]
-          \addplot[InkMuted, dashed, thick, domain=0:5] {x};
-          \addlegendentry{$r_{\text{ramp}}(t)=t$}
-          \addplot[AccentTeal, very thick, domain=0:5, samples=60] {x - 1 + exp(-x)};
-          \addlegendentry{Ramp $c(t)$}
-          \addplot[AccentBlue, very thick, domain=0:5, samples=60] {1 - exp(-x)};
-          \addlegendentry{Step $c(t)$}
-          \addplot[dotted, InkMuted, domain=0:5] {1};
-          \draw[AccentAmber, <->] (axis cs:4.2,3.2) -- node[right, font=\tiny]{$e_{ss}=T$} (axis cs:4.2,4.2);
+          \addplot[AccentBlue, very thick, domain=0:5.1, samples=70] {1 - exp(-x)};
+          \addlegendentry{$c(t)=1-e^{-t/T}$}
+          \addplot[AccentAmber, thick, dashed, domain=0:1.08] {x};
+          \addlegendentry{Slope $1/T$}
+          \addplot[InkMuted, dotted, thick, domain=0:5.1] {1};
           \draw[dashed, AccentBlue] (axis cs:1,0) -- (axis cs:1,0.632) -- (axis cs:0,0.632);
+          \draw[dashed, AccentTeal] (axis cs:3,0) -- (axis cs:3,0.9502);
+          \draw[dashed, AccentRed] (axis cs:4,0) -- (axis cs:4,0.9817);
+          \node[font=\tiny, AccentRed, above] at (axis cs:4,0.99) {$98.2\%$};
         \end{axis}
       \end{tikzpicture}\par}
     \end{column}
     \begin{column}{0.49\textwidth}
-      \begin{keybox}[Exact Time-Domain Solutions ($T>0$)]
+      \begin{keybox}[Standard Form: $G(s) = \frac{1}{Ts + 1}$ ($T > 0$)]
         \scriptsize
-        $\bullet$ \textbf{Unit Impulse ($R=1$):} $c(t) = \frac{1}{T}e^{-t/T}$ ($t \ge 0$).\\[4pt]
-        $\bullet$ \textbf{Unit Step ($R=1/s$):} $c(t) = 1 - e^{-t/T}$.\\
-        Initial slope $\dot{c}(0) = 1/T$; $63.2\%$ at $t=T$, $95\%$ at $3T$ ($5\%$), $98.2\%$ at $4T$ ($2\%$).\\[4pt]
-        $\bullet$ \textbf{Unit Ramp ($R=1/s^2$):}
-        $C(s) = \frac{1}{s^2} - \frac{T}{s} + \frac{T^2}{Ts+1} \Rightarrow c(t) = t - T + Te^{-t/T}$.\\
-        Tracking error $e(t) = T(1 - e^{-t/T}) \to \mathbf{e_{ss} = T}$.
+        \textbf{Unit Impulse ($R(s) = 1$):} \;$g(t) = \frac{1}{T}e^{-t/T}$ \mbox{($t \ge 0$)}.\\[5pt]
+        \textbf{Unit Step ($R(s) = 1/s$):}
+        \cmath{C(s) = \frac{1}{s} - \frac{1}{s + 1/T} \implies c(t) = 1 - e^{-t/T}.}
+        $\bullet$ \textbf{Initial slope:} $\dot{c}(0^+) = 1/T$ (meets $1$ at $t = T$).\\[3pt]
+        $\bullet$ \textbf{Milestones:} $63.2\%$ at $T$, $86.5\%$ at $2T$, $95.0\%$ at $3T$ ($5\%$ band), $98.2\%$ at $4T$ ($2\%$ band).
       \end{keybox}
     \end{column}
   \end{columns}
 \end{frame}
 
 %----------------------------------------------------------------------
-\begin{frame}{Standard Second-Order System \& Pole Regimes}
-  $G(s) = \frac{\omega_n^2}{s^2 + 2\zeta\omega_n s + \omega_n^2}$ ($\omega_n = \sqrt{K/J}$, $\zeta = \frac{B}{2\sqrt{KJ}}$) with poles $s_{1,2} = -\zeta\omega_n \pm \omega_n\sqrt{\zeta^2 - 1}$:
-  \vspace{0.05cm}
-  \begin{keybox}[Closed-Form Unit-Step $c(t)$ and Unit-Impulse $g(t)$ Responses]
-    \scriptsize
-    $\bullet$ \textbf{Undamped ($\zeta = 0$, poles $\pm j\omega_n$):}
-      $c(t) = 1 - \cos\omega_n t$,\quad $g(t) = \omega_n\sin\omega_n t$.\\[4pt]
-    $\bullet$ \textbf{Underdamped ($0 < \zeta < 1$, $\omega_d = \omega_n\sqrt{1-\zeta^2}$):}\\
-      $c(t) = 1 - \frac{e^{-\zeta\omega_n t}}{\sqrt{1-\zeta^2}}\sin(\omega_d t + \beta)$ ($\cos\beta=\zeta$),\quad
-      $g(t) = \frac{\omega_n}{\sqrt{1-\zeta^2}}e^{-\zeta\omega_n t}\sin\omega_d t$.\\[4pt]
-    $\bullet$ \textbf{Critically Damped ($\zeta = 1$, double pole $-\omega_n$):}
-      $c(t) = 1 - e^{-\omega_n t}(1 + \omega_n t)$,\quad $g(t) = \omega_n^2 t e^{-\omega_n t}$.\\[4pt]
-    $\bullet$ \textbf{Overdamped ($\zeta > 1$, $s_{1,2} = (\zeta \pm \sqrt{\zeta^2-1})\omega_n$):}\\
-      $c(t) = 1 + \frac{\omega_n}{2\sqrt{\zeta^2-1}}\!\left(\frac{e^{-s_1 t}}{s_1} - \frac{e^{-s_2 t}}{s_2}\right)$,\quad
-      $g(t) = \frac{\omega_n}{2\sqrt{\zeta^2-1}}\!\left(e^{-s_2 t} - e^{-s_1 t}\right)$.
-  \end{keybox}
+% Frame 5: First-Order System: Unit-Ramp Response & Tracking Lag
+\begin{frame}{First-Order System: Unit-Ramp Response \& Tracking Lag}
+  \begin{columns}[T]
+    \begin{column}{0.47\textwidth}
+      {\centering
+      \begin{tikzpicture}
+        \begin{axis}[
+          width=5.9cm, height=3.45cm,
+          xlabel={\scriptsize $t / T$}, ylabel={\scriptsize Response},
+          xmin=0, xmax=5.2, ymin=0, ymax=5.3,
+          xtick={0,1,2,3,4,5},
+          xticklabels={$0$,$T$,$2T$,$3T$,$4T$,$5T$},
+          ytick={0,1,2,3,4,5},
+          axis lines=left,
+          tick label style={font=\tiny},
+          legend pos=north west,
+          legend style={font=\tiny, draw=none, fill=none}
+        ]
+          \addplot[InkMuted, dashed, very thick, domain=0:5] {x};
+          \addlegendentry{Ramp $r(t)=t$}
+          \addplot[AccentTeal, very thick, domain=0:5, samples=70] {x - 1 + exp(-x)};
+          \addlegendentry{Output $c(t)$}
+          \addplot[AccentAmber, dotted, thick, domain=1:5] {x - 1};
+          \addlegendentry{Asymptote $t-T$}
+          \draw[AccentRed, <->, thick] (axis cs:4,3.018) -- node[right, font=\tiny]{$e_{ss}=T$} (axis cs:4,4);
+        \end{axis}
+      \end{tikzpicture}\par}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \begin{keybox}[Unit-Ramp Solution ($R(s) = 1/s^2$)]
+        \scriptsize
+        \cmath{C(s) = \frac{1}{s^2(Ts+1)} = \frac{1}{s^2} - \frac{T}{s} + \frac{T^2}{Ts+1}}
+        \cmath{\implies c(t) = t - T + T e^{-t/T}, \quad t \ge 0.}
+        \textbf{Tracking Error:}
+        \cmath{e(t) = r(t) - c(t) = T\bigl(1 - e^{-t/T}\bigr) \xrightarrow{t\to\infty} \mathbf{e_{ss} = T}.}
+      \end{keybox}
+      \vspace{0.06cm}
+      \begin{takeaway}
+        \scriptsize
+        Output matches the input slope ($1$) in steady state, but lags behind by time $T$; smaller $T$ reduces ramp lag.
+      \end{takeaway}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%======================================================================
+\section{Second-Order Systems \& Transient Specs}
+%======================================================================
+
+% Frame 6: Second-Order Standard Form & Pole Locations
+\begin{frame}{Second-Order Standard Form \& Pole Locations}
+  \begin{columns}[T]
+    \begin{column}{0.53\textwidth}
+      \begin{keybox}[Prototype Closed-Loop Transfer Function]
+        \scriptsize
+        \cmath{G(s) = \frac{C(s)}{R(s)} = \frac{\omega_n^2}{s^2 + 2\zeta\omega_n s + \omega_n^2}}
+        (Unity feedback of $\frac{\omega_n^2}{s(s+2\zeta\omega_n)}$; e.g., $\omega_n = \sqrt{K/J}$, $\zeta = \frac{B}{2\sqrt{KJ}}$).\\[4pt]
+        \textbf{Characteristic Roots:} \;$s_{1,2} = -\zeta\omega_n \pm \omega_n\sqrt{\zeta^2 - 1}$:\\[4pt]
+        $\bullet$ $\zeta = 0$: pure imaginary $\pm j\omega_n$ (\textbf{undamped})\\[2pt]
+        $\bullet$ $0 < \zeta < 1$: complex conjugates $-\sigma \pm j\omega_d$ (\textbf{underdamped})\\[2pt]
+        $\bullet$ $\zeta = 1$: repeated real $-\omega_n, -\omega_n$ (\textbf{critically damped})\\[2pt]
+        $\bullet$ $\zeta > 1$: distinct negative real poles (\textbf{overdamped})
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      {\centering
+      \begin{tikzpicture}[scale=0.68]
+        \draw[->, InkDark] (-3.8,0) -- (1.0,0) node[right, font=\scriptsize]{$\sigma$};
+        \draw[->, InkDark] (0,-2.3) -- (0,2.3) node[above, font=\scriptsize]{$j\omega$};
+        \draw[dashed, InkMuted] (0,0) ++(90:1.8) arc (90:270:1.8);
+        \node[font=\tiny, InkMuted] at (-0.6, 1.98) {Radius $\omega_n$};
+        \node[AccentRed, font=\small] at (0, 1.8) {$\times$};
+        \node[AccentRed, font=\small] at (0, -1.8) {$\times$};
+        \node[right, font=\tiny, AccentRed] at (0.05, 1.75) {$\zeta=0$};
+        \node[AccentBlue, font=\small] at (-1.1, 1.42) {$\times$};
+        \node[AccentBlue, font=\small] at (-1.1, -1.42) {$\times$};
+        \draw[AccentBlue, thick] (0,0) -- (-1.1, 1.42);
+        \node[left, font=\tiny, AccentBlue] at (-1.15, 1.42) {$0<\zeta<1$};
+        \node[AccentTeal, font=\small] at (-1.8, 0) {$\times$};
+        \node[below left, font=\tiny, AccentTeal] at (-1.75, -0.05) {$\zeta=1$};
+        \node[AccentAmber, font=\small] at (-0.8, 0) {$\times$};
+        \node[AccentAmber, font=\small] at (-3.1, 0) {$\times$};
+        \node[above, font=\tiny, AccentAmber] at (-3.1, 0.08) {$\zeta>1$};
+        \draw[->, AccentTeal, thick] (-1.8, 0.25) -- (-2.8, 0.25);
+        \draw[->, AccentTeal, thick] (-1.8, 0.25) -- (-0.9, 0.25);
+      \end{tikzpicture}\par}
+      \vspace{0.05cm}
+      {\centering\scriptsize Locus of $s_{1,2}$ as $\zeta$ varies ($0 \to \infty$) at fixed $\omega_n$.\par}
+    \end{column}
+  \end{columns}
 \end{frame}
 
 %----------------------------------------------------------------------
-\begin{frame}{Second-Order Step \& Impulse Response Families}
+% Frame 7: Second-Order Damping Regimes I: Undamped & Underdamped
+\begin{frame}{Damping Regimes I: Undamped ($\zeta=0$) \& Underdamped ($0<\zeta<1$)}
   \begin{columns}[T]
+    \begin{column}{0.38\textwidth}
+      \begin{keybox}[1.\ Undamped ($\zeta = 0$)]
+        \scriptsize
+        Poles at $\pm j\omega_n$:
+        \cmath{C(s) = \frac{\omega_n^2}{s(s^2 + \omega_n^2)} = \frac{1}{s} - \frac{s}{s^2 + \omega_n^2}}
+        \cmath{\implies \mathbf{c(t) = 1 - \cos\omega_n t}, \quad t \ge 0.}
+        Sustained oscillation at $\omega_n$ between $0$ and $2$ without decay.
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.59\textwidth}
+      \begin{keybox}[2.\ Underdamped ($0 < \zeta < 1$, $\sigma=\zeta\omega_n$, $\omega_d=\omega_n\sqrt{1-\zeta^2}$)]
+        \scriptsize
+        Complete the square in $C(s) = \frac{\omega_n^2}{s(s^2+2\zeta\omega_n s+\omega_n^2)}$:
+        \cmath{C(s) = \frac{1}{s} - \frac{s + \zeta\omega_n}{(s+\zeta\omega_n)^2 + \omega_d^2}
+                 - \frac{\zeta}{\sqrt{1-\zeta^2}}\,\frac{\omega_d}{(s+\zeta\omega_n)^2 + \omega_d^2}}
+        With $\cos\beta = \zeta$, $\sin\beta = \sqrt{1-\zeta^2}$:
+        \cmath{c(t) = 1 - \frac{e^{-\zeta\omega_n t}}{\sqrt{1-\zeta^2}}\sin(\omega_d t + \beta), \quad t \ge 0.}
+      \end{keybox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+% Frame 8: Second-Order Damping Regimes II: Critically Damped & Overdamped
+\begin{frame}{Damping Regimes II: Critically Damped ($\zeta=1$) \& Overdamped ($\zeta>1$)}
+  \begin{columns}[T]
+    \begin{column}{0.49\textwidth}
+      \begin{keybox}[3.\ Critically Damped ($\zeta=1$) \& 4.\ Overdamped ($\zeta>1$)]
+        \scriptsize
+        \textbf{Critically Damped ($\zeta=1$, double pole $-\omega_n$):}
+        \cmath{c(t) = 1 - e^{-\omega_n t}(1 + \omega_n t).}
+        \vspace{2pt}
+        \textbf{Overdamped ($\zeta>1$, poles $-s_{1,2} = -(\zeta \pm \sqrt{\zeta^2-1})\omega_n$):}
+        \cmath{c(t) = 1 + \frac{\omega_n}{2\sqrt{\zeta^2-1}}\!\left(\frac{e^{-s_1 t}}{s_1} - \frac{e^{-s_2 t}}{s_2}\right).}
+        When $\zeta \gg 1$, fast pole $-s_1$ vanishes and $c(t) \approx 1 - e^{-s_2 t}$.
+      \end{keybox}
+    \end{column}
     \begin{column}{0.48\textwidth}
       {\centering
       \begin{tikzpicture}
         \begin{axis}[
-          width=5.7cm, height=3.1cm,
-          xlabel={\scriptsize $\omega_n t$}, ylabel={\scriptsize Step $c(t)$},
-          xmin=0, xmax=10, ymin=0, ymax=1.75,
-          xtick={0,2,4,6,8,10}, ytick={0,0.5,1,1.5},
+          width=5.9cm, height=3.45cm,
+          xlabel={\scriptsize $\omega_n t$}, ylabel={\scriptsize Unit-Step $c(t)$},
+          xmin=0, xmax=10.5, ymin=0, ymax=2.08,
+          xtick={0,2,4,6,8,10}, ytick={0,0.5,1,1.5,2},
           axis lines=left,
+          tick label style={font=\tiny},
           legend pos=north east,
-          legend style={font=\tiny, draw=none, fill=none}
+          legend style={font=\tiny, draw=none, fill=white, fill opacity=0.85}
         ]
+          \addplot[InkMuted, dotted, thick, domain=0:10, samples=90] {1 - cos(deg(x))};
+          \addlegendentry{$\zeta=0$}
           \addplot[AccentRed, thick, domain=0:10, samples=90]
-            {1 - exp(-0.15*x)*(cos(deg(0.989*x)) + 0.152*sin(deg(0.989*x)))};
-          \addlegendentry{$\zeta=0.15$}
+            {1 - exp(-0.2*x)*(cos(deg(0.9798*x)) + 0.2041*sin(deg(0.9798*x)))};
+          \addlegendentry{$\zeta=0.2$}
           \addplot[AccentBlue, very thick, domain=0:10, samples=90]
-            {1 - exp(-0.5*x)*(cos(deg(0.866*x)) + 0.577*sin(deg(0.866*x)))};
+            {1 - exp(-0.5*x)*(cos(deg(0.866*x)) + 0.5774*sin(deg(0.866*x)))};
           \addlegendentry{$\zeta=0.5$}
-          \addplot[AccentTeal, thick, domain=0:10, samples=70]
+          \addplot[AccentTeal, very thick, domain=0:10, samples=70]
             {1 - exp(-x)*(1+x)};
           \addlegendentry{$\zeta=1.0$}
-          \addplot[InkMuted, thick, dashed, domain=0:10, samples=70]
+          \addplot[AccentAmber, thick, dashed, domain=0:10, samples=70]
             {1 + (1/(2*sqrt(3)))*(exp(-(2+sqrt(3))*x)/(2+sqrt(3)) - exp(-(2-sqrt(3))*x)/(2-sqrt(3)))};
           \addlegendentry{$\zeta=2.0$}
           \addplot[dotted, InkDark, domain=0:10] {1};
         \end{axis}
       \end{tikzpicture}\par}
-      \scriptsize
-      Critically damped ($\zeta=1$) is fastest without overshoot; $0.4 \le \zeta \le 0.8$ balances speed and damping.
+      {\centering\scriptsize $\zeta=1$ is fastest with no overshoot; $0.4\le\zeta\le 0.8$ balances speed \& damping.\par}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+% Frame 9: Second-Order Impulse Response
+\begin{frame}{Second-Order Impulse Response \& Energy Dissipation}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{keybox}[Impulse Response $g(t) = \mathcal{L}^{-1}\{G(s)\} = \dot{c}_{\text{step}}(t)$]
+        \scriptsize
+        $\bullet$ \textbf{Undamped ($\zeta=0$):} \;$g(t) = \omega_n \sin\omega_n t$\\[4pt]
+        $\bullet$ \textbf{Underdamped ($0<\zeta<1$):}
+        \cmath{g(t) = \frac{\omega_n}{\sqrt{1-\zeta^2}}e^{-\zeta\omega_n t}\sin\omega_d t}
+        $\bullet$ \textbf{Critically Damped ($\zeta=1$):} \;$g(t) = \omega_n^2 t e^{-\omega_n t}$\\[4pt]
+        $\bullet$ \textbf{Overdamped ($\zeta>1$):}
+        \cmath{g(t) = \frac{\omega_n}{2\sqrt{\zeta^2-1}}\!\left(e^{-s_2 t} - e^{-s_1 t}\right)}
+      \end{keybox}
     \end{column}
     \begin{column}{0.48\textwidth}
       {\centering
       \begin{tikzpicture}
         \begin{axis}[
-          width=5.7cm, height=3.1cm,
-          xlabel={\scriptsize $\omega_n t$}, ylabel={\scriptsize Impulse $g(t)/\omega_n$},
-          xmin=0, xmax=10, ymin=-0.65, ymax=0.9,
+          width=5.8cm, height=3.2cm,
+          xlabel={\scriptsize $\omega_n t$}, ylabel={\scriptsize $g(t)/\omega_n$},
+          xmin=0, xmax=10, ymin=-0.68, ymax=0.92,
           xtick={0,2,4,6,8,10}, ytick={-0.5,0,0.5},
           axis lines=left,
+          tick label style={font=\tiny},
           legend pos=north east,
           legend style={font=\tiny, draw=none, fill=none}
         ]
           \addplot[AccentRed, thick, domain=0:10, samples=90]
-            {(1/0.989)*exp(-0.15*x)*sin(deg(0.989*x))};
-          \addlegendentry{$\zeta=0.15$}
+            {(1/0.9798)*exp(-0.2*x)*sin(deg(0.9798*x))};
+          \addlegendentry{$\zeta=0.2$}
           \addplot[AccentBlue, very thick, domain=0:10, samples=90]
             {(1/0.866)*exp(-0.5*x)*sin(deg(0.866*x))};
           \addlegendentry{$\zeta=0.5$}
-          \addplot[AccentTeal, thick, domain=0:10, samples=70]
+          \addplot[AccentTeal, very thick, domain=0:10, samples=70]
             {x*exp(-x)};
           \addlegendentry{$\zeta=1.0$}
           \addplot[InkMuted, domain=0:10] {0};
         \end{axis}
       \end{tikzpicture}\par}
-      \scriptsize
-      Impulse response $g(t) = \dot{c}_{\text{step}}(t)$ stays $\ge 0$ iff $\zeta \ge 1$; first zero of $g(t)$ occurs at $t_p = \pi/\omega_d$.
+      \vspace{0.02cm}
+      \begin{takeaway}
+        \scriptsize
+        $g(t)\ge 0$ $\forall t\ge 0$ iff $\zeta\ge 1$. For $0<\zeta<1$, $g(t)$ first crosses $0$ at $t_p = \pi/\omega_d$, and $\int_0^{t_p} g(t)\,dt = 1 + M_p$.
+      \end{takeaway}
     \end{column}
   \end{columns}
 \end{frame}
 
 %----------------------------------------------------------------------
-\begin{frame}{Underdamped Transient Specifications: Exact Derivations}
+% Frame 10: Transient Specifications Derivation I
+\begin{frame}{Transient Specifications Derivation I: $t_d$, $t_r$, and $t_p$}
+  \noindent{\footnotesize Standard underdamped $G(s) = \frac{\omega_n^2}{s^2+2\zeta\omega_n s+\omega_n^2}$ ($\sigma = \zeta\omega_n$, $\omega_d = \omega_n\sqrt{1-\zeta^2}$):}
+  \vspace{0.08cm}
   \begin{columns}[T]
+    \begin{column}{0.53\textwidth}
+      \begin{keybox}[1.\ Delay Time $t_d$ \& 2.\ Rise Time $t_r$]
+        \scriptsize
+        $\bullet$ \textbf{Delay Time $t_d$ ($50\%$ crossing):} \;$t_d \approx \frac{1 + 0.7\zeta}{\omega_n}$ ($0<\zeta<1$).\\[4pt]
+        $\bullet$ \textbf{Rise Time $t_r$ ($0\!\to\!100\%$ underdamped; $10\!\to\!90\%$ overdamped):} set $c(t_r) = 1$:
+        \cmath{1 - \frac{e^{-\sigma t_r}}{\sqrt{1-\zeta^2}}\sin(\omega_d t_r + \beta) = 1}
+        \cmath{\implies \sin(\omega_d t_r + \beta) = 0 \implies \mathbf{t_r = \frac{\pi - \beta}{\omega_d}},}
+        where $\beta = \cos^{-1}\zeta = \tan^{-1}(\omega_d/\sigma) \in (0, \pi/2)$.
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \begin{keybox}[3.\ Peak Time $t_p$: First Maximum]
+        \scriptsize
+        Differentiate $c(t)$ (cosine terms cancel):
+        \cmath{\dot{c}(t) = \frac{\omega_n}{\sqrt{1-\zeta^2}}e^{-\sigma t}\sin(\omega_d t) = 0}
+        First positive zero at $\omega_d t_p = \pi$:
+        \cmath{\mathbf{t_p = \frac{\pi}{\omega_d}} = \frac{\pi}{\omega_n\sqrt{1-\zeta^2}}.}
+        (Corresponds to half a damped cycle.)
+      \end{keybox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+% Frame 11: Transient Specifications Derivation II
+\begin{frame}{Transient Specifications Derivation II: $M_p$ and $t_s$}
+  \begin{columns}[T]
+    \begin{column}{0.51\textwidth}
+      \begin{keybox}[4.\ Maximum Overshoot $M_p$]
+        \scriptsize
+        Evaluate $M_p = \frac{c(t_p) - c(\infty)}{c(\infty)} = c(t_p) - 1$ at $t_p = \pi/\omega_d$:
+        \cmath{M_p = -e^{-\sigma(\pi/\omega_d)}\!\left(\cos\pi + \frac{\zeta}{\sqrt{1-\zeta^2}}\sin\pi\right)}
+        \cmath{= \mathbf{e^{-\pi\zeta/\sqrt{1-\zeta^2}}} = e^{-(\sigma/\omega_d)\pi}.}
+        $\bullet$ Depends \emph{solely on $\zeta$}; $\zeta = \frac{-\ln M_p}{\sqrt{\pi^2 + \ln^2 M_p}}$.\\[3pt]
+        $\bullet$ $\%OS = 100\,M_p$ ($\zeta=0.5\Rightarrow 16.3\%$, $0.707\Rightarrow 4.3\%$).
+      \end{keybox}
+    \end{column}
     \begin{column}{0.46\textwidth}
+      \begin{keybox}[5.\ Settling Time $t_s$ ($2\%$ \& $5\%$ Bands)]
+        \scriptsize
+        Response stays inside envelope $1 \pm \frac{e^{-\sigma t}}{\sqrt{1-\zeta^2}}$ with decay time constant $\tau = \frac{1}{\sigma} = \frac{1}{\zeta\omega_n}$:
+        \cmath{\mathbf{t_s(2\%) \approx 4\tau = \frac{4}{\zeta\omega_n}}}
+        \cmath{\mathbf{t_s(5\%) \approx 3\tau = \frac{3}{\zeta\omega_n}}}
+        (valid for $0 < \zeta < 0.9$).
+      \end{keybox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+% Frame 12: Labeled Underdamped Step-Response Diagram & Numeric Example
+\begin{frame}{Underdamped Step-Response Diagram \& Quick Example}
+  \begin{columns}[T]
+    \begin{column}{0.50\textwidth}
       {\centering
       \begin{tikzpicture}
         \begin{axis}[
-          width=5.6cm, height=2.95cm,
+          width=6.1cm, height=3.45cm,
           xlabel={\scriptsize Time $t$}, ylabel={\scriptsize $c(t)$},
-          xmin=0, xmax=7.2, ymin=0, ymax=1.45,
+          xmin=0, xmax=7.2, ymin=0, ymax=1.62,
           xtick={0.77,1.42,2.42,5.8},
-          xticklabels={\scriptsize $t_d$,\scriptsize $t_r$,\scriptsize $t_p$,\scriptsize $t_s$},
+          xticklabels={$t_d$,$t_r$,$t_p$,$t_s$},
           ytick={0.5, 1, 1.25},
-          yticklabels={\scriptsize $0.5$, \scriptsize $1$, \scriptsize $1{+}M_p$},
-          axis lines=left
+          yticklabels={$0.5$,$1$,$1{+}M_p$},
+          axis lines=left,
+          tick label style={font=\tiny}
         ]
           \addplot[AccentBlue, very thick, domain=0:7.2, samples=100]
             {1 - exp(-0.55*x)*(cos(deg(1.3*x)) + 0.423*sin(deg(1.3*x)))};
           \addplot[InkMuted, dashed, domain=0:7.2] {1};
-          \addplot[AccentTeal, dotted, thick, domain=0:7.2] {1.02};
-          \addplot[AccentTeal, dotted, thick, domain=0:7.2] {0.98};
+          \addplot[AccentTeal, densely dotted, thin, domain=0:7.2] {1.02};
+          \addplot[AccentTeal, densely dotted, thin, domain=0:7.2] {0.98};
           \addplot[AccentAmber, dashed, domain=0:7.2, samples=60] {1 + 1.086*exp(-0.55*x)};
           \addplot[AccentAmber, dashed, domain=0:7.2, samples=60] {1 - 1.086*exp(-0.55*x)};
           \draw[dotted, InkMuted] (axis cs:0.77,0) -- (axis cs:0.77,0.5) -- (axis cs:0,0.5);
           \draw[dotted, InkMuted] (axis cs:1.42,0) -- (axis cs:1.42,1);
           \draw[dotted, InkMuted] (axis cs:2.42,0) -- (axis cs:2.42,1.25) -- (axis cs:0,1.25);
-          \draw[AccentRed, <->] (axis cs:2.42,1) -- node[right, font=\tiny]{$M_p$} (axis cs:2.42,1.25);
+          \draw[AccentRed, <->, thick] (axis cs:2.42,1) -- node[right, font=\tiny]{$M_p$} (axis cs:2.42,1.25);
           \draw[dotted, AccentTeal] (axis cs:5.8,0) -- (axis cs:5.8,0.98);
         \end{axis}
       \end{tikzpicture}\par}
-      \scriptsize
-      Envelope: $1 \pm \frac{e^{-\zeta\omega_n t}}{\sqrt{1-\zeta^2}}$ ($\tau = \frac{1}{\zeta\omega_n}$).
+      {\centering\scriptsize Envelope: $1 \pm \frac{e^{-\sigma t}}{\sqrt{1-\zeta^2}}$ ($\tau = \frac{1}{\zeta\omega_n}$).\par}
     \end{column}
-    \begin{column}{0.50\textwidth}
-      \begin{keybox}[Exact Specs ($\sigma = \zeta\omega_n,\; \omega_d = \omega_n\sqrt{1-\zeta^2}$)]
+    \begin{column}{0.47\textwidth}
+      \begin{keybox}[Quick Example: $G(s) = \frac{25}{s^2 + 6s + 25}$]
         \scriptsize
-        $\bullet$ \textbf{Delay Time ($50\%$):} $t_d \approx \frac{1 + 0.7\zeta}{\omega_n}$ ($0 < \zeta < 1$).\\[3pt]
-        $\bullet$ \textbf{Rise Time ($0\to 100\%$):} $c(t_r)=1 \Rightarrow t_r = \frac{\pi - \beta}{\omega_d}$,\\
-        where $\beta = \tan^{-1}(\omega_d/\sigma) = \cos^{-1}\zeta$.\\[3pt]
-        $\bullet$ \textbf{Peak Time:} $\dot{c}(t_p)=0 \Rightarrow \sin\omega_d t_p = 0 \Rightarrow \mathbf{t_p = \frac{\pi}{\omega_d}}$.\\[3pt]
-        $\bullet$ \textbf{Max Overshoot:} $M_p = c(t_p)-1 = e^{-\pi\zeta/\sqrt{1-\zeta^2}} = e^{-(\sigma/\omega_d)\pi}$.\\[3pt]
-        $\bullet$ \textbf{Settling Time:} $t_s(2\%) \approx \frac{4}{\sigma} = \frac{4}{\zeta\omega_n}$,\quad $t_s(5\%) \approx \frac{3}{\sigma} = \frac{3}{\zeta\omega_n}$.
+        $\bullet$ $\omega_n = 5\text{ rad/s}$, \;$2\zeta\omega_n = 6 \implies \zeta = 0.6$.\\[3pt]
+        $\bullet$ $\sigma = \zeta\omega_n = 3\text{ s}^{-1}$, \;$\omega_d = 5\sqrt{1-0.36} = 4\text{ rad/s}$.\\[3pt]
+        $\bullet$ $\beta = \cos^{-1}(0.6) = 0.927\text{ rad}$.\\[3pt]
+        $\bullet$ $t_d \approx \frac{1+0.7(0.6)}{5} = 0.284\text{ s}$, \;$t_r = \frac{\pi - 0.927}{4} = \mathbf{0.554\text{ s}}$.\\[3pt]
+        $\bullet$ $t_p = \frac{\pi}{4} = \mathbf{0.785\text{ s}}$, \;$M_p = e^{-\pi(0.6)/0.8} = \mathbf{9.48\%}$.\\[3pt]
+        $\bullet$ $t_s(2\%) \approx \frac{4}{3} = \mathbf{1.33\text{ s}}$, \;$t_s(5\%) \approx \mathbf{1.00\text{ s}}$.
       \end{keybox}
     \end{column}
   \end{columns}
 \end{frame}
 
 %----------------------------------------------------------------------
-\begin{frame}{$s$-Plane Pole Geometry \& Performance Constraint Regions}
+% Frame 13: s-Plane Pole Geometry & Performance Regions
+\begin{frame}{$s$-Plane Pole Geometry \& Performance Regions}
   \begin{columns}[T]
     \begin{column}{0.43\textwidth}
       {\centering
       \begin{tikzpicture}[scale=0.69]
-        \fill[SoftBlueBg] (-3.5,-1.92) -- (-1.1,-1.92) -- (-1.1,-0.92) -- (-2.3,-1.92) -- cycle;
-        \fill[SoftBlueBg] (-3.5,1.92) -- (-1.1,1.92) -- (-1.1,0.92) -- (-2.3,1.92) -- cycle;
-        \fill[SoftBlueBg] (-1.1,0.92) -- (-2.3,1.92) -- (-3.5,1.92) -- (-3.5,-1.92) -- (-2.3,-1.92) -- (-1.1,-0.92) -- cycle;
-        \draw[->, InkDark] (-3.7,0) -- (0.7,0) node[right, font=\scriptsize]{$\sigma$};
-        \draw[->, InkDark] (0,-2.0) -- (0,2.1) node[above, font=\scriptsize]{$j\omega$};
-        \draw[dashed, AccentAmber] (0,0) ++(115:2.0) arc (115:245:2.0);
-        \node[font=\tiny, AccentAmber] at (-1.85,1.4) {$\omega_n$};
-        \draw[dashed, AccentTeal] (0,0) -- (-2.5,2.08) node[above, font=\tiny]{$\zeta = \cos\beta$};
-        \draw[dashed, AccentTeal] (0,0) -- (-2.5,-2.08);
-        \draw[dashed, AccentRed] (-1.1,-1.95) -- (-1.1,1.95);
-        \node[below right, font=\tiny, AccentRed] at (-1.1,-1.55) {$-\sigma_{\min}$};
-        \coordinate (p) at (-1.4,1.43);
+        \fill[SoftBlueBg] (-1.15,0.96) -- (-2.52,2.1) -- (-3.6,2.1) -- (-3.6,-2.1) -- (-2.52,-2.1) -- (-1.15,-0.96) -- cycle;
+        \draw[->, InkDark] (-3.8,0) -- (0.7,0) node[right, font=\scriptsize]{$\sigma$};
+        \draw[->, InkDark] (0,-2.2) -- (0,2.3) node[above, font=\scriptsize]{$j\omega$};
+        \draw[dashed, AccentAmber, thick] (0,0) ++(115:2.0) arc (115:245:2.0);
+        \node[font=\tiny, AccentAmber] at (-1.85,1.45) {$\omega_n$};
+        \draw[dashed, AccentTeal, thick] (0,0) -- (-2.6,2.17) node[above, font=\tiny]{$\zeta = \cos\beta$};
+        \draw[dashed, AccentTeal, thick] (0,0) -- (-2.6,-2.17);
+        \draw[dashed, AccentRed, thick] (-1.15,-2.1) -- (-1.15,2.1);
+        \node[below right, font=\tiny, AccentRed] at (-1.12,-1.78) {$-\sigma_{\min}$};
+        \coordinate (p) at (-1.68,1.08);
         \draw[thick, AccentBlue] (0,0) -- (p);
-        \draw[dotted, InkMuted] (p) -- (-1.4,0) node[below, font=\tiny, InkDark]{$-\zeta\omega_n$};
-        \draw[dotted, InkMuted] (p) -- (0,1.43) node[right, font=\tiny, InkDark]{$j\omega_d$};
-        \node[AccentBlue, font=\small] at (-1.4,1.43) {$\times$};
-        \node[AccentBlue, font=\small] at (-1.4,-1.43) {$\times$};
-        \draw[AccentBlue] (-0.45,0) arc (180:134:0.45);
-        \node[font=\tiny, AccentBlue] at (-0.62,0.24) {$\beta$};
+        \draw[dotted, InkMuted] (p) -- (-1.68,0) node[below, font=\tiny, InkDark]{$-\zeta\omega_n$};
+        \draw[dotted, InkMuted] (p) -- (0,1.08) node[right, font=\tiny, InkDark]{$j\omega_d$};
+        \node[AccentBlue, font=\small] at (-1.68,1.08) {$\times$};
+        \node[AccentBlue, font=\small] at (-1.68,-1.08) {$\times$};
+        \draw[AccentBlue, thick] (-0.52,0) arc (180:147:0.52);
+        \node[font=\tiny, AccentBlue] at (-0.70,0.20) {$\beta$};
+        \node[font=\tiny, AccentBlue, align=center] at (-2.9, 0.55) {Design\\Region};
       \end{tikzpicture}\par}
     \end{column}
     \begin{column}{0.53\textwidth}
       \begin{keybox}[Mapping Specs to $s$-Plane Contours]
         \scriptsize
-        $\bullet$ \textbf{Constant $\sigma = \zeta\omega_n$ (vertical):} fixed $t_s(2\%) \approx 4/\sigma$.\\[2pt]
-        $\bullet$ \textbf{Constant $\omega_d$ (horizontal):} fixed $t_p = \pi/\omega_d$.\\[2pt]
-        $\bullet$ \textbf{Constant $\omega_n$ (circle):} radius $\sqrt{\sigma^2 + \omega_d^2} = \omega_n$.\\[2pt]
-        $\bullet$ \textbf{Constant $\zeta$ (ray):} angle $\beta = \cos^{-1}\zeta$; fixed $M_p$.
+        $\bullet$ \textbf{Vertical line ($\sigma = \zeta\omega_n$ const.):} fixed $t_s(2\%) \approx 4/\sigma$.\\[3pt]
+        $\bullet$ \textbf{Horizontal line ($\omega_d$ const.):} fixed $t_p = \pi/\omega_d$.\\[3pt]
+        $\bullet$ \textbf{Circle ($\omega_n = \sqrt{\sigma^2 + \omega_d^2}$ const.):} speed / bandwidth.\\[3pt]
+        $\bullet$ \textbf{Radial ray ($\zeta = \cos\beta$ const.):} fixed $M_p$.
       \end{keybox}
-      \vspace{0.03cm}
+      \vspace{0.05cm}
       \begin{takeaway}
         \scriptsize
         \textbf{Design Wedge:} $t_s \le t_{s,\max} \Rightarrow \sigma \ge 4/t_{s,\max}$; \;$M_p \le M_{p,\max} \Rightarrow \zeta \ge \zeta_{\min}$; \;fast $t_r \Rightarrow \omega_n \ge \omega_{n,\min}$.
@@ -278,28 +483,30 @@
   \end{columns}
 \end{frame}
 
-%----------------------------------------------------------------------
-\section{Higher-Order Dynamics}
+%======================================================================
+\section{Higher-Order Dynamics, Poles \& Zeros}
+%======================================================================
 
-\begin{frame}{Higher-Order Systems \& Dominant Pole Approximation}
-  For $T(s) = \frac{K\prod_{j=1}^m(s+z_j)}{\prod_{i=1}^n(s+p_i)}$ with unit step $R(s)=1/s$:\\[3pt]
+% Frame 14: Higher-Order Systems & Dominant Pole Criterion
+\begin{frame}{Higher-Order Systems \& Dominant Pole Criterion}
+  For $T(s) = \frac{K\prod_{j=1}^m(s+z_j)}{\prod_{i=1}^n(s+p_i)}$ ($m \le n$) and unit step $R(s)=1/s$, partial fractions yield:\\[3pt]
   {\centering\scriptsize
-  $c(t) = a + \sum_{j=1}^q a_j e^{-p_j t} + \sum_{k=1}^r e^{-\zeta_k \omega_k t}\!\left(b_k\cos\omega_{d,k}t + c_k\sin\omega_{d,k}t\right)$\par}
-  \vspace{0.08cm}
+  $c(t) = a + \sum_{j=1}^q a_j e^{-p_j t} + \sum_{k=1}^r e^{-\zeta_k\omega_k t}\bigl(b_k\cos\omega_{d,k}t + c_k\sin\omega_{d,k}t\bigr)$\par}
+  \vspace{0.1cm}
   \begin{columns}[T]
     \begin{column}{0.48\textwidth}
-      \begin{keybox}[Dominant Pole Criterion]
+      \begin{keybox}[Dominant Pole Conditions]
         \scriptsize
-        A pole pair $s_{1,2} = -\sigma_d \pm j\omega_d$ dominates if:\\[3pt]
-        1. \textbf{Real-Part Separation:} non-dominant poles satisfy $|p_{\text{non-dom}}| \ge 5\text{--}10\,\sigma_d$ ($\ge 5\times$ faster decay).\\[3pt]
-        2. \textbf{Small Residues:} no closed-loop zeros sit near $s_{1,2}$, and any slow pole forms a close \emph{pole-zero dipole}.
+        A complex pair $s_{1,2} = -\sigma_d \pm j\omega_d$ dominates iff:\\[3pt]
+        1. \textbf{Real-Part Separation:} non-dominant poles satisfy $|p_{\text{other}}| \ge 5\text{--}10\,\sigma_d$ ($\ge 5\times$ faster decay).\\[3pt]
+        2. \textbf{Small Residues:} no zeros sit near $s_{1,2}$, and any slow pole is nearly canceled by a close \emph{pole-zero dipole}.
       \end{keybox}
     \end{column}
     \begin{column}{0.48\textwidth}
-      \begin{keybox}[DC-Gain-Preserving Reduction]
+      \begin{keybox}[DC-Gain-Preserving 2nd-Order Reduction]
         \scriptsize
-        Drop a fast pole $(s + p_3)$ ($p_3 \gg \sigma_d$) while preserving $T(0)$:\\[3pt]
-        $\frac{p_3\,\omega_n^2}{(s+p_3)(s^2+2\zeta\omega_n s+\omega_n^2)} \approx \frac{\omega_n^2}{s^2+2\zeta\omega_n s+\omega_n^2}$.\\[4pt]
+        Drop a fast pole $(s + p_3)$ ($p_3 \gg \sigma_d$) while preserving $T(0)$:
+        \cmath{\frac{p_3\,\omega_n^2}{(s+p_3)(s^2+2\zeta\omega_n s+\omega_n^2)} \approx \frac{\omega_n^2}{s^2+2\zeta\omega_n s+\omega_n^2}.}
         For an overdamped 2nd-order plant ($|s_1| \gg |s_2|$):\\
         $T(s) \approx \frac{s_2}{s + s_2} \implies c(t) \approx 1 - e^{-s_2 t}$.
       \end{keybox}
@@ -308,18 +515,63 @@
 \end{frame}
 
 %----------------------------------------------------------------------
-\begin{frame}{Effect of Additional Poles \& Zeros (Stefani 2.4, Ogata 5-4)}
+% Frame 15: Effect of an Additional LHP Pole
+\begin{frame}{Effect of an Additional LHP Pole}
   \begin{columns}[T]
     \begin{column}{0.51\textwidth}
       {\centering
       \begin{tikzpicture}
         \begin{axis}[
-          width=6.1cm, height=3.1cm,
-          xlabel={\scriptsize Time $t$ (s)}, ylabel={\scriptsize $c(t)$},
-          xmin=0, xmax=9, ymin=-0.25, ymax=1.45,
-          xtick={0,2,4,6,8}, ytick={-0.2,0,0.5,1.0,1.4},
+          width=6.0cm, height=3.45cm,
+          xlabel={\scriptsize Time $t$ (s)}, ylabel={\scriptsize Step $c(t)$},
+          xmin=0, xmax=9, ymin=0, ymax=1.25,
+          xtick={0,2,4,6,8}, ytick={0,0.5,1.0,1.2},
           axis lines=left,
+          tick label style={font=\tiny},
           legend pos=south east,
+          legend style={font=\tiny, draw=none, fill=white, fill opacity=0.85}
+        ]
+          \addplot[InkDark, very thick, domain=0:9, samples=100]
+            {1 - exp(-0.5*x)*(cos(deg(0.866*x)) + 0.57735*sin(deg(0.866*x)))};
+          \addlegendentry{Baseline $G_0(s)$}
+          \addplot[AccentBlue, thick, dashed, domain=0:9, samples=100]
+            {1 - (1/7)*exp(-3*x) - exp(-0.5*x)*((6/7)*cos(deg(0.866*x)) + (4*sqrt(3)/7)*sin(deg(0.866*x)))};
+          \addlegendentry{Extra pole $p = 3.0$}
+          \addplot[AccentTeal, very thick, domain=0:9, samples=100]
+            {1 - (25/31)*exp(-1.2*x) - exp(-0.5*x)*((6/31)*cos(deg(0.866*x)) + (22*sqrt(3)/31)*sin(deg(0.866*x)))};
+          \addlegendentry{Extra pole $p = 1.2$}
+          \addplot[dotted, InkMuted, domain=0:9] {1};
+        \end{axis}
+      \end{tikzpicture}\par}
+      {\centering\scriptsize Baseline $G_0(s) = \frac{1}{s^2+s+1}$ ($\sigma_d=0.5,\; \omega_n=1$).\par}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \begin{keybox}[Extra LHP Pole $T(s) = \frac{p}{s+p}G_0(s)$]
+        \scriptsize
+        Preserving DC gain ($T(0) = G_0(0) = 1$) cascades a first-order low-pass filter $\frac{1}{1+s/p}$:\\[4pt]
+        $\bullet$ \textbf{Longer rise \& delay time:} high frequencies are attenuated, making the response sluggish.\\[4pt]
+        $\bullet$ \textbf{Smaller overshoot:} smoothing damps the peak of $c(t)$.\\[4pt]
+        $\bullet$ \textbf{Negligible when $p \ge 5\sigma_d$:} for $p=3$ ($6\sigma_d$), the curve nearly matches $G_0(s)$.
+      \end{keybox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+% Frame 16: Effect of an Additional LHP Zero
+\begin{frame}{Effect of an Additional LHP Zero}
+  \begin{columns}[T]
+    \begin{column}{0.51\textwidth}
+      {\centering
+      \begin{tikzpicture}
+        \begin{axis}[
+          width=6.0cm, height=3.45cm,
+          xlabel={\scriptsize Time $t$ (s)}, ylabel={\scriptsize Step $c(t)$},
+          xmin=0, xmax=9, ymin=0, ymax=1.72,
+          xtick={0,2,4,6,8}, ytick={0,0.5,1.0,1.5},
+          axis lines=left,
+          tick label style={font=\tiny},
+          legend pos=north east,
           legend style={font=\tiny, draw=none, fill=white, fill opacity=0.85}
         ]
           \addplot[InkDark, very thick, domain=0:9, samples=100]
@@ -327,119 +579,266 @@
           \addlegendentry{Baseline $G_0(s)$}
           \addplot[AccentAmber, very thick, dashed, domain=0:9, samples=100]
             {1 - exp(-0.5*x)*(cos(deg(0.866*x)) + 0.57735*sin(deg(0.866*x))) + (1/1.5)*1.1547*exp(-0.5*x)*sin(deg(0.866*x))};
-          \addlegendentry{$+$ LHP zero ($z=1.5$)}
-          \addplot[AccentTeal, very thick, dashdotted, domain=0:9, samples=100]
-            {1 - (25/31)*exp(-1.2*x) - exp(-0.5*x)*((6/31)*cos(deg(0.866*x)) + (22*sqrt(3)/31)*sin(deg(0.866*x)))};
-          \addlegendentry{$+$ LHP pole ($p=1.2$)}
+          \addlegendentry{LHP zero $z=1.5$}
           \addplot[AccentRed, very thick, domain=0:9, samples=100]
-            {1 - exp(-0.5*x)*(cos(deg(0.866*x)) + 0.57735*sin(deg(0.866*x))) - (1/1.5)*1.1547*exp(-0.5*x)*sin(deg(0.866*x))};
-          \addlegendentry{$+$ RHP zero ($z=-1.5$)}
+            {1 - exp(-0.5*x)*(cos(deg(0.866*x)) + 0.57735*sin(deg(0.866*x))) + (1/0.8)*1.1547*exp(-0.5*x)*sin(deg(0.866*x))};
+          \addlegendentry{LHP zero $z=0.8$}
           \addplot[dotted, InkMuted, domain=0:9] {1};
-          \addplot[InkMuted, domain=0:9] {0};
         \end{axis}
       \end{tikzpicture}\par}
-      \scriptsize
-      Baseline $G_0(s) = \frac{1}{s^2+s+1}$ ($\zeta=0.5,\;\omega_n=1$).
+      {\centering\scriptsize Baseline $G_0(s) = \frac{1}{s^2+s+1}$ ($\sigma_d=0.5,\; \omega_n=1$).\par}
     \end{column}
     \begin{column}{0.46\textwidth}
-      \begin{keybox}[Transient Impact ($c_z(t) = c_0(t) + \frac{1}{z}\dot{c}_0(t)$)]
+      \begin{keybox}[Extra LHP Zero ($s = -z$, $z > 0$)]
         \scriptsize
-        $\bullet$ \textbf{Extra LHP Pole $(s+p)$:} Low-pass smoothing $\implies$ slower rise time, \textbf{smaller overshoot}.\\[3pt]
-        $\bullet$ \textbf{Extra LHP Zero $(1 + s/z)$:} Adds $+\frac{1}{z}\dot{c}_0(t)$ $\implies$ faster rise time, \textbf{larger overshoot} (strongest when $z \approx \sigma_d$).\\[3pt]
-        $\bullet$ \textbf{RHP Zero $(1 - s/z)$ (Non-minimum phase):} Subtracts $-\frac{1}{z}\dot{c}_0(t)$ $\implies$ \textbf{initial undershoot} in opposite direction!
+        \cmath{T(s) = \left(1 + \frac{s}{z}\right)G_0(s)}
+        \cmath{\implies \mathbf{c_z(t) = c_0(t) + \frac{1}{z}\dot{c}_0(t)}.}
+        $\bullet$ \textbf{Derivative boost:} adding $+\frac{1}{z}\dot{c}_0(t)$ accelerates the initial rise ($t_r \downarrow$).\\[4pt]
+        $\bullet$ \textbf{Higher overshoot:} $M_p$ increases sharply as $z$ approaches $\sigma_d$ (even if $\zeta$ is large!).\\[4pt]
+        $\bullet$ \textbf{Negligible for $z \gg \omega_n$:} far-left zeros barely alter the response.
       \end{keybox}
     \end{column}
   \end{columns}
 \end{frame}
 
 %----------------------------------------------------------------------
-\section{Routh-Hurwitz Stability Criterion}
+% Frame 17: Effect of an RHP (Non-Minimum-Phase) Zero
+\begin{frame}{Effect of an RHP (Non-Minimum-Phase) Zero (Stefani 2.4)}
+  \begin{columns}[T]
+    \begin{column}{0.51\textwidth}
+      {\centering
+      \begin{tikzpicture}
+        \begin{axis}[
+          width=6.0cm, height=3.45cm,
+          xlabel={\scriptsize Time $t$ (s)}, ylabel={\scriptsize Step $c(t)$},
+          xmin=0, xmax=9, ymin=-0.48, ymax=1.40,
+          xtick={0,2,4,6,8}, ytick={-0.3,0,0.5,1.0},
+          axis lines=left,
+          tick label style={font=\tiny},
+          legend pos=north east,
+          legend style={font=\tiny, draw=none, fill=white, fill opacity=0.85}
+        ]
+          \addplot[InkDark, very thick, domain=0:9, samples=100]
+            {1 - exp(-0.5*x)*(cos(deg(0.866*x)) + 0.57735*sin(deg(0.866*x)))};
+          \addlegendentry{Baseline $G_0(s)$}
+          \addplot[AccentAmber, very thick, dashed, domain=0:9, samples=100]
+            {1 - exp(-0.5*x)*(cos(deg(0.866*x)) + 0.57735*sin(deg(0.866*x))) - (1/1.5)*1.1547*exp(-0.5*x)*sin(deg(0.866*x))};
+          \addlegendentry{RHP zero $z=1.5$}
+          \addplot[AccentRed, very thick, domain=0:9, samples=100]
+            {1 - exp(-0.5*x)*(cos(deg(0.866*x)) + 0.57735*sin(deg(0.866*x))) - (1/0.8)*1.1547*exp(-0.5*x)*sin(deg(0.866*x))};
+          \addlegendentry{RHP zero $z=0.8$}
+          \addplot[dotted, InkMuted, domain=0:9] {1};
+          \addplot[InkMuted, domain=0:9] {0};
+          \node[font=\tiny, AccentRed, right] at (axis cs:1.35,-0.32) {Initial undershoot};
+        \end{axis}
+      \end{tikzpicture}\par}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \begin{keybox}[RHP Zero at $s = +z$ ($z > 0$)]
+        \scriptsize
+        \cmath{T(s) = \left(1 - \frac{s}{z}\right)G_0(s)}
+        \cmath{\implies c_{\text{rhp}}(t) = c_0(t) - \frac{1}{z}\dot{c}_0(t).}
+        \textbf{Initial Undershoot Proof (IVT):}\\
+        Since $c_0(0)=\dot{c}_0(0)=0$ and $\ddot{c}_0(0^+)=\omega_n^2$:
+        \cmath{\dot{c}_{\text{rhp}}(0^+) = \lim_{s\to\infty} s^2 \frac{T(s)}{s} = -\frac{\omega_n^2}{z} < 0!}
+        Output initially moves in the \textbf{opposite direction} (e.g., hydro-turbine gate, aircraft altitude, bicycle steering).
+      \end{keybox}
+    \end{column}
+  \end{columns}
+\end{frame}
 
-\begin{frame}{Routh-Hurwitz Criterion \& Hurwitz Determinants}
-  For $D(s) = a_0 s^n + a_1 s^{n-1} + \dots + a_n = 0$ ($a_0 > 0,\; a_n \neq 0$; necessary: all $a_i > 0$):
-  \vspace{0.05cm}
+%======================================================================
+\section{Routh-Hurwitz \& Robust Stability}
+%======================================================================
+
+% Frame 18: Stability Concepts & Hurwitz Determinants
+\begin{frame}{Stability Concepts, Necessary Condition \& Hurwitz Determinants}
   \begin{columns}[T]
     \begin{column}{0.44\textwidth}
+      \begin{keybox}[BIBO \& Asymptotic Stability (LTI)]
+        \scriptsize\raggedright
+        $\bullet$ \textbf{Asymptotically / BIBO Stable:} all poles in open LHP ($\re(s_i)<0$; $\int_0^\infty |g(t)|\,dt < \infty$).\\[3pt]
+        $\bullet$ \textbf{Marginally Stable:} simple $j\omega$-axis poles, none in RHP (bounded oscillation).\\[3pt]
+        $\bullet$ \textbf{Unstable:} $\ge 1$ RHP pole or repeated $j\omega$ poles.\\[5pt]
+        \textbf{Necessary Condition} for $D(s) = \sum_{i=0}^n a_i s^{n-i}$ ($a_0>0$): all $a_i$ present and $\mathbf{a_i > 0}$ (sufficient only for $n \le 2$!).
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.53\textwidth}
+      \begin{keybox}[Hurwitz Determinant Criterion (Ogata 5-6)]
+        \scriptsize\raggedright
+        All roots have $\re(s_i) < 0$ iff $a_i > 0$ and all leading principal minors are positive ($\Delta_1, \dots, \Delta_n > 0$):
+        {\setlength{\arraycolsep}{2.5pt}
+        \cmath{\Delta_1 = a_1,\;
+        \Delta_2 = \begin{vmatrix} a_1 & a_3 \\ a_0 & a_2 \end{vmatrix},\;
+        \Delta_3 = \begin{vmatrix} a_1 & a_3 & a_5 \\ a_0 & a_2 & a_4 \\ 0 & a_1 & a_3 \end{vmatrix}}}
+        (with $a_k = 0$ for $k > n$, and $\Delta_n = a_n \Delta_{n-1}$).\\[4pt]
+        \textbf{3rd-Order Rule ($n=3$):} $a_0, a_1, a_2, a_3 > 0$ and $\mathbf{a_1 a_2 > a_0 a_3}$.
+      \end{keybox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+% Frame 19: Routh Array Construction Algorithm & Sign-Change Rule
+\begin{frame}{Routh Array Construction \& Sign-Change Rule}
+  Given $D(s) = a_0 s^n + a_1 s^{n-1} + \dots + a_n = 0$ ($a_0 > 0,\; a_n \neq 0$):
+  \vspace{0.06cm}
+  \begin{columns}[T]
+    \begin{column}{0.43\textwidth}
       \scriptsize
-      \textbf{Routh Array} ($n+1$ rows):\\[3pt]
-      {\renewcommand{\arraystretch}{0.9}
+      \textbf{Routh Array} ($n+1$ rows):\\[4pt]
+      {\renewcommand{\arraystretch}{1.05}
       $\begin{array}{c|cccc}
         s^n     & a_0 & a_2 & a_4 & \cdots \\
         s^{n-1} & a_1 & a_3 & a_5 & \cdots \\ \hline
         s^{n-2} & b_1 & b_2 & b_3 & \cdots \\
         s^{n-3} & c_1 & c_2 & c_3 & \cdots \\
         \vdots  & \vdots & & &
-      \end{array}$}\\[4pt]
-      $b_1 = \frac{a_1 a_2 - a_0 a_3}{a_1}$,\;
-      $b_2 = \frac{a_1 a_4 - a_0 a_5}{a_1}$,\\
-      $c_1 = \frac{b_1 a_3 - a_1 b_2}{b_1}$.\; (Any row may be positively scaled.)
+      \end{array}$}\\[5pt]
+      $b_1 = \frac{a_1 a_2 - a_0 a_3}{a_1}$, \;$b_2 = \frac{a_1 a_4 - a_0 a_5}{a_1}$,\\[3pt]
+      $c_1 = \frac{b_1 a_3 - a_1 b_2}{b_1}$, \;$c_2 = \frac{b_1 a_5 - a_1 b_3}{b_1}$.
     \end{column}
-    \begin{column}{0.53\textwidth}
-      \begin{keybox}[Routh \& Hurwitz Theorems]
+    \begin{column}{0.54\textwidth}
+      \begin{keybox}[Routh's Stability Theorem]
         \scriptsize
-        $\bullet$ \textbf{Routh:} \# RHP roots $=$ \# \textbf{sign changes} in 1st column.\\[3pt]
-        $\bullet$ \textbf{Hurwitz Determinants:} All leading principal minors must be positive ($\Delta_1, \dots, \Delta_n > 0$):\\[2pt]
-        {\renewcommand{\arraystretch}{0.85}\setlength{\arraycolsep}{3pt}
-        $\Delta_1 = a_1,\;
-        \Delta_2 = \begin{vmatrix} a_1 & a_3 \\ a_0 & a_2 \end{vmatrix},\;
-        \Delta_3 = \begin{vmatrix} a_1 & a_3 & a_5 \\ a_0 & a_2 & a_4 \\ 0 & a_1 & a_3 \end{vmatrix}$.}\\[3pt]
-        $\bullet$ \textbf{Link:} $b_1 = \frac{\Delta_2}{\Delta_1}$,\; $c_1 = \frac{\Delta_3}{\Delta_2}$.\quad \textbf{3rd-order:} $a_i>0,\; a_1a_2>a_0a_3$.
+        $\bullet$ \textbf{Count Rule:} Assuming no zero in Col.\ 1, the number of open-RHP roots equals the number of \textbf{sign changes in Column 1}.\\[3pt]
+        $\bullet$ \textbf{Hurwitz Link:} $b_1 = \Delta_2/\Delta_1$, \;$c_1 = \Delta_3/\Delta_2$.\\[3pt]
+        $\bullet$ \textbf{Row Scaling:} Any row may be multiplied or divided by a \emph{positive} constant without altering the signs.\\[5pt]
+        \textbf{Quick Ex.\ ($s^4+2s^3+3s^2+4s+5=0$):}\\
+        Col.\ 1 is $[1,\; 2,\; 1,\; -6,\; 5]^T \implies \mathbf{2}$ sign changes ($2$ RHP roots).
       \end{keybox}
     \end{column}
   \end{columns}
 \end{frame}
 
 %----------------------------------------------------------------------
-\begin{frame}{Routh Special Cases: Zero Pivot \& Row of Zeros}
+% Frame 20: Routh Special Case 1: Zero in Column 1
+\begin{frame}{Routh Special Case 1: Zero in Column 1 (Nonzero Row)}
+  \noindent{\footnotesize Example: $D(s) = s^4 + 2s^3 + 3s^2 + 6s + 5 = 0$ (all $a_i > 0$, yet unstable!).}
+  \vspace{0.06cm}
   \begin{columns}[T]
     \begin{column}{0.48\textwidth}
-      \begin{keybox}[Case 1: Zero in 1st Column (Row $\neq \mathbf{0}$)]
+      \begin{keybox}[Method A: $\epsilon$-Method ($\epsilon \to 0^+$)]
         \scriptsize
-        $\bullet$ \textbf{$\epsilon$-Method:} Replace $0$ with $\epsilon \to 0^+$. Check signs in 1st column as $\epsilon \to 0^+$:\\[2pt]
-        -- Same sign above \& below $\epsilon \to$ imaginary roots.\\
-        -- Opposite signs $\to$ 1 sign change (RHP root).\\[4pt]
-        $\bullet$ \textbf{Polynomial Reversal:} Substitute $s = 1/u$ (maps RHP $\leftrightarrow$ RHP, LHP $\leftrightarrow$ LHP) to remove the zero pivot.
+        Replace the zero pivot in Col.\ 1 with $\epsilon > 0$:
+        \cmath{
+        \begin{array}{c|ccc}
+          s^4 & 1 & 3 & 5 \\
+          s^3 & 2 & 6 & 0 \\ \hline
+          s^2 & 0 \to \mathbf{\epsilon} & 5 & \\
+          s^1 & \frac{6\epsilon - 10}{\epsilon} \to -\frac{10}{\epsilon} & 0 & \\
+          s^0 & 5 & &
+        \end{array}}
+        Col.\ 1 signs ($\epsilon \to 0^+$): $[+, +, +, -, +] \implies \mathbf{2}$ sign changes ($2$ RHP roots).
       \end{keybox}
     \end{column}
-    \begin{column}{0.49\textwidth}
-      \begin{keybox}[Case 2: Entire Row of Zeros (Even Symmetry)]
+    \begin{column}{0.48\textwidth}
+      \begin{keybox}[Method B: Polynomial Reversal ($s = 1/u$)]
         \scriptsize
-        Signals radially opposite roots ($\pm j\omega$, $\pm r$, $\pm\sigma\pm j\omega$).\\[3pt]
-        1. Form even \textbf{auxiliary polynomial} $A(s)$ from row above.\\
-        2. Replace zero row with coefficients of $dA(s)/ds$.\\
-        3. Solve $A(s) = 0$ for the symmetric roots.\\[4pt]
-        \textbf{Ex:} $s^5+2s^4+24s^3+48s^2-25s-50=0$:\\
-        $A(s) = 2s^4+48s^2-50 \Rightarrow A'=8s^3+96s$; roots $\pm 1, \pm j5$.
+        Substituting $s = 1/u$ preserves half-planes (RHP $\leftrightarrow$ RHP) and removes the zero pivot:
+        \cmath{u^4 D(1/u) = 5u^4 + 6u^3 + 3u^2 + 2u + 1 = 0}
+        \cmath{
+        \begin{array}{c|ccc}
+          u^4 & 5 & 3 & 1 \\
+          u^3 & 6 & 2 & 0 \\ \hline
+          u^2 & 4/3 & 1 & \\
+          u^1 & -5/2 & 0 & \\
+          u^0 & 1 & &
+        \end{array}}
+        Col.\ 1 signs: $[+, +, +, -, +] \implies \mathbf{2}$ RHP roots (no limits!).
       \end{keybox}
     \end{column}
   \end{columns}
 \end{frame}
 
 %----------------------------------------------------------------------
-\section{Relative Stability \& Uncertain Plants}
-
-\begin{frame}{Relative Stability, Parameter Boundaries \& Kharitonov}
+% Frame 21: Routh Special Case 2: Entire Row of Zeros
+\begin{frame}{Routh Special Case 2: Entire Row of Zeros \& Auxiliary $A(s)$}
   \begin{columns}[T]
-    \begin{column}{0.46\textwidth}
-      \begin{keybox}[Axis Shifting ($s = \hat{s} - \sigma_0$)]
+    \begin{column}{0.47\textwidth}
+      \begin{keybox}[Origin-Symmetric Roots]
         \scriptsize
-        To guarantee all poles satisfy $\re(s_i) < -\sigma_0$ ($t_s < 4/\sigma_0$):\\[3pt]
-        1. Substitute $s = \hat{s} - \sigma_0$ into $D(s) = 0$.\\
-        2. Apply Routh-Hurwitz to $\hat{D}(\hat{s}) = 0$: \# sign changes $=$ \# poles with $\re(s_i) > -\sigma_0$.
+        An all-zero row (always an odd-power row) signals roots symmetric about the origin ($\pm j\omega$, $\pm r$, or $\pm\sigma\pm j\omega$).\\[4pt]
+        1. Form even \textbf{auxiliary polynomial} $A(s)$ from the row immediately above.\\[3pt]
+        2. Replace the zero row with coefficients of $\frac{dA(s)}{ds}$.\\[3pt]
+        3. Solve $A(s) = 0$ for the symmetric roots; count Col.\ 1 sign changes for the total RHP roots.
       \end{keybox}
-      \vspace{0.04cm}
+    \end{column}
+    \begin{column}{0.50\textwidth}
+      \begin{keybox}[Worked Example (Ogata 5-6)]
+        \scriptsize
+        $s^5 + 2s^4 + 24s^3 + 48s^2 - 25s - 50 = 0$:
+        \cmath{
+        \begin{array}{c|ccc}
+          s^5 & 1 & 24 & -25 \\
+          s^4 & 2 & 48 & -50 \\ \hline
+          s^3 & 0 \to \mathbf{8} & 0 \to \mathbf{96} & 0 \\
+          s^2 & 24 & -50 & \\
+          s^1 & 112.7 & 0 & \\
+          s^0 & -50 & &
+        \end{array}}
+        $A(s) = 2s^4 + 48s^2 - 50 \implies A'(s) = 8s^3 + 96s$.\\
+        $A(s)=0 \implies s = \pm 1, \;\pm j5$; Col.\ 1 has $\mathbf{1}$ sign change (the RHP root $s = +1$).
+      \end{keybox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+% Frame 22: Relative Stability via Axis Shifting
+\begin{frame}{Relative Stability via Axis Shifting ($s = \hat{s} - \sigma_0$)}
+  \begin{columns}[T]
+    \begin{column}{0.44\textwidth}
+      \begin{keybox}[Shifted Stability Test]
+        \scriptsize
+        Standard Routh only tests $\re(s_i) < 0$. To verify $\re(s_i) < -\sigma_0$ (e.g., $t_s(2\%) < 4/\sigma_0$):\\[4pt]
+        1. Substitute $s = \hat{s} - \sigma_0$ into $D(s) = 0$ to obtain $\hat{D}(\hat{s}) = 0$.\\[3pt]
+        2. Apply Routh--Hurwitz to $\hat{D}(\hat{s})$.\\[3pt]
+        3. \# Col.\ 1 sign changes $=$ \# poles with $\re(s_i) > -\sigma_0$.
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.52\textwidth}
+      \begin{keybox}[Worked Example: $D(s) = s^3 + 6s^2 + 13s + 10 = 0$]
+        \scriptsize
+        \textbf{Test $\sigma_0 = 1$ ($s = \hat{s} - 1$):}\\
+        $(\hat{s}-1)^3 + 6(\hat{s}-1)^2 + 13(\hat{s}-1) + 10$\\
+        $= \hat{s}^3 + 3\hat{s}^2 + 4\hat{s} + 2 = 0$.\\[3pt]
+        All $a_i > 0$ and $a_1 a_2 = 12 > a_0 a_3 = 2 \implies \mathbf{0}$ sign changes: all poles satisfy $\re(s_i) < -1$.\\[6pt]
+        \textbf{Test $\sigma_0 = 3$ ($s = \hat{s} - 3$):}\\
+        $(\hat{s}-3)^3 + 6(\hat{s}-3)^2 + 13(\hat{s}-3) + 10$\\
+        $= \hat{s}^3 - 3\hat{s}^2 + 4\hat{s} - 2 = 0$.\\[3pt]
+        Negative coefficients $\implies$ poles exist with $\re(s_i) > -3$ (actual poles: $-2, \;-2\pm j$).
+      \end{keybox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+% Frame 23: Parameter-Space Stability & Kharitonov's Theorem
+\begin{frame}{Parameter-Space Stability \& Kharitonov's Theorem (Stefani 2.6)}
+  \begin{columns}[T]
+    \begin{column}{0.43\textwidth}
+      \begin{keybox}[Parameter Boundaries]
+        \scriptsize
+        For adjustable parameters $(\alpha, \beta)$:\\[3pt]
+        $\bullet$ Enforce $a_i(\alpha,\beta) > 0$ and $\Delta_k(\alpha,\beta) > 0$.\\[2pt]
+        $\bullet$ $a_n(\alpha,\beta) = 0$: real root crossing at $s = 0$.\\[2pt]
+        $\bullet$ $\Delta_{n-1}(\alpha,\beta) = 0$: complex pair crossing $\pm j\omega$.
+      \end{keybox}
+      \vspace{0.05cm}
       \begin{takeaway}
         \scriptsize
-        \textbf{Parameter-Plane Boundaries:} Enforce $a_i(\alpha,\beta)>0$ and $\Delta_k(\alpha,\beta) > 0$ to map the stable region in $(\alpha,\beta)$.
+        \textbf{Worked Interval Check ($n=3$):}
+        $P(s) = s^3 + q_2 s^2 + q_1 s + q_0$ with $q_2\in[3,4],\; q_1\in[4,6],\; q_0\in[5,10]$. Tightest check is $K_3$: $\underline{q}_2 \underline{q}_1 = 12 > \overline{q}_0 = 10 \implies$ \textbf{all members stable!}
       \end{takeaway}
     \end{column}
-    \begin{column}{0.51\textwidth}
-      \begin{keybox}[Kharitonov's Theorem (Stefani Sec.\ 2.6)]
+    \begin{column}{0.53\textwidth}
+      \begin{keybox}[Kharitonov's Theorem (Interval Polynomials)]
         \scriptsize
-        For an \textbf{interval polynomial} $P(s) = \sum_{i=0}^n q_i s^i$ with $q_i \in [\underline{q}_i, \overline{q}_i]$ ($\underline{q}_n > 0$), \emph{every} member is Hurwitz stable iff \textbf{four} polynomials are stable:\\[3pt]
-        $K_1(s) = \underline{q}_0 + \underline{q}_1 s + \overline{q}_2 s^2 + \overline{q}_3 s^3 + \underline{q}_4 s^4 + \cdots$\\[1.5pt]
-        $K_2(s) = \overline{q}_0 + \overline{q}_1 s + \underline{q}_2 s^2 + \underline{q}_3 s^3 + \overline{q}_4 s^4 + \cdots$\\[1.5pt]
-        $K_3(s) = \overline{q}_0 + \underline{q}_1 s + \underline{q}_2 s^2 + \overline{q}_3 s^3 + \overline{q}_4 s^4 + \cdots$\\[1.5pt]
+        Let $P(s) = \sum_{i=0}^n q_i s^i$ have bounds $q_i \in [\underline{q}_i, \overline{q}_i]$ ($\underline{q}_n > 0$). \emph{Every} member is Hurwitz stable iff \textbf{four} vertex polynomials are Hurwitz:\\[5pt]
+        $K_1(s) = \underline{q}_0 + \underline{q}_1 s + \overline{q}_2 s^2 + \overline{q}_3 s^3 + \underline{q}_4 s^4 + \cdots$\\[3pt]
+        $K_2(s) = \overline{q}_0 + \overline{q}_1 s + \underline{q}_2 s^2 + \underline{q}_3 s^3 + \overline{q}_4 s^4 + \cdots$\\[3pt]
+        $K_3(s) = \overline{q}_0 + \underline{q}_1 s + \underline{q}_2 s^2 + \overline{q}_3 s^3 + \overline{q}_4 s^4 + \cdots$\\[3pt]
         $K_4(s) = \underline{q}_0 + \overline{q}_1 s + \overline{q}_2 s^2 + \underline{q}_3 s^3 + \underline{q}_4 s^4 + \cdots$
       \end{keybox}
     \end{column}
@@ -447,156 +846,16 @@
 \end{frame}
 
 %----------------------------------------------------------------------
-\section{Steady-State Error \& Control Actions}
-
-\begin{frame}{Steady-State Error \& System Type ($N = 0, 1, 2$)}
-  For unity negative feedback, $E(s) = \frac{1}{1 + G(s)}R(s)$. Assuming closed-loop \textbf{stability}:\\[2pt]
-  {\centering\footnotesize
-  $e_{ss} = \lim_{t\to\infty} e(t) = \lim_{s\to 0} s E(s) = \lim_{s\to 0} \frac{s\,R(s)}{1 + G(s)}$\par}
-  \vspace{0.1cm}
-  \begin{columns}[T]
-    \begin{column}{0.53\textwidth}
-      \scriptsize
-      Write $G(s) = \frac{K\prod(\tau_{z,j}s+1)}{s^N \prod(\tau_{p,i}s+1)}$ (Type $N =$ \# poles at $s=0$):
-      \vspace{0.06cm}
-      {\centering
-      \begin{tabular}{@{}lccc@{}}
-        \toprule
-        \textbf{Input $r(t)$} & \textbf{Type 0} & \textbf{Type 1} & \textbf{Type 2} \\
-        \midrule
-        Step ($1$) & $\frac{1}{1+K_p}$ & $0$ & $0$ \\[4pt]
-        Ramp ($t$) & $\infty$ & $\frac{1}{K_v}$ & $0$ \\[4pt]
-        Parabola ($\frac{1}{2}t^2$) & $\infty$ & $\infty$ & $\frac{1}{K_a}$ \\
-        \bottomrule
-      \end{tabular}\par}
-    \end{column}
-    \begin{column}{0.44\textwidth}
-      \begin{keybox}[Static Error Constants]
-        \scriptsize
-        $\bullet$ \textbf{Position:} $K_p = \lim_{s\to 0} G(s)$\\[2pt]
-        $\bullet$ \textbf{Velocity:} $K_v = \lim_{s\to 0} sG(s)$\\[2pt]
-        $\bullet$ \textbf{Acceleration:} $K_a = \lim_{s\to 0} s^2 G(s)$\\[4pt]
-        Higher $N$ or larger $K$ cuts error, but raises order/gain and narrows stability margins.
-      \end{keybox}
-    \end{column}
-  \end{columns}
-\end{frame}
-
-%----------------------------------------------------------------------
-\begin{frame}{Non-Unity Feedback, Disturbance Error \& Dynamic Error}
-  \begin{columns}[T]
-    \begin{column}{0.48\textwidth}
-      \begin{keybox}[Non-Unity Feedback ($H(s) \neq 1$)]
-        \scriptsize
-        $\bullet$ \textbf{Actuating Error:} $E_{\text{act}}(s) = R - HC = \frac{R(s)}{1 + G(s)H(s)}$.\\[3pt]
-        $\bullet$ \textbf{Tracking Error:} $E(s) = R - C = \frac{1 + G(H-1)}{1 + GH}R(s)$.\\
-        Needs $H(0)=1$ for zero step mismatch; define $G_{\text{eq}} = \frac{G}{1 + G(H-1)}$ to reuse $K_p,K_v,K_a$.
-      \end{keybox}
-      \vspace{0.04cm}
-      \begin{takeaway}
-        \scriptsize
-        \textbf{Generalized Error Series:} $\frac{1}{1+G(s)} = c_0 + c_1 s + \frac{c_2}{2!}s^2 + \cdots \Rightarrow e_{ss}(t) = c_0 r(t) + c_1\dot{r}(t) + \frac{c_2}{2!}\ddot{r}(t) + \cdots$
-      \end{takeaway}
-    \end{column}
-    \begin{column}{0.49\textwidth}
-      \begin{keybox}[Disturbance Steady-State Error (Ogata 5-7)]
-        \scriptsize
-        Upstream $G_1(s)$, downstream $G_2(s)$ around $D(s)$ ($R=0$):\\[3pt]
-        {\centering
-        \begin{tikzpicture}[scale=0.58, transform shape]
-          \node[sum] (s1) at (0,0) {};
-          \node[smallblock] (g1) at (1.5,0) {$G_1(s)$};
-          \node[sum] (s2) at (3.0,0) {};
-          \node[smallblock] (g2) at (4.6,0) {$G_2(s)$};
-          \draw[ctrl] (-0.9,0) node[left, font=\scriptsize]{$R=0$} -- (s1);
-          \draw[ctrl] (s1) -- (g1);
-          \draw[ctrl] (g1) -- (s2);
-          \draw[ctrl] (3.0,0.75) node[above, font=\scriptsize]{$D(s)$} -- (s2);
-          \draw[ctrl] (s2) -- (g2);
-          \draw[ctrl] (g2) -- (5.9,0) node[right, font=\scriptsize]{$C$};
-          \draw[ctrl] (5.5,0) -- (5.5,-0.75) -| node[pos=0.92, left, font=\tiny]{$-$} (s1);
-          \node[font=\tiny] at (0.32,0.18) {$E_D$};
-        \end{tikzpicture}\par}
-        \vspace{2pt}
-        Step $D(s) = D_0/s$: $e_{ss,D} = -\lim_{s\to 0}\frac{D_0}{1/G_2(s) + G_1(s)}$.\\
-        \textbf{Key Insight:} An integrator ($1/s$) in \textbf{$G_1(s)$} gives $e_{ss,D}=0$; one only in $G_2(s)$ leaves $e_{ss,D} = -D_0/G_1(0) \neq 0$.
-      \end{keybox}
-    \end{column}
-  \end{columns}
-\end{frame}
-
-%----------------------------------------------------------------------
-\begin{frame}{Effects of P, I, and D Control Actions (Ogata Sec.\ 5-7)}
-  Consider a plant $G_p(s) = \frac{1}{s(Js + B)}$ (or Type-0 $G_p(s) = \frac{1}{Ts+1}$):
+% Frame 24: Worked Example: 4th-Order Routh Gain Range & Marginal Oscillation
+\begin{frame}{Worked Example: 4th-Order Routh Gain Range (Ogata Fig.\ 5-35)}
+  \noindent{\footnotesize Find the stable range of $K > 0$ and $j\omega$-axis crossing for unity-feedback $G(s) = \frac{K}{s(s^2+s+1)(s+2)}$:}
   \vspace{0.08cm}
-  {\centering
-  \scriptsize
-  \setlength{\tabcolsep}{3pt}
-  \begin{tabular}{@{}lllll@{}}
-    \toprule
-    \textbf{Ctrl} & $G_c(s)$ & \textbf{Type} & \textbf{Steady-State Error} & \textbf{Transient / Stability Effect} \\
-    \midrule
-    \textbf{P} & $K_p$ & $+0$ & Step offset on Type 0 & Faster rise; high $K_p$ lowers $\zeta$ \\
-    \textbf{I} & $K_i/s$ & $+1$ & Zero step/dist.\ offset & Adds $90^\circ$ lag; can destabilize \\
-    \textbf{PI} & $K_p\!\left(1 + \frac{1}{T_i s}\right)$ & $+1$ & Zero step/dist.\ offset & Order $+1$; zero $-1/T_i$ stabilizes \\
-    \textbf{PD} & $K_p(1 + T_d s)$ & $+0$ & Unchanged (allows $K_p\uparrow$) & Adds damping ($\zeta\uparrow$); amplifies noise \\
-    \textbf{PID} & $K_p\!\left(1 + \frac{1}{T_i s} + T_d s\right)$ & $+1$ & Zero step/dist.\ offset & Zero offset (I) + high damping (D) \\
-    \bottomrule
-  \end{tabular}\par}
-  \vspace{0.14cm}
-  \begin{takeaway}
-    \scriptsize
-    \textbf{PD Damping Without Losing $K_v$:} With $G_p(s) = \frac{1}{s(Js+B)}$ and PD control $K_p + K_d s$, the characteristic equation is $Js^2 + (B+K_d)s + K_p = 0 \implies \zeta = \frac{B+K_d}{2\sqrt{K_p J}}$ while $K_v = K_p/B$ remains high!
-  \end{takeaway}
-\end{frame}
-
-%----------------------------------------------------------------------
-\begin{frame}{Integral Performance Indices \& Optimal ITAE Forms (Stefani 3.5)}
   \begin{columns}[T]
-    \begin{column}{0.46\textwidth}
-      \begin{keybox}[Integral Criteria ($e(t) = r(t) - c(t)$)]
-        \scriptsize
-        $\bullet$ $\text{ISE} = \int_0^\infty e^2(t)\,dt$: penalizes large initial error $\to$ fast rise, more oscillatory.\\[3pt]
-        $\bullet$ $\text{IAE} = \int_0^\infty |e(t)|\,dt$: balances speed and overshoot.\\[3pt]
-        $\bullet$ $\text{ITAE} = \int_0^\infty t\,|e(t)|\,dt$: penalizes persistent errors $\to$ \textbf{very low overshoot}, fast settling.\\[3pt]
-        $\bullet$ $\text{ITSE} = \int_0^\infty t\,e^2(t)\,dt$: time-weighted squared error.
-      \end{keybox}
-    \end{column}
-    \begin{column}{0.51\textwidth}
+    \begin{column}{0.44\textwidth}
       \scriptsize
-      \textbf{Optimal ITAE Standard Polynomials} ($s^n + \dots + \omega_n^n$):
-      \vspace{0.05cm}
-      {\renewcommand{\arraystretch}{0.95}
-      \begin{tabular}{@{}cl@{}}
-        \toprule
-        $n$ & \textbf{Zero-Error Step Input} ($T(s) = \omega_n^n / D(s)$) \\
-        \midrule
-        $2$ & $s^2 + 1.4\omega_n s + \omega_n^2$ \quad ($\zeta = 0.70$) \\
-        $3$ & $s^3 + 1.75\omega_n s^2 + 2.15\omega_n^2 s + \omega_n^3$ \\
-        $4$ & $s^4 + 2.1\omega_n s^3 + 3.4\omega_n^2 s^2 + 2.7\omega_n^3 s + \omega_n^4$ \\
-        \midrule
-        $n$ & \textbf{Zero-Error Ramp Input} (Type 2) \\
-        \midrule
-        $2$ & $s^2 + 3.2\omega_n s + \omega_n^2$ \\
-        $3$ & $s^3 + 1.75\omega_n s^2 + 3.25\omega_n^2 s + \omega_n^3$ \\
-        $4$ & $s^4 + 2.41\omega_n s^3 + 4.93\omega_n^2 s^2 + 5.14\omega_n^3 s + \omega_n^4$ \\
-        \bottomrule
-      \end{tabular}}
-    \end{column}
-  \end{columns}
-\end{frame}
-
-%----------------------------------------------------------------------
-\section{Worked Examples}
-
-\begin{frame}{Worked Example 1: Routh Gain Range \& Oscillation Frequency}
-  Find the range of $K > 0$ for stability and the $j\omega$-axis crossing frequency for $G(s) = \frac{K}{s(s^2+s+1)(s+2)}$ (unity feedback):
-  \vspace{0.06cm}
-  \begin{columns}[T]
-    \begin{column}{0.45\textwidth}
-      \footnotesize
-      Characteristic equation: $s^4 + 3s^3 + 3s^2 + 2s + K = 0$\\[6pt]
-      {\centering\renewcommand{\arraystretch}{0.95}
+      \textbf{Characteristic Equation:}
+      \cmath{s^4 + 3s^3 + 3s^2 + 2s + K = 0}
+      {\centering\renewcommand{\arraystretch}{1.1}
       $\begin{array}{c|ccc}
         s^4 & 1 & 3 & K \\
         s^3 & 3 & 2 & 0 \\ \hline
@@ -605,34 +864,294 @@
         s^0 & K & &
       \end{array}$\par}
     \end{column}
-    \begin{column}{0.51\textwidth}
-      \begin{keybox}[Stability \& Marginal Oscillation]
+    \begin{column}{0.52\textwidth}
+      \begin{keybox}[Stability Range \& Oscillation Frequency]
         \scriptsize
-        1. All 1st-column entries must be positive:\\
-        $K > 0$ and $2 - \frac{9}{7}K > 0 \implies \mathbf{0 < K < \frac{14}{9}}$.\\[4pt]
-        2. At $K = \frac{14}{9}$, the $s^1$ row vanishes (Case 2). The $s^2$-row auxiliary polynomial is
-        $A(s) = \frac{7}{3}s^2 + \frac{14}{9} = 0 \implies s = \pm j\sqrt{\frac{2}{3}}$.\\[4pt]
-        3. Oscillation frequency: $\omega = \sqrt{2/3} \approx 0.816\text{ rad/s}$.
+        1. \textbf{Col.\ 1 $> 0$:} $K > 0$ and $2 - \frac{9}{7}K > 0 \implies \mathbf{0 < K < \frac{14}{9}}$.\\[5pt]
+        2. \textbf{Marginal Stability ($K = 14/9$):} $s^1$ row vanishes; form auxiliary polynomial from $s^2$ row:
+        \cmath{A(s) = \frac{7}{3}s^2 + \frac{14}{9} = 0 \implies s = \pm j\sqrt{\frac{2}{3}}.}
+        3. \textbf{Frequency:} $\omega = \sqrt{2/3} \approx 0.816\text{ rad/s}$ (for $K > 14/9$, 2 sign changes $\implies 2$ RHP poles).
+      \end{keybox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%======================================================================
+\section{Steady-State Error \& Control Actions}
+%======================================================================
+
+% Frame 25: Steady-State Error & System Type (N=0, 1, 2)
+\begin{frame}{Steady-State Error \& System Type ($N = 0, 1, 2$)}
+  \noindent{\footnotesize For unity feedback, $E(s) = \frac{1}{1+G(s)}R(s)$. Provided the closed-loop system is \textbf{stable}:}
+  \cmath{e_{ss} = \lim_{t\to\infty} e(t) = \lim_{s\to 0} s E(s) = \lim_{s\to 0} \frac{s R(s)}{1 + G(s)}, \qquad
+    G(s) = \frac{K\prod(\tau_{z,j}s + 1)}{s^N\prod(\tau_{p,i}s + 1)}.}
+  \begin{columns}[T]
+    \begin{column}{0.53\textwidth}
+      \scriptsize
+      \setlength{\tabcolsep}{5pt}
+      \renewcommand{\arraystretch}{1.22}
+      \begin{tabular}{@{}lccc@{}}
+        \toprule
+        \textbf{Input $r(t)$} & \textbf{Type $0$} & \textbf{Type $1$} & \textbf{Type $2$} \\
+        \midrule
+        Step ($1$) & $\frac{1}{1+K_p}$ & $0$ & $0$ \\
+        Ramp ($t$) & $\infty$ & $\frac{1}{K_v}$ & $0$ \\
+        Parabola ($\frac{1}{2}t^2$) & $\infty$ & $\infty$ & $\frac{1}{K_a}$ \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \begin{keybox}[Static Error Constants]
+        \scriptsize
+        $\bullet$ \textbf{Position:} $K_p = \lim_{s\to 0} G(s)$\\[2pt]
+        $\bullet$ \textbf{Velocity:} $K_v = \lim_{s\to 0} sG(s)$\\[2pt]
+        $\bullet$ \textbf{Acceleration:} $K_a = \lim_{s\to 0} s^2 G(s)$\\[4pt]
+        Higher $N$ or $K$ cuts error, but narrows stability margins.
       \end{keybox}
     \end{column}
   \end{columns}
 \end{frame}
 
 %----------------------------------------------------------------------
-\begin{frame}{Worked Example 2: Type-1 Ramp Error vs.\ Stability Tradeoff}
-  Consider a unity-feedback plant $G(s) = \frac{K}{s(s+2)(s+5)}$ with desired ramp error $e_{ss,\text{ramp}} \le 0.1$ and damping $\zeta \approx 0.5$:
-  \vspace{0.08cm}
-  \begin{enumerate}\setlength{\itemsep}{4pt}
-    \footnotesize
-    \item \textbf{Closed-loop characteristic equation:} $s^3 + 7s^2 + 10s + K = 0$.
-    \item \textbf{Routh stability limit:} $a_1 a_2 > a_0 a_3 \implies 7 \times 10 > K \implies \mathbf{0 < K < 70}$ (oscillates at $s = \pm j\sqrt{10}$ when $K = 70$).
-    \item \textbf{Ramp tracking error:} $K_v = \lim_{s\to 0} s G(s) = \frac{K}{10}$. Requiring $e_{ss,\text{ramp}} = \frac{1}{K_v} \le 0.1 \implies K_v \ge 10 \implies \mathbf{K \ge 100}$.
-  \end{enumerate}
-  \vspace{0.1cm}
+% Frame 26: Non-Unity Feedback Error & Equivalent Unity Transformation
+\begin{frame}{Non-Unity Feedback Error \& Equivalent Unity System (Stefani 3.4)}
+  \begin{columns}[T]
+    \begin{column}{0.46\textwidth}
+      \begin{center}
+        \begin{tikzpicture}[scale=0.76, transform shape]
+          \node[sum] (s1) at (0,0) {};
+          \node[smallblock] (g) at (1.7,0) {$G(s)$};
+          \node[smallblock] (h) at (1.7,-1.25) {$H(s)$};
+          \draw[ctrl] (-1.0,0) node[left, font=\footnotesize]{$R(s)$} -- (s1);
+          \draw[ctrl] (s1) -- node[above, font=\scriptsize]{$E_a(s)$} (g);
+          \draw[ctrl] (g) -- (3.4,0) node[right, font=\footnotesize]{$C(s)$};
+          \draw[ctrl] (2.9,0) |- (h);
+          \draw[ctrl] (h) -| node[pos=0.92, left, font=\scriptsize]{$-$} (s1);
+        \end{tikzpicture}
+      \end{center}
+      \begin{takeaway}
+        \scriptsize
+        \textbf{Zero Step Tracking Error ($E=R-C$):} If $G(s)$ has Type $N\ge 1$, then $C(0)/R(0) = 1/H(0)$, so $e_{ss,\text{step}} = 1 - \frac{1}{H(0)}$. Thus \textbf{$H(0) = 1$ is required} for $e_{ss}=0$!
+      \end{takeaway}
+    \end{column}
+    \begin{column}{0.51\textwidth}
+      \begin{keybox}[Actuating vs.\ True Tracking Error]
+        \scriptsize
+        $\bullet$ \textbf{Actuating Error:} $E_a(s) = R - HC = \frac{R(s)}{1 + G(s)H(s)}$.\\[4pt]
+        $\bullet$ \textbf{True Tracking Error ($E = R - C$):}
+        \cmath{E(s) = \frac{1 + G(s)\bigl(H(s) - 1\bigr)}{1 + G(s)H(s)}R(s).}
+        $\bullet$ \textbf{Equivalent Unity Open-Loop TF:}
+        \cmath{G_{\text{eq}}(s) = \frac{G(s)}{1 + G(s)\bigl(H(s)-1\bigr)},}
+        so $E(s) = \frac{1}{1+G_{\text{eq}}(s)}R(s)$, reusing $K_p, K_v, K_a$ directly on $G_{\text{eq}}(s)$!
+      \end{keybox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+% Frame 27: Disturbance Steady-State Error & Achieving a Given Type Number
+\begin{frame}{Disturbance Error \& Integrator Placement (Ogata 5-7, Stefani 3.4)}
+  \begin{columns}[T]
+    \begin{column}{0.47\textwidth}
+      {\centering
+      \begin{tikzpicture}[scale=0.68, transform shape]
+        \node[sum] (s1) at (0,0) {};
+        \node[smallblock] (g1) at (1.5,0) {$G_1(s)$};
+        \node[sum] (s2) at (3.0,0) {};
+        \node[smallblock] (g2) at (4.5,0) {$G_2(s)$};
+        \draw[ctrl] (-1.0,0) node[left, font=\footnotesize]{$R=0$} -- (s1);
+        \draw[ctrl] (s1) -- (g1);
+        \draw[ctrl] (g1) -- (s2);
+        \draw[ctrl] (3.0,0.95) node[above, font=\footnotesize]{$D(s)$} -- (s2);
+        \draw[ctrl] (s2) -- (g2);
+        \draw[ctrl] (g2) -- (6.0,0) node[right, font=\footnotesize]{$C(s)$};
+        \draw[ctrl] (5.5,0) -- (5.5,-0.95) -| node[pos=0.92, left, font=\scriptsize]{$-$} (s1);
+        \node[font=\scriptsize] at (0.4,0.22) {$E_D$};
+      \end{tikzpicture}\par}
+      \vspace{0.1cm}
+      \begin{takeaway}
+        \scriptsize
+        \textbf{Rule of Thumb:} To reject a step disturbance with zero offset, place at least one integrator ($1/s$) \textbf{upstream} of $D(s)$ in $G_1(s)$!
+      \end{takeaway}
+    \end{column}
+    \begin{column}{0.50\textwidth}
+      \begin{keybox}[Disturbance Error \& Type Placement]
+        \scriptsize
+        With $R(s) = 0$, $E_D(s) = -C_D(s)$ is:
+        \cmath{E_D(s) = -\frac{G_2(s)}{1 + G_1(s)G_2(s)}D(s)}
+        \cmath{= -\frac{D(s)}{1/G_2(s) + G_1(s)}.}
+        For step disturbance $D(s) = D_0/s$:
+        \cmath{e_{ss,D} = -\frac{D_0}{\lim_{s\to 0}\bigl[1/G_2(s) + G_1(s)\bigr]}.}
+        $\bullet$ Integrator in \textbf{$G_1(s)$:} $G_1(0)=\infty \implies \mathbf{e_{ss,D} = 0}$.\\[3pt]
+        $\bullet$ Integrator only in \textbf{$G_2(s)$:} $1/G_2(0)=0 \implies e_{ss,D} = -\frac{D_0}{G_1(0)} \neq 0$.
+      \end{keybox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+% Frame 28: Effects of P, I, PI, PD & PID Control Actions
+\begin{frame}{Effects of P, I, PI, PD \& PID Control Actions (Ogata 5-7)}
+  \begin{center}
+  \scriptsize
+  \setlength{\tabcolsep}{3.5pt}
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabular}{@{}lllll@{}}
+    \toprule
+    \textbf{Action} & $G_c(s)$ & \textbf{Type} & \textbf{Steady-State Error} & \textbf{Transient / Stability Effect} \\
+    \midrule
+    \textbf{P} & $K_p$ & $+0$ & Offset on Type 0 & Faster rise; high $K_p$ reduces $\zeta$ \\
+    \textbf{I} & $K_i / s$ & $+1$ & Zero step/dist.\ offset & Adds $90^\circ$ phase lag; can destabilize \\
+    \textbf{PI} & $K_p\!\left(1 + \frac{1}{T_i s}\right)$ & $+1$ & Zero step/dist.\ offset & Order $+1$; zero at $-1/T_i$ aids stability \\
+    \textbf{PD} & $K_p(1 + T_d s)$ & $+0$ & Unchanged (allows $K_p\uparrow$) & Adds damping ($\zeta\uparrow$); amplifies noise \\
+    \textbf{PID} & $K_p\!\left(1 + \frac{1}{T_i s} + T_d s\right)$ & $+1$ & Zero step/dist.\ offset & Zero offset (I) + high damping (D) \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \vspace{0.05cm}
   \begin{takeaway}
-    \footnotesize
-    \textbf{Fundamental Tradeoff:} Proportional gain alone cannot satisfy both stability ($K < 70$) and ramp accuracy ($K \ge 100$)—motivating \textbf{Root Locus Lead/Lag Compensation} in the next lecture!
+    \scriptsize
+    \textbf{Explicit PD Damping Example (Ogata 5-7):} For plant $G_p(s) = \frac{1}{s(Js+B)}$ and PD controller $G_c(s) = K_p + K_d s$, the closed-loop denominator is $Js^2 + (B+K_d)s + K_p = 0$. Thus $\zeta = \frac{B + K_d}{2\sqrt{K_p J}}$ increases via $K_d$ while $K_v = \frac{K_p}{B}$ remains large!
   \end{takeaway}
+\end{frame}
+
+%======================================================================
+\section{Optimal Indices \& Worked Design}
+%======================================================================
+
+% Frame 29: Integral Performance Indices (Stefani 3.5)
+\begin{frame}{Integral Performance Indices: ISE, IAE, ITAE, ITSE (Stefani 3.5)}
+  \noindent{\footnotesize Single scalar metrics condense transient speed, overshoot, and settling over $t \in [0,\infty)$ using $e(t) = r(t) - c(t)$:}
+  \vspace{0.1cm}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{keybox}[Squared-Error Criteria]
+        \scriptsize
+        $\bullet$ \textbf{ISE:} \;$J_{\text{ISE}} = \int_0^\infty e^2(t)\,dt$\\[2pt]
+        Penalizes large initial errors heavily $\implies$ fast rise, relatively low damping ($\zeta \approx 0.5$), persistent tail ringing.\\[6pt]
+        $\bullet$ \textbf{ITSE:} \;$J_{\text{ITSE}} = \int_0^\infty t\,e^2(t)\,dt$\\[2pt]
+        Penalizes both large early error and late oscillations; analytically tractable via Parseval's theorem.
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{keybox}[Absolute-Error Criteria]
+        \scriptsize
+        $\bullet$ \textbf{IAE:} \;$J_{\text{IAE}} = \int_0^\infty |e(t)|\,dt$\\[2pt]
+        Weights all errors uniformly $\implies$ balanced speed and moderate damping ($\zeta \approx 0.6$).\\[6pt]
+        $\bullet$ \textbf{ITAE:} \;$J_{\text{ITAE}} = \int_0^\infty t\,|e(t)|\,dt$\\[2pt]
+        Time-weighted penalty suppresses late errors $\implies$ \textbf{lowest overshoot}, minimal ringing, fastest settling ($\zeta \approx 0.7$).
+      \end{keybox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+% Frame 30: Optimal ITAE Standard Polynomials (Orders 1-5)
+\begin{frame}{Optimal ITAE Standard Polynomials (Graham--Lathrop)}
+  \begin{columns}[T]
+    \begin{column}{0.57\textwidth}
+      \scriptsize
+      \setlength{\tabcolsep}{3pt}
+      \renewcommand{\arraystretch}{1.05}
+      \textbf{Zero-Error Step Prototype} ($T(s) = \omega_n^n / D(s)$):\\[2pt]
+      \begin{tabular}{@{}cl@{}}
+        \toprule
+        $n$ & \textbf{Denominator $D(s)$} \\
+        \midrule
+        $1$ & $s + \omega_n$ \\
+        $2$ & $s^2 + 1.4\omega_n s + \omega_n^2$ \\
+        $3$ & $s^3 + 1.75\omega_n s^2 + 2.15\omega_n^2 s + \omega_n^3$ \\
+        $4$ & $s^4 + 2.1\omega_n s^3 + 3.4\omega_n^2 s^2 + 2.7\omega_n^3 s + \omega_n^4$ \\
+        $5$ & $s^5 + 2.8\omega_n s^4 + 5.0\omega_n^2 s^3 + 5.5\omega_n^3 s^2 + 3.4\omega_n^4 s + \omega_n^5$ \\
+        \midrule
+        $n$ & \textbf{Zero-Error Ramp Prototype} (Type 2) \\
+        \midrule
+        $2$ & $s^2 + 3.2\omega_n s + \omega_n^2$ \\
+        $3$ & $s^3 + 1.75\omega_n s^2 + 3.25\omega_n^2 s + \omega_n^3$ \\
+        $4$ & $s^4 + 2.41\omega_n s^3 + 4.93\omega_n^2 s^2 + 5.14\omega_n^3 s + \omega_n^4$ \\
+        $5$ & $s^5 + 2.19\omega_n s^4 + 6.50\omega_n^2 s^3 + 6.30\omega_n^3 s^2 + 5.24\omega_n^4 s + \omega_n^5$ \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+    \begin{column}{0.40\textwidth}
+      \begin{keybox}[Coefficient-Matching Design]
+        \scriptsize
+        1. Choose target bandwidth $\omega_n$ from desired settling time $t_s$ or rise time $t_r$.\\[4pt]
+        2. Select order $n$ and input type (step vs.\ Type-2 ramp).\\[4pt]
+        3. Equate coefficients of your closed-loop denominator $D_{\text{cl}}(s)$ term-by-term to the ITAE polynomial to solve for controller gains.
+      \end{keybox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+% Frame 31: Worked Example: Type-1 Ramp Error & ITAE Design
+\begin{frame}{Worked Example: Ramp Error Limit \& ITAE Pole Placement}
+  \begin{columns}[T]
+    \begin{column}{0.47\textwidth}
+      \begin{keybox}[Part A: Ramp Accuracy vs.\ Stability]
+        \scriptsize
+        Plant: $G(s) = \frac{K}{s(s+2)(s+5)}$ (unity feedback). Require $e_{ss,\text{ramp}} \le 0.1$.\\[4pt]
+        1. \textbf{Routh limit:} $s^3 + 7s^2 + 10s + K = 0 \implies 7(10) > K \implies \mathbf{0 < K < 70}$.\\[4pt]
+        2. \textbf{Ramp error:} $K_v = \lim_{s\to 0} sG(s) = \frac{K}{10}$.
+           $e_{ss,\text{ramp}} = \frac{10}{K} \le 0.1 \implies \mathbf{K \ge 100}$.\\[4pt]
+        3. \textbf{Conflict:} P-gain alone fails ($K<70$ vs.\ $K\ge 100$), motivating dynamic compensation.
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \begin{keybox}[Part B: ITAE Design via Rate Feedback]
+        \scriptsize
+        For $G_p(s) = \frac{K}{s(s+2)}$ with tachometer feedback $H(s) = 1 + K_t s$:
+        \cmath{T(s) = \frac{K}{s^2 + (2 + K K_t)s + K}.}
+        Match to 2nd-order step ITAE $s^2 + 1.4\omega_n s + \omega_n^2$ at $\omega_n = 5\text{ rad/s}$:\\[4pt]
+        $\bullet$ $K = \omega_n^2 = \mathbf{25}$.\\[3pt]
+        $\bullet$ $2 + 25 K_t = 1.4(5) = 7 \implies \mathbf{K_t = 0.2\text{ s}}$.\\[3pt]
+        $\bullet$ \textbf{Specs:} $\zeta = 0.70$, $M_p = 4.6\%$, $t_s(2\%) \approx 1.14\text{ s}$.
+      \end{keybox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+% Frame 32: Summary & Exam Reference Sheet
+\begin{frame}{Summary \& Exam Reference Sheet}
+  \begin{columns}[T]
+    \begin{column}{0.32\textwidth}
+      \begin{keybox}[1.\ Time-Response Core]
+        \scriptsize\raggedright
+        \textbf{1st Order} ($1/(Ts+1)$):\\
+        $c_{\text{step}} = 1 - e^{-t/T}$; $63.2\%$ at $T$, $2\%$ at $4T$; ramp $e_{ss}=T$.\\[4pt]
+        \textbf{2nd Order} ($\omega_n, \zeta$):\\
+        $t_r = \frac{\pi - \cos^{-1}\zeta}{\omega_d}$, \;$t_p = \frac{\pi}{\omega_d}$,\\
+        $M_p = e^{-\pi\zeta/\sqrt{1-\zeta^2}}$,\\
+        $t_s(2\%) \approx \frac{4}{\zeta\omega_n}$.\\[4pt]
+        \textbf{Zeros:} LHP $\Rightarrow M_p\uparrow$; RHP $\Rightarrow$ initial undershoot.
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \begin{keybox}[2.\ Stability Core]
+        \scriptsize\raggedright
+        \textbf{Necessary:} all $a_i > 0$.\\
+        \textbf{Routh:} \# RHP roots $=$ \# Col.\ 1 sign changes.\\
+        \textbf{3rd Order:} $a_1 a_2 > a_0 a_3$.\\[4pt]
+        \textbf{Case 1 (0 in Col.\ 1):} $\epsilon \to 0^+$ or $s = 1/u$.\\
+        \textbf{Case 2 (Zero row):} $A(s)$ above, replace with $dA/ds$.\\[4pt]
+        \textbf{Axis Shift:} $s = \hat{s} - \sigma_0$.\\
+        \textbf{Kharitonov:} test $K_1, K_2, K_3, K_4$.
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \begin{keybox}[3.\ Error \& Control Core]
+        \scriptsize\raggedright
+        \textbf{Unity Error:} $K_p, K_v, K_a$ on $G(s)$.\\
+        Type $0$: step $\frac{1}{1+K_p}$; Type $1$: ramp $\frac{1}{K_v}$; Type $2$: parab.\ $\frac{1}{K_a}$.\\[4pt]
+        \textbf{Non-Unity:} use $G_{\text{eq}} = \frac{G}{1+G(H-1)}$.\\
+        \textbf{Disturbance:} $1/s$ must sit upstream ($G_1$) of $D(s)$.\\[4pt]
+        \textbf{Actions:} I cuts offset; D adds $\zeta$.\\
+        \textbf{ITAE:} 2nd $s^2+1.4\omega_n s+\omega_n^2$ ($\zeta=0.7$).
+      \end{keybox}
+    \end{column}
+  \end{columns}
 \end{frame}
 
 \end{document}

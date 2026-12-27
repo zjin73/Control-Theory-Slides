@@ -12,88 +12,211 @@
 \begin{document}
 
 %----------------------------------------------------------------------
+% Slide 1: Cover
 \begin{frame}[plain]
   \titlepage
 \end{frame}
 
 %----------------------------------------------------------------------
+% Slide 2: Outline
 \begin{frame}{Outline}
-  \begin{enumerate}\setlength{\itemsep}{5pt}
-    \item \textbf{PID Laws \& Architectures:} Ideal/Parallel/Series forms, PI-D, I-PD \& Ellis six controllers (P, PI, PI+/PDFF, PID, PID+, PD)
-    \item \textbf{Classical, Optimal \& Zone Tuning:} Ziegler-Nichols, CHR, frequency/ITAE design \& Ellis zone-based tuning
-    \item \textbf{Zero-Placement \& Anti-Windup:} zero steady-state tracking error, saturation clamping \& back-calculation
-    \item \textbf{Disturbance Rejection:} dynamic stiffness $|D/Y|$ across 3 zones \& disturbance decoupling
-    \item \textbf{Two-DOF \& Feed-Forward:} plant-based, power-converter bi-quad, command-delay \& double-integrating FF
-    \item \textbf{Filters \& Worked Examples:} LPF, Butterworth, Notch, Bi-quad, IIR/FIR \& ZN / PDFF+FF designs
+  \begin{enumerate}\setlength{\itemsep}{8pt}
+    \item \textbf{PID Forms, Set-Point Kick \& Six Controllers:} Ideal/Parallel/Series forms, derivative filtering, PI-D, I-PD, zero-placement \& Ellis P/PI/PI+/PID/PID+/PD architectures
+    \item \textbf{Classical, Optimal \& Zone-Based Tuning:} Ziegler-Nichols (Methods 1 \& 2), Chien-Hrones-Reswick, frequency/ITAE optimization, Ellis open-loop model \& zone tuning
+    \item \textbf{Anti-Windup \& Disturbance Rejection:} actuator saturation, conditional integration, back-calculation, dynamic stiffness $|D/Y|$ \& disturbance decoupling
+    \item \textbf{Two-DOF \& Feed-Forward Control:} 2-DOF decoupling, plant inversion, converter bi-quad, command-path delay, double-integrating FF \& worked design
+    \item \textbf{Filters in Control \& Selection Guide:} placement tradeoffs, 1st/2nd-order LPF, Butterworth, notch/bi-quad, Sallen-Key/IIR/FIR \& synthesis
   \end{enumerate}
 \end{frame}
 
 %======================================================================
-\section{PID Forms \& Architectures}
+\section{PID Forms, Kick \& Six Controllers}
 
 %----------------------------------------------------------------------
-\begin{frame}{Standard PID Laws \& Derivative Filtering}
+% Slide 3: Standard PID Control Forms
+\begin{frame}{Standard PID Control Forms: Ideal, Parallel \& Series}
   \begin{columns}[T]
-    \begin{column}{0.52\textwidth}
-      \begin{keybox}[Three Equivalent PID Parameterizations]
+    \begin{column}{0.50\textwidth}
+      \begin{keybox}[Three Standard PID Parameterizations]
         \scriptsize
         \begin{itemize}\setlength{\itemsep}{2pt}
-          \item \textbf{Ideal (Standard):}
+          \item \textbf{Ideal (Standard / ISA):}
             $G_c(s) = K_p\!\left(1 + \frac{1}{T_i s} + T_d s\right)$
-          \item \textbf{Parallel:}
+          \item \textbf{Parallel (Independent Gains):}
             $G_c(s) = K_P + \frac{K_I}{s} + K_D s$
-            ($K_P = K_p,\; K_I = \frac{K_p}{T_i},\; K_D = K_p T_d$)
           \item \textbf{Series (Interacting):}
             $G_c(s) = K_c'\!\left(1 + \frac{1}{T_i' s}\right)(1 + T_d' s)$
-            with $K_p = K_c'\!\left(1 + \frac{T_d'}{T_i'}\right)$, $T_i = T_i' + T_d'$, $T_d = \frac{T_i' T_d'}{T_i' + T_d'}$ (real zeros only).
         \end{itemize}
       \end{keybox}
-    \end{column}
-    \begin{column}{0.44\textwidth}
-      \begin{keybox}[Practical Derivative Filtering]
+      \vspace{0.06cm}
+      \begin{takeaway}
         \scriptsize
-        Pure $T_d s$ amplifies high-frequency sensor noise and erodes Gain Margin. Implement:
-        \abovedisplayskip=2pt \belowdisplayskip=2pt
+        Always verify the vendor's PID convention before applying tuning tables ($T_i$ vs.\ $K_I$, series vs.\ parallel).
+      \end{takeaway}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \begin{keybox}[Exact Gain Conversions]
+        \scriptsize
+        \textbf{Ideal $\leftrightarrow$ Parallel:}
+        \abovedisplayskip=1pt \belowdisplayskip=2pt
         \[
-          G_c(s) = K_p\!\left(1 + \frac{1}{T_i s} + \frac{T_d s}{1 + (T_d/N)s}\right)
+          K_P = K_p,\quad K_I = \frac{K_p}{T_i},\quad K_D = K_p T_d
         \]
-        \begin{itemize}\setlength{\itemsep}{1.5pt}
-          \item Typical filter factor: $\mathbf{N \approx 8\text{--}20}$.
-          \item Caps high-freq $D$-term gain at $N K_p$ and prevents step differentiation spikes.
-        \end{itemize}
+        \textbf{Series $\to$ Ideal:}
+        \abovedisplayskip=1pt \belowdisplayskip=2pt
+        \begin{gather*}
+          K_p = K_c'\!\left(1 + \frac{T_d'}{T_i'}\right) \\[1pt]
+          T_i = T_i' + T_d',\quad
+          T_d = \frac{T_i' T_d'}{T_i' + T_d'}
+        \end{gather*}
+        \textbf{Constraint:} Series $\to$ Ideal requires $T_i \ge 4 T_d$ (real zeros only); Ideal/Parallel realize complex zeros too.
       \end{keybox}
     \end{column}
   \end{columns}
 \end{frame}
 
 %----------------------------------------------------------------------
-\begin{frame}{Modified PID Structures: PI-D \& I-PD (Ogata Sec.\ 8-5)}
+% Slide 4: High-Frequency Noise & Band-Limited Derivative Filtering
+\begin{frame}{High-Frequency Noise \& Band-Limited Derivative Filtering}
   \begin{columns}[T]
     \begin{column}{0.49\textwidth}
-      \begin{keybox}[Eliminating Set-Point Kick]
+      \begin{keybox}[Practical Derivative Filter]
         \scriptsize
-        Step changes in $R(s)$ cause sharp \emph{derivative kick} (and \emph{proportional kick}) in $u(t)$. Moving $D$ (and $P$) to feedback on $-Y(s)$ removes kicks:
-        \begin{itemize}\setlength{\itemsep}{2pt}
-          \item \textbf{PI-D:}
-            $U = K_p\!\left(1 + \frac{1}{T_i s}\right)R - K_p\!\left(1 + \frac{1}{T_i s} + T_d s\right)Y$
-          \item \textbf{I-PD:}
-            $U = \frac{K_p}{T_i s}R - K_p\!\left(1 + \frac{1}{T_i s} + T_d s\right)Y$
+        Pure $T_d s$ grows at $+20\text{ dB/dec} \to \infty$, amplifying sensor noise and eroding Gain Margin. Replace with:
+        \abovedisplayskip=3pt \belowdisplayskip=3pt
+        \[
+          G_c(s) = K_p\!\left(1 + \frac{1}{T_i s} + \frac{T_d s}{1 + (T_d/N)s}\right)
+        \]
+        \begin{itemize}\setlength{\itemsep}{2.5pt}
+          \item Typical filter factor: $\mathbf{N \approx 8\text{--}20}$ ($\gamma = 1/N \approx 0.05\text{--}0.125$).
+          \item High-frequency $D$-gain saturates at $\mathbf{N K_p}$ instead of $\infty$.
+          \item Preserves phase lead near $\omega_{gc}$ while rolling off noise above $\omega_f = N/T_d$.
         \end{itemize}
-        \textbf{Key Invariance:} All three (PID, PI-D, I-PD) share the \emph{exact same} characteristic polynomial and disturbance rejection $Y(s)/D(s)$!
       \end{keybox}
     \end{column}
     \begin{column}{0.47\textwidth}
       {\centering
-      \begin{tikzpicture}[scale=0.68, transform shape]
+      \begin{tikzpicture}
+        \begin{axis}[
+          scale only axis, width=4.8cm, height=2.7cm,
+          xmode=log, xmin=0.1, xmax=100, ymin=-5, ymax=32,
+          xtick={0.1,1,10,100}, xticklabels={\scriptsize $0.1$, \scriptsize $1$, \scriptsize $10$, \scriptsize $100$},
+          ytick={0,10,20,30}, xlabel={\scriptsize $\omega T_d$ (normalized)}, ylabel={\scriptsize $|D(j\omega)|/K_p$ (dB)},
+          axis lines=left, grid=major, grid style={BorderGray!45},
+          legend style={at={(0.03,0.97)}, anchor=north west, font=\tiny, draw=BorderGray, fill=white}
+        ]
+          \addplot[AccentRed, dashed, very thick, domain=0.1:40, samples=50] {20*log10(x)};
+          \addplot[AccentBlue, very thick, domain=0.1:100, samples=80] {20*log10(x) - 10*log10(1 + (x/10)^2)};
+          \draw[dotted, InkMuted] (axis cs:0.1,20) -- (axis cs:100,20);
+          \node[font=\tiny, AccentBlue, anchor=south east] at (axis cs:92,20.5) {$20\log_{10} N = 20\text{ dB}$ ($N=10$)};
+          \legend{Ideal $T_d s$, Filtered $\frac{T_d s}{1+(T_d/N)s}$}
+        \end{axis}
+      \end{tikzpicture}\par}
+      \vspace{0.06cm}
+      \scriptsize\centering
+      Filtering caps high-frequency derivative amplification at $N K_p$ and turns step-input impulses into finite pulses.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+% Slide 5: Set-Point Kick & Zero-Placement
+\begin{frame}{Set-Point Kick \& Zero-Placement (Ogata Sec.\ 8-7)}
+  \begin{columns}[T]
+    \begin{column}{0.49\textwidth}
+      \begin{keybox}[Proportional \& Derivative Set-Point Kick]
+        \scriptsize
+        When $r(t)$ steps ($R(s)=1/s$) while $y(0)=0$:
+        \begin{itemize}\setlength{\itemsep}{1.5pt}
+          \item \textbf{D-kick:} ideal $T_d s$ produces impulse $K_p T_d \delta(t)$; filtered $\frac{T_d s}{1+(T_d/N)s}$ gives a spike of height $N K_p$.
+          \item \textbf{P-kick:} $K_p e(t)$ jumps instantaneously by $K_p$.
+        \end{itemize}
+        \textbf{Set-Point Weighting $(b, c \in [0,1])$:}
+        \abovedisplayskip=1pt \belowdisplayskip=1pt
+        \[
+          U = K_p\!\left[(b R - Y) + \frac{R - Y}{T_i s} + \frac{T_d s(c R - Y)}{1+(T_d/N)s}\right]
+        \]
+        {\tiny ($b=c=1$: PID;\; $b=1,c=0$: PI-D;\; $b=0,c=0$: I-PD).}
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      \begin{keybox}[Zero-Placement for Ramp \& Accel Tracking]
+        \scriptsize
+        In 2-DOF tracking TF (Ogata Sec.\ 8-7):
+        \abovedisplayskip=1pt \belowdisplayskip=1pt
+        \[
+          \frac{Y(s)}{R(s)} = \frac{p(s)}{s^{n+1} + a_n s^n + \dots + a_2 s^2 + a_1 s + a_0}
+        \]
+        Choosing numerator zeros $p(s) = a_2 s^2 + a_1 s + a_0$ yields $1 - \frac{Y}{R} = \frac{s^3(\dots)}{s^{n+1}+\dots+a_0}$, giving \textbf{zero steady-state error} to step, ramp, and acceleration inputs!
+      \end{keybox}
+      \vspace{0.05cm}
+      \begin{takeaway}
+        \scriptsize
+        Set-point weighting / 2-DOF zeros shape $Y/R$ without altering closed-loop poles or $Y/D$.
+      \end{takeaway}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+% Slide 6: Modified PID I: PI-D Control Architecture
+\begin{frame}{Modified PID I: PI-D Control Architecture (Ogata Sec.\ 8-5)}
+  \begin{center}
+    \begin{tikzpicture}[scale=0.62, transform shape]
+      \node (r) {\footnotesize $R(s)$};
+      \node[sum, right=0.45cm of r] (s1) {};
+      \node[smallblock, right=0.45cm of s1] (PI) {$K_p\!\left(1+\frac{1}{T_i s}\right)$};
+      \node[sum, right=0.55cm of PI] (s2) {};
+      \node[sum, right=0.65cm of s2] (s3) {};
+      \node[smallblock, right=0.45cm of s3] (Gp) {Plant $G_p(s)$};
+      \node[branch, right=0.45cm of Gp] (by) {};
+      \node[right=0.45cm of by] (y) {\footnotesize $Y(s)$};
+      \node[smallblock, below=0.55cm of s2, draw=AccentBlue] (D) {\color{AccentBlue}$K_p T_d s$};
+      \node[above=0.38cm of s3] (d) {\footnotesize $D(s)$};
+
+      \draw[ctrl] (r) -- (s1);
+      \draw[ctrl] (s1) -- node[above, font=\scriptsize]{$E$} (PI);
+      \draw[ctrl] (PI) -- (s2);
+      \draw[ctrl] (s2) -- node[above, font=\scriptsize]{$U$} (s3);
+      \draw[ctrl] (s3) -- (Gp);
+      \draw[ctrl] (Gp) -- (y);
+      \draw[ctrl] (d) -- (s3);
+      \draw[ctrlblue] (by) |- (D);
+      \draw[ctrlblue] (D) -- node[pos=0.82, right, font=\scriptsize]{$-$} (s2);
+      \draw[ctrl] (by) -- ++(0,-1.28) -| node[pos=0.95, right, font=\scriptsize]{$-$} (s1);
+    \end{tikzpicture}
+  \end{center}
+  \vspace{0.04cm}
+  \begin{keybox}[PI-D Closed-Loop Transfer Functions \& Invariance]
+    \scriptsize
+    \abovedisplayskip=2pt \belowdisplayskip=2pt
+    \[
+      \frac{Y(s)}{R(s)} = \frac{K_p\!\left(1 + \frac{1}{T_i s}\right) G_p(s)}{1 + K_p\!\left(1 + \frac{1}{T_i s} + T_d s\right) G_p(s)}, \qquad
+      \frac{Y(s)}{D(s)} = \frac{G_p(s)}{1 + K_p\!\left(1 + \frac{1}{T_i s} + T_d s\right) G_p(s)}
+    \]
+    \begin{itemize}\setlength{\itemsep}{1.5pt}
+      \item Moving $D$ into feedback eliminates \textbf{derivative kick} on step commands ($R(s)$ is never differentiated).
+      \item Characteristic polynomial and disturbance rejection $Y(s)/D(s)$ are \textbf{identical} to standard PID!
+    \end{itemize}
+  \end{keybox}
+\end{frame}
+
+%----------------------------------------------------------------------
+% Slide 7: Modified PID II: I-PD Control Architecture
+\begin{frame}{Modified PID II: I-PD Control Architecture (Ogata Sec.\ 8-5)}
+  \begin{columns}[T]
+    \begin{column}{0.49\textwidth}
+      {\centering
+      \begin{tikzpicture}[scale=0.63, transform shape]
         \node (r) {\scriptsize $R$};
-        \node[sum, right=0.35cm of r] (s1) {};
-        \node[smallblock, right=0.35cm of s1] (I) {$\frac{K_p}{T_i s}$};
-        \node[sum, right=0.45cm of I] (s2) {};
-        \node[smallblock, right=0.45cm of s2] (Gp) {$G_p(s)$};
-        \node[branch, right=0.35cm of Gp] (by) {};
-        \node[right=0.35cm of by] (y) {\scriptsize $Y$};
-        \node[smallblock, below=0.45cm of s2, draw=AccentBlue] (PD) {\color{AccentBlue}$K_p(1+T_d s)$};
-        \node[above=0.32cm of s2] (d) {};
+        \node[sum, right=0.3cm of r] (s1) {};
+        \node[smallblock, right=0.3cm of s1] (I) {$\frac{K_p}{T_i s}$};
+        \node[sum, right=0.42cm of I] (s2) {};
+        \node[smallblock, right=0.38cm of s2] (Gp) {$G_p(s)$};
+        \node[branch, right=0.3cm of Gp] (by) {};
+        \node[right=0.3cm of by] (y) {\scriptsize $Y$};
+        \node[smallblock, below=0.42cm of s2, draw=AccentBlue] (PD) {\color{AccentBlue}$K_p(1+T_d s)$};
+
         \draw[ctrl] (r) -- (s1);
         \draw[ctrl] (s1) -- (I);
         \draw[ctrl] (I) -- (s2);
@@ -101,38 +224,154 @@
         \draw[ctrl] (Gp) -- (y);
         \draw[ctrlblue] (by) |- (PD);
         \draw[ctrlblue] (PD) -- node[pos=0.82, right, font=\tiny]{$-$} (s2);
-        \draw[ctrl] (by) -- ++(0,-1.2) -| node[pos=0.95, right, font=\tiny]{$-$} (s1);
+        \draw[ctrl] (by) -- ++(0,-1.12) -| node[pos=0.95, right, font=\tiny]{$-$} (s1);
+      \end{tikzpicture}\par}
+      \vspace{0.08cm}
+      \begin{keybox}[Eliminating Both P-Kick and D-Kick]
+        \scriptsize
+        \abovedisplayskip=2pt \belowdisplayskip=2pt
+        \[
+          \frac{Y(s)}{R(s)} = \frac{\frac{K_p}{T_i s} G_p(s)}{1 + K_p\!\left(1 + \frac{1}{T_i s} + T_d s\right) G_p(s)}
+        \]
+        \begin{itemize}\setlength{\itemsep}{1.5pt}
+          \item $R(s)$ enters \emph{only} through $\frac{K_p}{T_i s}$, removing both P- and D-kicks and all controller zeros from $Y/R$.
+          \item $Y(s)/D(s)$ and closed-loop poles remain unchanged!
+        \end{itemize}
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      {\centering
+      \begin{tikzpicture}
+        \begin{axis}[
+          scale only axis, width=4.7cm, height=2.65cm,
+          xmin=0, xmax=6, ymin=0, ymax=1.4,
+          xlabel={\scriptsize Time $t$ (s)}, ylabel={\scriptsize Output $y(t)$},
+          axis lines=left, grid=major, grid style={BorderGray!45},
+          legend style={at={(0.98,0.04)}, anchor=south east, font=\tiny, draw=BorderGray, fill=white}
+        ]
+          \addplot[AccentRed, very thick, smooth] coordinates {
+            (0.00,0.000) (0.25,0.584) (0.50,0.915) (0.75,1.082) (1.00,1.150) (1.25,1.163) (1.50,1.148) (1.75,1.121) (2.00,1.093) (2.25,1.068) (2.50,1.047) (2.75,1.031) (3.00,1.019) (3.50,1.006) (4.00,1.001) (5.00,0.999) (6.00,1.000)
+          };
+          \addplot[AccentAmber, dashed, very thick, smooth] coordinates {
+            (0.00,0.000) (0.25,0.140) (0.50,0.418) (0.75,0.703) (1.00,0.937) (1.25,1.103) (1.50,1.205) (1.75,1.255) (2.00,1.268) (2.25,1.257) (2.50,1.231) (2.75,1.200) (3.00,1.167) (3.50,1.109) (4.00,1.067) (5.00,1.023) (6.00,1.008)
+          };
+          \addplot[AccentBlue, very thick, smooth] coordinates {
+            (0.00,0.000) (0.25,0.006) (0.50,0.038) (0.75,0.100) (1.00,0.185) (1.25,0.284) (1.50,0.387) (1.75,0.487) (2.00,0.578) (2.25,0.659) (2.50,0.727) (2.75,0.785) (3.00,0.832) (3.50,0.899) (4.00,0.940) (5.00,0.979) (6.00,0.993)
+          };
+          \draw[dotted, InkMuted] (axis cs:0,1) -- (axis cs:6,1);
+          \legend{PID, PI-D, I-PD}
+        \end{axis}
       \end{tikzpicture}\par}
       \vspace{0.05cm}
       \scriptsize\centering
-      \textbf{I-PD diagram:} $R(s)$ enters only through the integrator $\frac{K_p}{T_i s}$, eliminating both P-kick and D-kick while $Y/D$ stays unchanged.
+      Step comparison ($G_p=\frac{1}{s(s+1)}$, $K_p=6, T_i=2, T_d=0.5$): identical poles, zero overshoot under I-PD.
     \end{column}
   \end{columns}
 \end{frame}
 
 %----------------------------------------------------------------------
-\begin{frame}{Ellis Six Controller Architectures \& Selection (Ellis Ch.\ 6)}
-  \tiny
-  \setlength{\tabcolsep}{2.5pt}
+% Slide 8: Ellis Six Controllers I: P & PI Control Laws
+\begin{frame}{Ellis Six Controllers I: P \& PI Control Laws (Ellis 6.2–6.3)}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{keybox}[Proportional (P) Control: $U = K_p E$]
+        \scriptsize
+        \begin{itemize}\setlength{\itemsep}{1pt}
+          \item \textbf{Strengths:} Zero lag, no windup, single gain $K_p$, $0\%$ OS ($65^\circ$ PM, $12.1\text{ dB}$ GM in Exp.\ 6A).
+          \item \textbf{Shortcoming:} \textbf{DC droop} under constant load (friction, thermal loss, load current).
+          \item \textbf{Tuning:} Zero $K_I, K_D$; raise $K_p$ on square wave until overshoot starts or noise limits gain.
+        \end{itemize}
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{keybox}[PI Control: $U = K_p(1 + K_I/s)E$]
+        \scriptsize
+        \begin{itemize}\setlength{\itemsep}{1pt}
+          \item \textbf{Strengths:} Infinite DC gain eliminates droop; only two gains ($K_p$ mid-band, $K_I$ low-freq).
+          \item \textbf{Trade-offs:} $-90^\circ$ lag lowers PM ($56^\circ$); LHP zero at $-K_I$ adds $\sim 15\%$ OS.
+          \item \textbf{Op-Amp PI:} $R_L$-$C_L$ feedback gives $K_p = \frac{R_L}{R_C}$, $K_I = \frac{1}{R_L C_L}$ (clamp diodes + leak $R$).
+        \end{itemize}
+      \end{keybox}
+    \end{column}
+  \end{columns}
+  \vspace{0.02cm}
+  \begin{takeaway}
+    \scriptsize
+    Digital PI tuning: set $K_I = 0$, raise $K_p$ for $\le 2\%$ OS, then raise $K_I$ for $\sim 15\%$ square-wave OS.
+  \end{takeaway}
+\end{frame}
+
+%----------------------------------------------------------------------
+% Slide 9: Ellis Six Controllers II: PI+ / PDFF Architecture
+\begin{frame}{Ellis Six Controllers II: PI+ / PDFF Architecture (Ellis 6.3.2)}
   \begin{center}
-  \begin{tabular}{@{}lllll@{}}
+    \begin{tikzpicture}[scale=0.60, transform shape]
+      \node (r) {\footnotesize $R(s)$};
+      \node[branch, right=0.35cm of r] (br) {};
+      \node[smallblock, above=0.28cm of br, xshift=1.4cm, draw=AccentBlue] (kfr) {\color{AccentBlue}$K_{FR}$};
+      \node[sum, right=0.45cm of br] (s1) {};
+      \node[smallblock, right=0.4cm of s1] (ki) {$\frac{K_I}{s}$};
+      \node[sum, right=0.45cm of ki] (s2) {};
+      \node[sum, right=0.45cm of s2] (s3) {};
+      \node[smallblock, right=0.4cm of s3] (kp) {$K_p$};
+      \node[smallblock, right=0.4cm of kp] (gp) {$G_{pc}(s) G_p(s)$};
+      \node[branch, right=0.35cm of gp] (by) {};
+      \node[right=0.35cm of by] (y) {\footnotesize $Y(s)$};
+
+      \draw[ctrl] (r) -- (s1);
+      \draw[ctrl] (s1) -- node[above, font=\scriptsize]{$E$} (ki);
+      \draw[ctrl] (ki) -- (s2);
+      \draw[ctrl] (s2) -- (s3);
+      \draw[ctrl] (s3) -- (kp);
+      \draw[ctrl] (kp) -- (gp);
+      \draw[ctrl] (gp) -- (y);
+      \draw[ctrlblue] (br) |- (kfr);
+      \draw[ctrlblue] (kfr) -| node[pos=0.92, right, font=\scriptsize]{$+$} (s2);
+      \draw[ctrl] (by) -- ++(0,-0.75) -| node[pos=0.95, right, font=\scriptsize]{$-$} (s1);
+      \draw[ctrl] (by) -- ++(0,-0.75) -| node[pos=0.93, right, font=\scriptsize]{$-$} (s3);
+    \end{tikzpicture}
+  \end{center}
+  \vspace{0.02cm}
+  \begin{keybox}[Exact Equivalence: Command-Filtered PI+ $\equiv$ PDFF]
+    \scriptsize
+    \abovedisplayskip=1pt \belowdisplayskip=1pt
+    \[
+      U(s) = K_p\!\left[\left(K_{FR} + (1 - K_{FR})\frac{K_I}{s+K_I}\right)R - Y\right]\!\left(1 + \frac{K_I}{s}\right)
+           = K_p\!\left[(K_{FR} R - Y) + \frac{K_I}{s}(R - Y)\right]
+    \]
+    \begin{itemize}\setlength{\itemsep}{1pt}
+      \item \textbf{Why PI+ Works:} Command filter pole at $\omega = K_I$ cancels the PI closed-loop peaking zero at $\omega = K_I$.
+      \item \textbf{Result:} $K_{FR} = 1 \implies$ PI;\; $K_{FR} = 0 \implies$ PDF;\; $\mathbf{K_{FR} \approx 0.65}$ raises $K_I$ by $\mathbf{2\text{--}3\times}$ (stiffer DC rejection) with only $\sim 15\text{--}20\%$ BW loss and no multiplication before the integrator.
+    \end{itemize}
+  \end{keybox}
+\end{frame}
+
+%----------------------------------------------------------------------
+% Slide 10: Ellis Six Controllers III & Selection Matrix
+\begin{frame}{Ellis Six Controllers III: PID, PID+, PD \& Selection Matrix}
+  \tiny
+  \setlength{\tabcolsep}{2.2pt}
+  \begin{center}
+  \begin{tabular}{@{}lcccccc@{}}
     \toprule
-    \textbf{Type} & \textbf{Structure} & \textbf{Key Strength} & \textbf{Trade-off} & \textbf{Best Use} \\
+    \textbf{Type} & \textbf{Control Law} & \textbf{BW (Exp.\ 6)} & \textbf{PM / GM} & \textbf{DC Stiffness} & \textbf{Noise / OS} & \textbf{Best Use} \\
     \midrule
-    \textbf{P} & $K_p E$ & Simple, zero lag, no windup & DC droop under load & Fast inner/current loops \\
-    \textbf{PI} & $K_p(1 + \frac{K_I}{s})E$ & Zero DC error, 2 gains & Step overshoot, $-90^\circ$ lag & Velocity/process loops \\
-    \textbf{PI+/PDFF} & $K_p[(K_{FR}R-Y) + \frac{K_I}{s}E]$ & $2\text{--}3\times$ $K_I$ (DC stiffness) & Lower tracking BW & High-friction / stiff loads \\
-    \textbf{PID} & $K_p(1 + \frac{K_I}{s} + \frac{K_D s}{\tau_d s+1})E$ & Highest BW ($\approx 1.7\times$ PI) & Noise-sensitive, low GM & Clean sensors, fast track \\
-    \textbf{PID+} & PID + $K_{FR}$ cmd.\ filter & High BW + DC stiffness & Slightly lower PM/BW & Stiff + fast motion \\
-    \textbf{PD} & $K_p(1 + \frac{K_D s}{\tau_d s+1})E$ & Fast, $0\%$ peaking & No DC stiffness, noise & Outer position loops \\
+    \textbf{P} & $K_p E$ & $186\text{ Hz}$ & $65^\circ$ / $12.1\text{ dB}$ & Low (droop) & Low / $0\%$ & Fast inner / current loops \\
+    \textbf{PI} & $K_p(1 + \frac{K_I}{s})E$ & $206\text{ Hz}$ & $56^\circ$ / $11.7\text{ dB}$ & Med ($K_I=100$) & Low / $15\%$ & Velocity / process loops \\
+    \textbf{PI+/PDFF} & $K_p[(K_{FR}R-Y) + \frac{K_I}{s}E]$ & $180\text{ Hz}$ & $40^\circ$ / $10.4\text{ dB}$ & High ($K_I=300$) & Low / $15\%$ & High-friction / stiff loads \\
+    \textbf{PID} & $K_p(1 + \frac{K_I}{s} + \frac{K_D s}{\tau_d s+1})E$ & $359\text{ Hz}$ & $55^\circ$ / $8.5\text{ dB}$ & Med+ ($K_I=120$) & High / $15\%$ & Clean sensors, fast track \\
+    \textbf{PID+} & PID + $K_{FR}$ cmd.\ filter & $282\text{ Hz}$ & $45^\circ$ / $7.9\text{ dB}$ & High ($K_I=300$) & High / $15\%$ & Stiff + high-BW motion \\
+    \textbf{PD} & $K_p(1 + \frac{K_D s}{\tau_d s+1})E$ & $353\text{ Hz}$ & $63^\circ$ / $8.8\text{ dB}$ & None & High / $0\%$ & Outer position loops \\
     \bottomrule
   \end{tabular}
   \end{center}
-  \vspace{0.08cm}
-  \begin{keybox}[{PI+ / PDFF Command Filter ($K_{FR} \in [0, 1]$, Ellis Sec.\ 6.3.2)}]
+  \vspace{0.1cm}
+  \begin{keybox}[Controller Selection Decision Flow (Ellis Sec.\ 6.7)]
     \scriptsize
-    Filters command by $K_{FR} + (1 - K_{FR})\frac{K_I}{s + K_I}$ (cancels PI peaking at $\omega = K_I$):
-    $K_{FR} = 1 \implies$ PI;\; $K_{FR} = 0 \implies$ PDF;\; $\mathbf{K_{FR} \approx 0.65}$ doubles $K_I$ with only $\sim\!15\text{--}20\%$ BW loss.
+    \begin{enumerate}\setlength{\itemsep}{2pt}
+      \item \textbf{Need D-gain?} Only if sensors are low-noise and extra BW is essential; D raises BW $\sim 1.7\times$ but cuts GM and adds phase lag at BW (harder inside an outer loop).
+      \item \textbf{Need DC stiffness?} If no, use \textbf{P} or \textbf{PD}; if moderate, use \textbf{PI} or \textbf{PID}; if maximum stiffness is needed, add $K_{FR}\in[0.4, 0.65]$ (\textbf{PI+} or \textbf{PID+}).
+    \end{enumerate}
   \end{keybox}
 \end{frame}
 
@@ -140,56 +379,153 @@
 \section{Classical, Optimal \& Zone-Based Tuning}
 
 %----------------------------------------------------------------------
-\begin{frame}{Ziegler-Nichols Tuning Rules (Ogata Sec.\ 8-2)}
+% Slide 11: Ziegler-Nichols Method 1: Process Reaction Curve
+\begin{frame}{Ziegler-Nichols Method 1: Process Reaction Curve (Ogata 8-2)}
   \begin{columns}[T]
     \begin{column}{0.48\textwidth}
-      \begin{keybox}[Method 1: Open-Loop Step ($L, T$)]
-        \scriptsize
-        Approximate $S$-curve step response by FOPDT $G_p(s) = \frac{K e^{-Ls}}{Ts+1}$ via inflection-point tangent:
-        \vspace{0.1cm}
-        \begin{center}
-        \begin{tabular}{@{}lccc@{}}
-          \toprule
-          \textbf{Type} & $K_p$ & $T_i$ & $T_d$ \\
-          \midrule
-          P & $T/(KL)$ & $\infty$ & $0$ \\
-          PI & $0.9\,T/(KL)$ & $L/0.3$ & $0$ \\
-          PID & $1.2\,T/(KL)$ & $2L$ & $0.5L$ \\
-          \bottomrule
-        \end{tabular}
-        \end{center}
-      \end{keybox}
+      {\centering
+      \begin{tikzpicture}
+        \begin{axis}[
+          scale only axis, width=4.4cm, height=1.95cm,
+          xmin=0, xmax=8, ymin=0, ymax=1.25,
+          xtick={1.0, 4.2}, xticklabels={\scriptsize $L$, \scriptsize $L+T$},
+          ytick={0, 1.0}, yticklabels={\scriptsize $0$, \scriptsize $K$},
+          xlabel={\scriptsize Time $t$}, ylabel={\scriptsize Open-loop $c(t)$},
+          axis lines=left, grid=none
+        ]
+          \addplot[AccentBlue, very thick, domain=0:8, samples=80] {1 / (1 + exp(-1.25*(x - 2.6)))};
+          \addplot[AccentRed, dashed, thick, domain=0.6:4.6, samples=20] {0.3125*(x - 1.0)};
+          \draw[dotted, InkMuted] (axis cs:0,1.0) -- (axis cs:8,1.0);
+          \draw[dotted, InkMuted] (axis cs:4.2,0) -- (axis cs:4.2,1.0);
+          \node[circle, fill=AccentRed, inner sep=1.5pt] at (axis cs:2.6,0.5) {};
+          \node[font=\tiny, AccentRed, anchor=west] at (axis cs:2.75,0.45) {Inflection};
+          \draw[<->, AccentTeal, thick] (axis cs:1.0,0.08) -- node[above, font=\tiny]{$T$} (axis cs:4.2,0.08);
+        \end{axis}
+      \end{tikzpicture}\par}
+      \vspace{0.03cm}
+      \scriptsize
+      Approximate S-shaped step response (no integrators or complex poles) as FOPDT: $\frac{C(s)}{U(s)} \approx \frac{K e^{-Ls}}{Ts+1}$.
     \end{column}
     \begin{column}{0.48\textwidth}
-      \begin{keybox}[Method 2: Ultimate Gain ($K_{cr}, P_{cr}$)]
+      \begin{keybox}[ZN Method 1 Tuning Table (Table 8-1)]
         \scriptsize
-        With $T_i=\infty,\, T_d=0$, raise $K_p \to K_{cr}$ until sustained oscillation of period $P_{cr}$:
-        \vspace{0.1cm}
         \begin{center}
         \begin{tabular}{@{}lccc@{}}
           \toprule
           \textbf{Type} & $K_p$ & $T_i$ & $T_d$ \\
           \midrule
-          P & $0.5 K_{cr}$ & $\infty$ & $0$ \\
-          PI & $0.45 K_{cr}$ & $P_{cr}/1.2$ & $0$ \\
-          PID & $0.6 K_{cr}$ & $0.5 P_{cr}$ & $0.125 P_{cr}$ \\
+          \textbf{P} & $T/(KL)$ & $\infty$ & $0$ \\[2pt]
+          \textbf{PI} & $0.9\,T/(KL)$ & $L/0.3$ & $0$ \\[2pt]
+          \textbf{PID} & $1.2\,T/(KL)$ & $2L$ & $0.5L$ \\
           \bottomrule
         \end{tabular}
         \end{center}
       \end{keybox}
+      \vspace{0.05cm}
+      \begin{takeaway}
+        \scriptsize
+        ZN-1 PID yields $G_c(s) = 0.6T\frac{(s + 1/L)^2}{s}$ (double zero at $-1/L$), targeting $\frac{1}{4}$-decay ratio.
+      \end{takeaway}
     \end{column}
   \end{columns}
-  \vspace{0.12cm}
-  \begin{takeaway}
-    \scriptsize
-    ZN PID places double zeros at $s = -1/L$ (Method 1) or $-4/P_{cr}$ (Method 2), targeting quarter-wave decay ($\approx 25\%$ overshoot, often aggressive — use as an initial guess and refine).
-  \end{takeaway}
 \end{frame}
 
 %----------------------------------------------------------------------
+% Slide 12: Ziegler-Nichols Method 2: Ultimate Gain & Period
+\begin{frame}{Ziegler-Nichols Method 2: Ultimate Gain \& Period (Ogata 8-2)}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{keybox}[Closed-Loop Cycling Test ($K_{cr}, P_{cr}$)]
+        \scriptsize
+        \begin{enumerate}\setlength{\itemsep}{2pt}
+          \item Set $T_i = \infty$, $T_d = 0$ (pure proportional).
+          \item Raise $K_p$ to \textbf{critical gain $\mathbf{K_{cr}}$} for sustained oscillation (or via Routh / root locus $j\omega$-crossing).
+          \item Measure period $\mathbf{P_{cr}} = \frac{2\pi}{\omega_{cr}} = \frac{1}{f_0}$.
+        \end{enumerate}
+      \end{keybox}
+      \vspace{0.05cm}
+      \begin{takeaway}
+        \scriptsize
+        ZN-2 PID places double zero at $-4/P_{cr}$. Quarter-wave decay ($25\text{--}60\%$ OS, GM $\approx 6\text{ dB}$) is aggressive — use as an initial guess!
+      \end{takeaway}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{keybox}[ZN Method 2 Tuning Table (Table 8-2)]
+        \scriptsize
+        \begin{center}
+        \begin{tabular}{@{}lccc@{}}
+          \toprule
+          \textbf{Type} & $K_p$ & $T_i$ & $T_d$ \\
+          \midrule
+          \textbf{P} & $0.5\,K_{cr}$ & $\infty$ & $0$ \\[2pt]
+          \textbf{PI} & $0.45\,K_{cr}$ & $P_{cr}/1.2$ & $0$ \\[2pt]
+          \textbf{PID} & $0.6\,K_{cr}$ & $0.5\,P_{cr}$ & $0.125\,P_{cr}$ \\
+          \bottomrule
+        \end{tabular}
+        \end{center}
+        \vspace{0.02cm}
+        {\tiny Ellis form ($K_I = 1/T_i, K_D = T_d$): $K_I = 1.2 f_0$ (PI), $2.0 f_0$ (PID), $K_D = 0.125/f_0$.}
+      \end{keybox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+% Slide 13: Worked Example 1: ZN Ultimate Gain PID Tuning & Fine-Tuning
+\begin{frame}{Worked Example 1: ZN Ultimate Gain Tuning (Ogata Ex.\ 8-1)}
+  \begin{columns}[T]
+    \begin{column}{0.49\textwidth}
+      \scriptsize
+      Plant $G_p(s) = \dfrac{1}{s(s+1)(s+5)}$ under proportional $K_p$:
+      \begin{enumerate}\setlength{\itemsep}{3pt}
+        \item \textbf{Critical Gain \& Period:}
+          $s^3 + 6s^2 + 5s + K_p = 0 \implies$ Routh array gives $\mathbf{K_{cr} = 30}$, $\omega_{cr} = \sqrt{5}$, $\mathbf{P_{cr}} = \frac{2\pi}{\sqrt{5}} = \mathbf{2.81\text{ s}}$.
+        \item \textbf{ZN Method 2 PID:}
+          $K_p = 0.6(30) = 18$, $T_i = 1.405\text{ s}$, $T_d = 0.3512\text{ s} \implies G_c(s) = 6.322\,\frac{(s+1.424)^2}{s}$. Step overshoot is $\approx \mathbf{62\%}$ (excessive!).
+        \item \textbf{Fine-Tuning Double Zero:}
+          Shift double zero to $s = -0.65$ ($T_i = 3.077\text{ s}, T_d = 0.7692\text{ s}$): $K_p = 18 \implies M_p \approx \mathbf{18\%}$; $K_p = 39.42 \implies M_p \approx \mathbf{28\%}$ (much faster).
+      \end{enumerate}
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      {\centering
+      \begin{tikzpicture}
+        \begin{axis}[
+          scale only axis, width=4.7cm, height=2.9cm,
+          xmin=0, xmax=10, ymin=0, ymax=1.75,
+          xlabel={\scriptsize Time $t$ (s)}, ylabel={\scriptsize Output $y(t)$},
+          axis lines=left, grid=major, grid style={BorderGray!45},
+          legend style={at={(0.98,0.98)}, anchor=north east, font=\tiny, draw=BorderGray, fill=white}
+        ]
+          \addplot[AccentRed, very thick, smooth] coordinates {
+            (0,0) (0.4,0.342) (0.8,0.938) (1.2,1.415) (1.6,1.614) (2.0,1.532)
+            (2.4,1.273) (2.8,0.978) (3.2,0.767) (3.6,0.695) (4.0,0.754) (4.4,0.889)
+            (4.8,1.029) (5.2,1.122) (5.6,1.146) (6.0,1.11) (6.8,0.977) (7.6,0.93) (8.8,1.015) (10,1.021)
+          };
+          \addplot[AccentBlue, very thick, smooth] coordinates {
+            (0,0) (0.4,0.561) (0.8,1.073) (1.2,1.186) (1.6,1.144) (2.0,1.101)
+            (2.4,1.081) (2.8,1.069) (3.6,1.049) (4.4,1.031) (5.6,1.015) (7.2,1.005) (10,1.000)
+          };
+          \addplot[AccentTeal, dashed, very thick, smooth] coordinates {
+            (0,0) (0.4,1.01) (0.8,1.224) (1.2,1.007) (1.6,1.027) (2.0,1.047)
+            (2.4,1.031) (3.2,1.023) (4.4,1.012) (6.0,1.005) (10,1.000)
+          };
+          \draw[dotted, InkMuted] (axis cs:0,1) -- (axis cs:10,1);
+          \legend{ZN ($M_p=62\%$), Tuned $K_p=18$, Tuned $K_p=39.4$}
+        \end{axis}
+      \end{tikzpicture}\par}
+      \vspace{0.05cm}
+      \scriptsize\centering
+      Root-locus insight: moving the PID double zero closer to the origin increases dominant pole damping $\zeta$.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+% Slide 14: Chien-Hrones-Reswick (CHR) Tuning Rules
 \begin{frame}{Chien-Hrones-Reswick (CHR) Tuning Rules (Stefani Sec.\ 3.7.3)}
-  For FOPDT process $G_p(s) = \dfrac{K e^{-Ls}}{Ts+1}$, CHR separates \textbf{Setpoint} vs.\ \textbf{Load Disturbance} and \textbf{$0\%$} vs.\ \textbf{$20\%$ Overshoot}:
-  \vspace{0.1cm}
+  \scriptsize
+  For FOPDT process $G_p(s) = \dfrac{K e^{-Ls}}{Ts+1}$, CHR separates \textbf{Setpoint Tracking} vs.\ \textbf{Load Disturbance} and \textbf{$0\%$} vs.\ \textbf{$20\%$ Overshoot}:
+  \vspace{0.06cm}
   \begin{columns}[T]
     \begin{column}{0.49\textwidth}
       \begin{keybox}[Setpoint Regulation (Servo)]
@@ -228,33 +564,37 @@
       \end{keybox}
     \end{column}
   \end{columns}
-  \vspace{0.12cm}
-  \scriptsize
-  Note: $0\%$ overshoot rules give aperiodic, robust responses; disturbance rules use smaller $T_i$ (stronger integral action) to recover quickly from load steps.
+  \vspace{0.08cm}
+  \begin{takeaway}
+    \scriptsize
+    $0\%$ overshoot rules produce fastest aperiodic responses; disturbance rules use smaller $T_i$ ($\propto L$ instead of $T$) for fast load recovery.
+  \end{takeaway}
 \end{frame}
 
 %----------------------------------------------------------------------
+% Slide 15: Frequency-Response & Computational Optimization PID Design
 \begin{frame}{Frequency-Response \& Optimal PID Design (Ogata 8-3, 8-4)}
   \begin{columns}[T]
     \begin{column}{0.48\textwidth}
-      \begin{keybox}[Frequency-Response PID (Ogata Sec.\ 8-3)]
+      \begin{keybox}[Frequency-Response Design (Ogata Sec.\ 8-3)]
         \scriptsize
-        Parameterize PID as $G_c(s) = \dfrac{K(as+1)(bs+1)}{s}$:
-        \begin{enumerate}\setlength{\itemsep}{2pt}
-          \item Set $K$ to satisfy static velocity constant $K_v$.
-          \item Choose $a$ so $(as+1)$ lifts phase near desired $\omega_{gc}'$.
-          \item Tune $b$ so $(bs+1)$ provides $\text{PM} \ge 50^\circ$ and $\text{GM} \ge 10\text{ dB}$.
+        Factor PID as $G_c(s) = \dfrac{K(as+1)(bs+1)}{s}$:
+        \begin{enumerate}\setlength{\itemsep}{2.5pt}
+          \item Set $K$ directly from static velocity constant $K_v = \lim_{s\to 0} s G_c(s) G_p(s)$.
+          \item Pick $a$ so lead $(as+1)$ lifts phase near $\omega_{gc}$.
+          \item Tune $b$ for $\text{PM} \ge 50^\circ$ and $\text{GM} \ge 10\text{ dB}$.
         \end{enumerate}
+        \vspace{0.05cm}
+        \emph{Ex.:} $G_p=\frac{1}{s^2+1}$, $K_v=4 \implies G_c=\frac{4(5s+1)(0.25s+1)}{s}$ gives $\text{PM}=55^\circ$, $\text{GM}=\infty$.
       \end{keybox}
     \end{column}
     \begin{column}{0.48\textwidth}
-      \begin{keybox}[Optimization \& Integral Criteria (Ogata Sec.\ 8-4)]
+      \begin{keybox}[Computational Optimization (Ogata Sec.\ 8-4)]
         \scriptsize
-        \begin{itemize}\setlength{\itemsep}{1pt}
-          \item \textbf{ISE:} $\int_0^\infty e^2(t)\,dt$ (penalizes large initial errors; oscillatory).
+        \begin{itemize}\setlength{\itemsep}{2.5pt}
+          \item \textbf{ISE:} $\int_0^\infty e^2(t)\,dt$ (penalizes large initial errors; lightly damped).
           \item \textbf{ITAE:} $\int_0^\infty t|e(t)|\,dt$ (penalizes late errors; low overshoot, fast settling).
-          \item \textbf{FOPDT ITAE (L\'opez/Rovira):} $A(L/T)^B$ ($0.1 \le L/T \le 1$).
-          \item \textbf{Grid Search:} Sweep $G_c(s) = K\frac{(s+a)^2}{s}$ over $(K, a)$ for $M_p, t_s$ bounds with minimal $K$.
+          \item \textbf{Constrained Grid Search:} Sweep $G_c(s) = K\frac{(s+a)^2}{s}$ over $(K,a)$ to satisfy $M_p \le M_{p,\max}$ and $t_s \le t_{s,\max}$ with minimal actuator gain $K$.
         \end{itemize}
       \end{keybox}
     \end{column}
@@ -262,28 +602,91 @@
 \end{frame}
 
 %----------------------------------------------------------------------
-\begin{frame}{Ellis Zone-Based Open-Loop Tuning (Ellis Ch.\ 3)}
+% Slide 16: Ellis Open-Loop System Model
+\begin{frame}{Ellis Open-Loop System Model (Ellis Sec.\ 3.2–3.4)}
+  \begin{center}
+    \begin{tikzpicture}[scale=0.76, transform shape]
+      \node (r) {\footnotesize $R$};
+      \node[sum, right=0.45cm of r] (s1) {};
+      \node[smallblock, right=0.45cm of s1] (pi) {PI: $K_p\!\left(1+\frac{K_I}{s}\right)$};
+      \node[smallblock, right=0.45cm of pi] (gpc) {Power Conv.\ $G_{pc}(s)$};
+      \node[smallblock, right=0.45cm of gpc] (gp) {Plant $\frac{G}{s}$};
+      \node[branch, right=0.45cm of gp] (by) {};
+      \node[right=0.45cm of by] (y) {\footnotesize $Y$};
+      \node[smallblock, below=0.55cm of gpc] (gf) {Feedback Filter $G_f(s)$};
+
+      \draw[ctrl] (r) -- (s1);
+      \draw[ctrl] (s1) -- node[above, font=\scriptsize]{$E$} (pi);
+      \draw[ctrl] (pi) -- (gpc);
+      \draw[ctrl] (gpc) -- (gp);
+      \draw[ctrl] (gp) -- (y);
+      \draw[ctrl] (by) |- (gf);
+      \draw[ctrl] (gf) -| node[pos=0.94, right, font=\scriptsize]{$-$} (s1);
+    \end{tikzpicture}
+  \end{center}
+  \vspace{0.06cm}
+  \begin{keybox}[Accumulation of Loop Phase Lag \& Stability Margins]
+    \scriptsize
+    \begin{itemize}\setlength{\itemsep}{2.5pt}
+      \item \textbf{Plant ($G/s$):} fixed $-90^\circ$ lag, $-20\text{ dB/dec}$.
+      \item \textbf{Power Converter ($G_{pc}$) \& Feedback Filter ($G_f$):} 2-pole LPFs whose phase lag starts at $\mathbf{0.1\times}$ their bandwidth (e.g.\ $30\text{ Hz}$ for a $300\text{ Hz}$ sensor), pulling phase down toward $-180^\circ$ at $\omega_{pc}$.
+      \item \textbf{PI Phase ``Hump'':} Open-loop phase starts at $-180^\circ$ ($\omega \ll K_I$), climbs toward $-90^\circ$ near $\omega_{gc}$, then falls past $-180^\circ$. Raising \emph{or} lowering $K_p$ too far moves $\omega_{gc}$ off the phase peak and erodes PM!
+    \end{itemize}
+  \end{keybox}
+\end{frame}
+
+%----------------------------------------------------------------------
+% Slide 17: Ellis Zone-Based Tuning Procedure
+\begin{frame}{Ellis Zone-Based Tuning Procedure (Ellis Sec.\ 3.5)}
   \begin{columns}[T]
-    \begin{column}{0.52\textwidth}
-      \scriptsize
-      Model: \textbf{Integrator} ($G/s$) + \textbf{Power Converter} (2-pole LPF) + \textbf{Feedback Filter} (LPF). Under PI $K_p(1 + K_I/s)$:
-      $\frac{Y(s)}{R(s)} = \frac{K_p s + K_p K_I}{\frac{1}{G}s^2 + K_p s + K_p K_I}$.
-      \vspace{0.04cm}
-      \begin{keybox}[Two-Zone Sequential Tuning]
+    \begin{column}{0.49\textwidth}
+      \begin{keybox}[Frequency-Zone Separation]
         \scriptsize
-        \begin{enumerate}\setlength{\itemsep}{1.5pt}
-          \item \textbf{Zone 1 ($K_p$, mid-freq):} Zero $K_I$; raise $K_p$ to set $\omega_{gc}$ and $\text{PM} \approx 55^\circ\text{--}65^\circ$ (before power/feedback lag erodes PM).
-          \item \textbf{Zone 2 ($K_I$, low-freq):} Raise $K_I$ ($\approx \omega_{gc}/5$) for $10\text{--}15\%$ step overshoot ($<12^\circ$ PM loss at $\omega_{gc}$).
+        Ignoring high-frequency filter poles, the closed-loop PI transfer function is:
+        \abovedisplayskip=2pt \belowdisplayskip=2pt
+        \[
+          \frac{Y(s)}{R(s)} = \frac{K_p s + K_p K_I}{\frac{1}{G}s^2 + K_p s + K_p K_I}
+        \]
+        \begin{itemize}\setlength{\itemsep}{2pt}
+          \item \textbf{High Zone ($\frac{1}{G}s^2$):} plant inertia/inductance/capacitance dominates above $\omega_{gc}$.
+          \item \textbf{Mid Zone ($K_p s$):} proportional gain sets crossover $\omega_{gc}$ and bandwidth.
+          \item \textbf{Low Zone ($K_p K_I$):} integral gain acts well below $\omega_{gc}$ to eliminate DC error.
+        \end{itemize}
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      \begin{keybox}[Two-Step Lab Tuning (No Bode Analyzer)]
+        \scriptsize
+        \begin{enumerate}\setlength{\itemsep}{3pt}
+          \item \textbf{Zone 1 ($K_p$):} Set $K_I = 0$ (open-loop phase starts at $-90^\circ$, unconditionally stable at low $K_p$). Apply square wave at $\sim 10\%$ of target BW; raise $K_p$ to target overshoot ($0\text{--}2\%$, $\text{PM} \approx 55^\circ\text{--}65^\circ$).
+          \item \textbf{Zone 2 ($K_I$):} Raise $K_I$ (typically $\approx \omega_{gc}/5$) until $10\text{--}15\%$ step overshoot ($< 12^\circ$ PM drop at $\omega_{gc}$, $\omega_{gc}$ and GM almost unchanged).
         \end{enumerate}
       \end{keybox}
     \end{column}
-    \begin{column}{0.44\textwidth}
-      \begin{keybox}[Gain Variations \& Cascaded Loops]
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+% Slide 18: Gain Variations, Cascaded Loops & Saturation When Tuning
+\begin{frame}{Gain Variations, Cascaded Loops \& Tuning Pitfalls (Ellis 3.6–3.8)}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{keybox}[Plant Gain Shifts \& Gain Scheduling]
         \scriptsize
-        \begin{itemize}\setlength{\itemsep}{2pt}
-          \item \textbf{Plant Gain Shifts:} $\pm 20\%$ ($\pm 2\text{ dB}$) is benign; large shifts (inductor saturation, changing $J$) erode GM/PM $\implies$ use \textbf{gain scheduling}.
-          \item \textbf{Cascaded Loops} (Current $\to$ Velocity $\to$ Position): Tune inner-to-outer; each tuned inner loop acts as an LPF in the outer loop.
-          \item \textbf{Rule of Thumb:} $\omega_{\text{outer}} \approx 0.2\text{--}0.4\,\omega_{\text{inner}}$.
+        \begin{itemize}\setlength{\itemsep}{2.5pt}
+          \item Variations within $\pm 20\%$ ($\pm 2\text{ dB}$) are benign under standard margins ($\text{PM} \ge 45^\circ, \text{GM} \ge 10\text{ dB}$).
+          \item Large shifts (inductor saturation, changing roll inertia $J$, thermal mass loss) increase loop gain and erode GM/PM.
+          \item \textbf{Solutions:} tune at worst-case \emph{maximum} plant gain, or use \textbf{gain scheduling} ($K_p \propto 1/\hat{G}$) when operating state is measurable.
+        \end{itemize}
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{keybox}[Cascaded Loops \& Avoiding Saturation]
+        \scriptsize
+        \begin{itemize}\setlength{\itemsep}{2.5pt}
+          \item \textbf{Cascaded Loops} (Current $\to$ Velocity $\to$ Position): tune \textbf{inner-to-outer}; each closed inner loop acts like an LPF in the next outer loop.
+          \item \textbf{Bandwidth Separation:} $\omega_{\text{outer}} \approx \mathbf{0.2\text{--}0.4\,\omega_{\text{inner}}}$.
+          \item \textbf{Never Tune in Saturation:} keep step/DSA amplitudes small enough that the power converter never slews — saturation is nonlinear and masks true PM/GM.
         \end{itemize}
       \end{keybox}
     \end{column}
@@ -291,39 +694,37 @@
 \end{frame}
 
 %======================================================================
-\section{Zero-Placement, Saturation \& Anti-Windup}
+\section{Anti-Windup \& Disturbance Rejection}
 
 %----------------------------------------------------------------------
-\begin{frame}{Zero-Placement \& Actuator Anti-Windup (Ogata 8-7, Ellis 3.8)}
+% Slide 19: Actuator Saturation, Windup & Anti-Windup Schemes
+\begin{frame}{Actuator Saturation, Integrator Windup \& Anti-Windup}
   \begin{columns}[T]
-    \begin{column}{0.51\textwidth}
-      \begin{keybox}[Zero-Placement for Ramp \& Accel Tracking]
+    \begin{column}{0.49\textwidth}
+      \begin{keybox}[Mechanism \& Anti-Windup Remedies]
         \scriptsize
-        In 2-DOF $T_{yr}(s) = \frac{p(s)}{s^{n+1} + a_n s^n + \dots + a_2 s^2 + a_1 s + a_0}$, choosing $p(s) = a_2 s^2 + a_1 s + a_0$ yields \textbf{zero steady-state error} to step, ramp, \emph{and} acceleration inputs while $G_{yd}(s)$ independently assigns poles.
+        When actuator saturates ($u = \operatorname{sat}(v) \neq v$), error remains large and the integrator keeps charging (\textbf{windup / loss of synchronization}), causing massive overshoot after exiting saturation:
+        \begin{itemize}\setlength{\itemsep}{2.5pt}
+          \item \textbf{Conditional Integration (Clamping):} freeze integrator whenever $u \neq v$ and $\operatorname{sgn}(e) = \operatorname{sgn}(v)$, or clamp $I$ at $120\text{--}200\%$ of $u_{\max}$ (Ellis 3.8).
+          \item \textbf{Back-Calculation Tracking:} feed $\frac{1}{T_t}(u - v)$ back to integrator input ($T_t \approx T_i$ or $\sqrt{T_i T_d}$).
+        \end{itemize}
       \end{keybox}
-      \vspace{0.03cm}
-      \scriptsize
-      \textbf{Integrator Windup:} During saturation ($u = \operatorname{sat}(v) \neq v$), large error keeps charging $I$, causing huge overshoot:
-      \begin{itemize}\setlength{\itemsep}{0.5pt}
-        \item \textbf{Conditional Integration:} freeze $I$ when saturated and $\operatorname{sgn}(e)=\operatorname{sgn}(v)$ (or clamp $I$ at $120\text{--}200\%$ of $u_{\max}$).
-        \item \textbf{Back-Calculation:} feed $\frac{1}{T_t}(u - v)$ into integrator input ($T_t \approx T_i$).
-      \end{itemize}
     \end{column}
-    \begin{column}{0.45\textwidth}
+    \begin{column}{0.47\textwidth}
       {\centering
       \begin{tikzpicture}[scale=0.72, transform shape]
         \node (e) {\scriptsize $E$};
-        \node[branch, right=0.25cm of e] (be) {};
-        \node[smallblock, above=0.3cm of be, xshift=1.0cm] (P) {$K_p$};
-        \node[sum, right=0.45cm of be, yshift=-0.35cm] (si) {};
-        \node[smallblock, right=0.3cm of si] (I) {$\frac{K_p}{T_i s}$};
-        \node[sum, right=1.35cm of be] (sv) {};
-        \node[smallblock, right=0.35cm of sv, draw=AccentAmber] (sat) {\color{AccentAmber}$\operatorname{sat}(v)$};
-        \node[right=0.4cm of sat] (u) {\scriptsize $u$};
-        \node[branch, right=0.2cm of sv] (bv) {};
-        \node[branch, right=0.2cm of sat] (bu) {};
-        \node[sum, below=0.75cm of sat] (sdiff) {};
-        \node[smallblock, left=0.4cm of sdiff, draw=AccentTeal] (kt) {\color{AccentTeal}$\frac{1}{T_t}$};
+        \node[branch, right=0.3cm of e] (be) {};
+        \node[sum, right=0.45cm of be, yshift=-0.42cm] (si) {};
+        \node[smallblock, right=0.35cm of si] (I) {$\frac{K_p}{T_i s}$};
+        \node[smallblock, above=0.42cm of I] (P) {$K_p$};
+        \node[sum, right=0.5cm of I, yshift=0.42cm] (sv) {};
+        \node[branch, right=0.25cm of sv] (bv) {};
+        \node[smallblock, right=0.42cm of bv, draw=AccentAmber] (sat) {\color{AccentAmber}$\operatorname{sat}(v)$};
+        \node[branch, right=0.25cm of sat] (bu) {};
+        \node[right=0.35cm of bu] (u) {\scriptsize $u$};
+        \node[sum, below=0.95cm of sat] (sdiff) {};
+        \node[smallblock, left=0.5cm of sdiff, draw=AccentTeal] (kt) {\color{AccentTeal}$\frac{1}{T_t}$};
 
         \draw[ctrl] (e) -- (be);
         \draw[ctrl] (be) |- (P);
@@ -333,45 +734,70 @@
         \draw[ctrl] (I) -| (sv);
         \draw[ctrl] (sv) -- node[above, font=\tiny]{$v$} (sat);
         \draw[ctrl] (sat) -- (u);
-        \draw[ctrlblue] (bv) -- ++(0,-0.65) -| node[pos=0.9, left, font=\tiny]{$-$} (sdiff);
+        \draw[ctrlblue] (bv) -- ++(0,-0.82) -| node[pos=0.92, left, font=\tiny]{$-$} (sdiff);
         \draw[ctrlblue] (bu) |- node[pos=0.85, above, font=\tiny]{$+$} (sdiff);
         \draw[ctrlblue] (sdiff) -- (kt);
         \draw[ctrlblue] (kt) -| (si);
       \end{tikzpicture}\par}
       \vspace{0.08cm}
       \scriptsize\centering
-      When $u = v$ (linear region), $u - v = 0$; during saturation, $u - v$ drains excess integrator charge.
+      \textbf{Back-calculation:} $u - v = 0$ in the linear regime; during saturation, $u - v$ drains excess integrator charge with time constant $T_t$.
     \end{column}
   \end{columns}
 \end{frame}
 
-%======================================================================
-\section{Disturbance Rejection \& Dynamic Stiffness}
+%----------------------------------------------------------------------
+% Slide 20: Disturbance Response & Dynamic Stiffness Definition
+\begin{frame}{Disturbance Response \& Dynamic Stiffness (Ellis Ch.\ 7)}
+  \begin{center}
+    \begin{tikzpicture}[scale=0.70, transform shape]
+      \node (r) {\footnotesize $R(s)=0$};
+      \node[sum, right=0.38cm of r] (s1) {};
+      \node[smallblock, right=0.42cm of s1] (gc) {$G_c(s)$};
+      \node[smallblock, right=0.42cm of gc] (gpc) {$G_{pc}(s)$};
+      \node[sum, right=0.5cm of gpc] (s2) {};
+      \node[smallblock, right=0.42cm of s2] (gp) {$G_p(s) = \frac{1}{Js}$};
+      \node[branch, right=0.42cm of gp] (by) {};
+      \node[right=0.42cm of by] (y) {\footnotesize $Y(s)$};
+      \node[above=0.42cm of s2] (d) {\footnotesize $D(s)$};
+
+      \draw[ctrl] (r) -- (s1);
+      \draw[ctrl] (s1) -- (gc);
+      \draw[ctrl] (gc) -- (gpc);
+      \draw[ctrl] (gpc) -- (s2);
+      \draw[ctrl] (s2) -- (gp);
+      \draw[ctrl] (gp) -- (y);
+      \draw[ctrl] (d) -- (s2);
+      \draw[ctrl] (by) -- ++(0,-0.68) -| node[pos=0.95, right, font=\scriptsize]{$-$} (s1);
+    \end{tikzpicture}
+  \end{center}
+  \vspace{0.04cm}
+  \begin{keybox}[Disturbance Transfer Function \& Three Frequency Regimes]
+    \scriptsize
+    \abovedisplayskip=2pt \belowdisplayskip=2pt
+    \[
+      T_{\text{dist}}(s) = \frac{Y(s)}{D(s)} = \frac{G_p(s)}{1 + G_c(s) G_{pc}(s) G_p(s)}, \qquad
+      K_{\text{dyn}}(j\omega) \triangleq \left|\frac{D(j\omega)}{Y(j\omega)}\right| = |T_{\text{dist}}(j\omega)|^{-1}
+    \]
+    For $G_p(s) = \frac{1}{Js}$ (or $\frac{1}{Cs}$), $G_{pc}=1$, and PI control $G_c = K_p(1 + K_I/s) \implies T_{\text{dist}}(s) = \frac{s}{J s^2 + K_p s + K_p K_I}$:
+    \begin{itemize}\setlength{\itemsep}{1.5pt}
+      \item \textbf{Low $\omega$:} $T_{\text{dist}} \approx \frac{s}{K_p K_I}$ ($\infty$ DC stiffness).\quad
+            \textbf{Mid $\omega$:} $T_{\text{dist}} \approx \frac{1}{K_p}$ (peak excursion).\quad
+            \textbf{High $\omega$:} $T_{\text{dist}} \approx \frac{1}{Js}$ (plant inertia/capacitance).
+    \end{itemize}
+  \end{keybox}
+\end{frame}
 
 %----------------------------------------------------------------------
-\begin{frame}{Disturbance Response \& Dynamic Stiffness (Ellis Ch.\ 7)}
+% Slide 21: Comparing P, PI & PID Dynamic Stiffness
+\begin{frame}{Comparing P, PI \& PID Dynamic Stiffness Across Regimes}
   \begin{columns}[T]
-    \begin{column}{0.49\textwidth}
-      \begin{keybox}[Command vs.\ Disturbance TFs]
-        \scriptsize
-        $T_{\text{dist}}(s) = \frac{Y(s)}{D(s)} = \frac{G_p(s)}{1 + G_c(s)G_{pc}(s)G_p(s)}$;\quad
-        \textbf{Dynamic Stiffness:} $K_{\text{dyn}}(j\omega) \triangleq \left|\frac{D(j\omega)}{Y(j\omega)}\right| = |T_{\text{dist}}(j\omega)|^{-1}$.
-      \end{keybox}
-      \vspace{0.02cm}
-      \scriptsize
-      For $G_p = \frac{1}{Js}$ with PI, $T_{\text{dist}}(s) = \frac{s}{J s^2 + K_p s + K_p K_I}$:
-      \begin{itemize}\setlength{\itemsep}{1pt}
-        \item \textbf{Low $\omega$:} $\approx \frac{s}{K_p K_I}$ ($\infty$ DC stiffness from integrator).
-        \item \textbf{Mid $\omega$:} $\approx \frac{1}{K_p}$ (worst rejection; improved by $K_p$).
-        \item \textbf{High $\omega$:} $\approx \frac{1}{Js}$ (plant inertia/capacitance dominates).
-      \end{itemize}
-    \end{column}
-    \begin{column}{0.47\textwidth}
+    \begin{column}{0.52\textwidth}
       {\centering
       \begin{tikzpicture}
         \begin{axis}[
-          scale only axis, width=4.4cm, height=2.35cm,
-          xmode=log, xmin=0.2, xmax=50, ymin=-35, ymax=5,
+          scale only axis, width=4.8cm, height=2.30cm,
+          xmode=log, xmin=0.2, xmax=50, ymin=-35, ymax=4,
           xlabel={\scriptsize $\omega$ (rad/s)}, ylabel={\scriptsize $|Y(j\omega)/D(j\omega)|$ (dB)},
           axis lines=left, grid=major, grid style={BorderGray!45},
           legend style={at={(0.03,0.04)}, anchor=south west, font=\tiny, draw=BorderGray, fill=white}
@@ -380,49 +806,46 @@
           \addplot[InkMuted, dashed, thick, domain=0.2:50, samples=70] {-10*log10(4 + (0.1*x)^2)};
           \addplot[AccentBlue, very thick, domain=0.2:50, samples=70] {20*log10(x) - 10*log10((4 - 0.1*x^2)^2 + (2*x)^2)};
           \addplot[AccentTeal, very thick, domain=0.2:50, samples=70] {20*log10(x) - 10*log10((4 - 0.25*x^2)^2 + (2*x)^2)};
+          \node[font=\tiny, AccentBlue, anchor=west] at (axis cs:0.25,-10.2) {$\frac{\omega}{K_p K_I}$};
+          \node[font=\tiny, InkDark, anchor=south] at (axis cs:4.5,-5.0) {$\frac{1}{K_p}$};
+          \node[font=\tiny, AccentTeal, anchor=south west] at (axis cs:18,-8.0) {$\frac{1}{J\omega}$};
           \legend{P ($K_I=0$), PI, PID}
         \end{axis}
       \end{tikzpicture}\par}
-      \scriptsize\centering
-      P control plateaus at DC ($1/K_p$); PI \& PID drive DC disturbance gain to $0$ ($-\infty\text{ dB}$).
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \begin{keybox}[How Each Gain Shapes Stiffness]
+        \scriptsize
+        \begin{itemize}\setlength{\itemsep}{0.5pt}
+          \item \textbf{P Control:} Plateaus at $1/K_p$ as $\omega \to 0$ — nonzero DC droop.
+          \item \textbf{Integral ($K_I$):} Drives DC response to $0$ ($-\infty\text{ dB}$). Raising $K_I$ improves \emph{low-frequency} stiffness only (cannot reduce initial peak).
+          \item \textbf{Proportional ($K_p$):} Lowers the mid-band plateau ($1/K_p$) \emph{and} improves low-frequency rejection.
+          \item \textbf{High Frequency:} Only larger inertia $J$ (or capacitance $C$) attenuates fast disturbances.
+        \end{itemize}
+      \end{keybox}
     \end{column}
   \end{columns}
 \end{frame}
 
 %----------------------------------------------------------------------
-\begin{frame}{Disturbance Decoupling (Ellis Sec.\ 7.3)}
+% Slide 22: Disturbance Decoupling Architecture & Applications
+\begin{frame}{Disturbance Decoupling Architecture \& Applications (Ellis 7.3)}
   \begin{columns}[T]
-    \begin{column}{0.47\textwidth}
-      \scriptsize
-      Feedback waits for $D$ to move $Y$; \textbf{Decoupling} measures/estimates $D$ and cancels it ahead of $G_{pc}$:
-      \vspace{0.03cm}
-      \begin{keybox}[Decoupled Disturbance Response]
-        \scriptsize
-        \abovedisplayskip=2pt \belowdisplayskip=2pt
-        \[
-          T_{\text{dist}}(s) = \frac{\big(1 - K_{DD} G_D(s) G_{pc}(s)\big)\,G_p(s)}{1 + G_c(s) G_{pc}(s) G_p(s)}
-        \]
-        \begin{itemize}\setlength{\itemsep}{1pt}
-          \item Ideal cancellation ($K_{DD} G_D G_{pc} = 1 \implies T_{\text{dist}} = 0$) without raising loop gains or hurting PM/GM.
-          \item \textbf{Applications:} Load-current sensing in power supplies; torque sensors or observers in motion control.
-        \end{itemize}
-      \end{keybox}
-    \end{column}
-    \begin{column}{0.49\textwidth}
+    \begin{column}{0.48\textwidth}
       {\centering
-      \begin{tikzpicture}[scale=0.55, transform shape]
+      \begin{tikzpicture}[scale=0.56, transform shape]
         \node (r) {\scriptsize $R$};
-        \node[sum, right=0.22cm of r] (s1) {};
-        \node[smallblock, right=0.22cm of s1, minimum width=0.85cm] (Gc) {$G_c(s)$};
-        \node[sum, right=0.25cm of Gc] (s2) {};
-        \node[smallblock, right=0.22cm of s2, minimum width=0.85cm] (Gpc) {$G_{pc}(s)$};
-        \node[sum, right=0.25cm of Gpc] (s3) {};
-        \node[smallblock, right=0.22cm of s3, minimum width=0.85cm] (Gp) {$G_p(s)$};
-        \node[branch, right=0.2cm of Gp] (by) {};
-        \node[right=0.2cm of by] (y) {\scriptsize $Y$};
-        \node[above=0.95cm of s3] (d) {\scriptsize $D(s)$};
-        \node[branch, below=0.25cm of d] (bd) {};
-        \node[smallblock, left=0.4cm of bd, draw=AccentBlue] (dd) {\color{AccentBlue}$K_{DD}G_D(s)$};
+        \node[sum, right=0.24cm of r] (s1) {};
+        \node[smallblock, right=0.24cm of s1, minimum width=0.85cm] (Gc) {$G_c(s)$};
+        \node[sum, right=0.28cm of Gc] (s2) {};
+        \node[smallblock, right=0.24cm of s2, minimum width=0.85cm] (Gpc) {$G_{pc}(s)$};
+        \node[sum, right=0.28cm of Gpc] (s3) {};
+        \node[smallblock, right=0.24cm of s3, minimum width=0.85cm] (Gp) {$G_p(s)$};
+        \node[branch, right=0.22cm of Gp] (by) {};
+        \node[right=0.22cm of by] (y) {\scriptsize $Y$};
+        \node[above=1.05cm of s3] (d) {\scriptsize $D(s)$};
+        \node[branch, below=0.28cm of d] (bd) {};
+        \node[smallblock, above=0.52cm of Gpc, draw=AccentBlue] (dd) {\color{AccentBlue}$K_{DD}G_D(s)$};
 
         \draw[ctrl] (r) -- (s1);
         \draw[ctrl] (s1) -- (Gc);
@@ -432,32 +855,101 @@
         \draw[ctrl] (s3) -- (Gp);
         \draw[ctrl] (Gp) -- (y);
         \draw[ctrl] (d) -- (s3);
-        \draw[ctrlblue] (bd) -- (dd);
-        \draw[ctrlblue] (dd) -| node[pos=0.9, right, font=\tiny]{$-$} (s2);
-        \draw[ctrl] (by) -- ++(0,-0.85) -| node[pos=0.95, right, font=\tiny]{$-$} (s1);
+        \draw[ctrlblue] (bd) |- (dd);
+        \draw[ctrlblue] (dd) -| node[pos=0.85, left, font=\tiny]{$-$} (s2);
+        \draw[ctrl] (by) -- ++(0,-0.8) -| node[pos=0.95, right, font=\tiny]{$-$} (s1);
       \end{tikzpicture}\par}
-      \vspace{0.08cm}
-      \scriptsize\centering
-      Decoupling path bypasses the slow feedback error buildup and acts directly on the power converter input.
+      \vspace{0.05cm}
+      \begin{keybox}[Decoupled Transfer Function]
+        \scriptsize
+        \abovedisplayskip=1pt \belowdisplayskip=1pt
+        \[
+          T_{\text{dist}}(s) = \frac{\big(1 - K_{DD} G_D(s) G_{pc}(s)\big)\,G_p(s)}{1 + G_c(s) G_{pc}(s) G_p(s)}
+        \]
+        Ideal $K_{DD} G_D G_{pc} = 1 \implies T_{\text{dist}} = 0$ with \textbf{zero} effect on PM/GM.
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{keybox}[Limitations \& Industrial Applications]
+        \scriptsize
+        \begin{itemize}\setlength{\itemsep}{2pt}
+          \item \textbf{Sensor Limits:} $G_D(s)$ must exceed loop BW; $\pm 20\%$ DC gain error caps rejection gain at $14\text{ dB}$.
+          \item \textbf{Power Supplies:} sense load current $I_{\text{load}}$ and subtract directly from voltage-loop current command.
+          \item \textbf{Multizone Ovens:} subtract scaled neighbor heater power $\frac{\hat{h}_{12}}{\hat{h}_{22}}\hat{q}_1 + \frac{\hat{h}_{32}}{\hat{h}_{22}}\hat{q}_3$.
+          \item \textbf{Web Handling:} measure idler tension force and feed $\frac{1}{\hat{K}_T}$ ahead of velocity/current loop.
+        \end{itemize}
+      \end{keybox}
     \end{column}
   \end{columns}
 \end{frame}
 
 %======================================================================
-\section{Two-DOF Control \& Feed-Forward Design}
+\section{Two-DOF \& Feed-Forward Control}
 
 %----------------------------------------------------------------------
-\begin{frame}{Two-DOF Control \& Plant-Based Feed-Forward (Ogata 8-6, Ellis 8.1)}
+% Slide 23: Two-Degrees-of-Freedom (2-DOF) PID Control
+\begin{frame}{Two-Degrees-of-Freedom (2-DOF) PID Control (Ogata 8-6)}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      {\centering
+      \begin{tikzpicture}[scale=0.62, transform shape]
+        \node (r) {\scriptsize $R(s)$};
+        \node[branch, right=0.28cm of r] (br) {};
+        \node[sum, right=0.42cm of br] (s1) {};
+        \node[smallblock, right=0.28cm of s1] (Gc1) {$G_{c1}(s)$};
+        \node[sum, right=0.32cm of Gc1] (s2) {};
+        \node[sum, right=0.32cm of s2] (s3) {};
+        \node[smallblock, right=0.28cm of s3] (Gp) {$G_p(s)$};
+        \node[branch, right=0.28cm of Gp] (by) {};
+        \node[right=0.28cm of by] (y) {\scriptsize $Y(s)$};
+        \node[smallblock, above=0.4cm of Gc1, draw=AccentBlue] (Gc2) {\color{AccentBlue}$G_{c2}(s)$};
+        \node[above=0.4cm of s3] (d) {\scriptsize $D(s)$};
+
+        \draw[ctrl] (r) -- (s1);
+        \draw[ctrl] (s1) -- (Gc1);
+        \draw[ctrl] (Gc1) -- (s2);
+        \draw[ctrl] (s2) -- (s3);
+        \draw[ctrl] (s3) -- (Gp);
+        \draw[ctrl] (Gp) -- (y);
+        \draw[ctrlblue] (br) |- (Gc2);
+        \draw[ctrlblue] (Gc2) -| (s2);
+        \draw[ctrl] (d) -- (s3);
+        \draw[ctrl] (by) -- ++(0,-0.66) -| node[pos=0.95, right, font=\tiny]{$-$} (s1);
+      \end{tikzpicture}\par}
+      \vspace{0.08cm}
+      \scriptsize
+      In a 1-DOF loop ($G_{c2}=0$), $G_{yr} = 1 - G_{yd}/G_p$: tuning for fast tracking conflicts with disturbance/noise robustness.
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{keybox}[Independent Tracking \& Disturbance Design]
+        \scriptsize
+        \abovedisplayskip=1pt \belowdisplayskip=2pt
+        \[
+          G_{yr} = \frac{(G_{c1}+G_{c2})G_p}{1 + G_{c1} G_p}, \quad
+          G_{yd} = \frac{G_p}{1 + G_{c1} G_p}
+        \]
+        \begin{enumerate}\setlength{\itemsep}{2pt}
+          \item Design feedback controller $G_{c1}(s)$ purely for \textbf{disturbance rejection} $G_{yd}(s)$, stability margins, and noise attenuation.
+          \item Design $G_{c2}(s)$ (P/PD or feed-forward, no integrator) to shape command tracking $G_{yr}(s)$ \textbf{without} altering poles or $G_{yd}(s)$!
+        \end{enumerate}
+      \end{keybox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+% Slide 24: Plant-Based Feed-Forward Control
+\begin{frame}{Plant-Based Feed-Forward Control (Ellis Sec.\ 8.1)}
   \begin{center}
-    \begin{tikzpicture}[scale=0.68, transform shape]
+    \begin{tikzpicture}[scale=0.62, transform shape]
       \node (r) {\scriptsize $R(s)$};
       \node[branch, right=0.35cm of r] (br) {};
-      \node[sum, right=0.5cm of br] (s1) {};
-      \node[smallblock, right=0.35cm of s1] (C) {Feedback $C(s)$};
-      \node[sum, right=0.4cm of C] (s2) {};
-      \node[smallblock, right=0.38cm of s2] (Gpc) {$G_{pc}(s)$};
-      \node[sum, right=0.4cm of Gpc] (s3) {};
-      \node[smallblock, right=0.38cm of s3] (Gp) {Plant $G_p(s)$};
+      \node[sum, right=0.48cm of br] (s1) {};
+      \node[smallblock, right=0.35cm of s1] (C) {$G_c(s)$};
+      \node[sum, right=0.38cm of C] (s2) {};
+      \node[smallblock, right=0.36cm of s2] (Gpc) {$G_{pc}(s)$};
+      \node[sum, right=0.38cm of Gpc] (s3) {};
+      \node[smallblock, right=0.36cm of s3] (Gp) {$G_p(s)$};
       \node[branch, right=0.35cm of Gp] (by) {};
       \node[right=0.35cm of by] (y) {\scriptsize $Y(s)$};
       \node[smallblock, above=0.38cm of C, draw=AccentBlue] (FF) {\color{AccentBlue}$K_F G_{FF}(s)$};
@@ -476,72 +968,230 @@
       \draw[ctrl] (by) -- ++(0,-0.52) -| node[pos=0.94, right, font=\tiny]{$-$} (s1);
     \end{tikzpicture}
   \end{center}
-  \vspace{-0.1cm}
-  \begin{keybox}[Decoupling Command Tracking from Loop Stability]
+  \vspace{0.02cm}
+  \begin{keybox}[Ideal Inversion vs.\ Causal Practical Feed-Forward]
     \scriptsize
     \abovedisplayskip=2pt \belowdisplayskip=2pt
     \[
-      G_{yr}(s) = \frac{\big(C(s) + K_F G_{FF}(s)\big) G_{pc}(s) G_p(s)}{1 + C(s) G_{pc}(s) G_p(s)}, \qquad
-      G_{yd}(s) = \frac{G_p(s)}{1 + C(s) G_{pc}(s) G_p(s)}
+      \frac{Y(s)}{R(s)} = \frac{\big(G_c(s) + K_F G_{FF}(s)\big)\,G_{pc}(s) G_p(s)}{1 + G_c(s) G_{pc}(s) G_p(s)}
     \]
-    \begin{itemize}\setlength{\itemsep}{1pt}
-      \item Ideal plant-based FF: $G_{FF}(s) = G_p^{-1}(s)$, $K_F = 1$ gives $G_{yr} = 1$ (if $G_{pc}=1$) with \textbf{zero change} to $1 + C G_{pc} G_p = 0$.
-      \item Practical causal FF: add roll-off poles $G_{FF}(s) = \frac{G_p^{-1}(s)}{(\tau_f s + 1)^r}$ and de-rate $K_F < 1$ (e.g.\ $0.65$) under unmodeled lag.
-    \end{itemize}
-  \end{keybox}
-\end{frame}
-
-%----------------------------------------------------------------------
-\begin{frame}{Power-Converter, Command-Delay \& Double-Integrating FF (Ellis 8.2–8.5)}
-  \begin{keybox}[Advanced Feed-Forward Compensation]
-    \scriptsize
     \begin{itemize}\setlength{\itemsep}{1.5pt}
-      \item \textbf{Power-Converter Bi-Quad Inversion (Ellis 8.2):} For $G_{pc}(s) = \frac{\omega_{pc}^2}{s^2+2\zeta_{pc}\omega_{pc}s+\omega_{pc}^2}$, avoid 3rd-order differentiation by inverting up to a faster LPF ($\omega_{LP} \gg \omega_{pc}$):
-        $T_{PC,\text{est}}^{-1}(s) = \frac{s^2 + 2\zeta_{pc}\omega_{pc}s + \omega_{pc}^2}{\omega_{pc}^2}\cdot\frac{\omega_{LP}^2}{s^2 + 2\zeta_{LP}\omega_{LP}s + \omega_{LP}^2}$.
-      \item \textbf{Command-Path Delay (Ellis 8.3):} Sampling/ZOH adds feedback delay $H_D(s) = z^{-1}$; since non-causal $H_D^{-1}$ is unrealizable, insert $G_R(s) = H_D(s)$ in the command path into $C(s)$ so $\frac{(K_F G_{FF} + G_R C)G_{pc}G_p}{1 + C G_{pc}G_p H_D} = 1$.
-      \item \textbf{Double-Integrating Plants ($G_p = \frac{K_T}{J s^2}$, Ellis 8.5):} Use \textbf{Velocity + Acceleration FF} ($F(s) = \hat{B}s + \hat{J}s^2$). Compute $\dot{r}, \ddot{r}$ directly from trajectory generator (noiseless), clamp $u_{\text{total}}$, and zero $K_F$ when tuning feedback.
+      \item \textbf{Ideal Plant Inversion:} if $G_{pc}=1$, setting $G_{FF}(s) = G_p^{-1}(s)$ and $K_F = 1$ gives $Y/R \equiv 1$ (zero tracking error, open-loop stability untouched).
+      \item \textbf{Causal Realizability:} invert strictly proper plants via roll-off poles $G_{FF}(s) = \frac{G_p^{-1}(s)}{(\tau_f s + 1)^r}$ and de-rate $K_F < 1$ (e.g.\ $0.65$) under unmodeled converter lag or $+20\%$ plant gain shift.
     \end{itemize}
   \end{keybox}
 \end{frame}
 
-%======================================================================
-\section{Filters in Control \& Worked Examples}
-
 %----------------------------------------------------------------------
-\begin{frame}{Filters in Control Systems (Ellis Ch.\ 9)}
+% Slide 25: Power-Converter Compensation, Command-Path Delay & Clamping
+\begin{frame}{Converter Compensation, Command Delay \& Clamping (Ellis 8.2–8.4)}
   \begin{columns}[T]
-    \begin{column}{0.52\textwidth}
-      \scriptsize
-      \textbf{Goal:} cut noise/resonance with low lag at $\omega_{gc}$ ($<f_s/2$).
-      \begin{keybox}[Analog \& Digital Filter Types]
+    \begin{column}{0.51\textwidth}
+      \begin{keybox}[Bi-Quad Power-Converter Inversion (Ellis 8.2)]
         \scriptsize
-        \begin{itemize}\setlength{\itemsep}{0.5pt}
-          \item \textbf{1st vs.\ 2nd-Order LPF:} $\frac{1}{\tau s+1}$ vs.\ $\frac{\omega_n^2}{s^2+2\zeta\omega_n s+\omega_n^2}$; $\zeta \in [0.4, 0.7]$ cuts $\omega_{gc}$ lag vs.\ two 1st-order poles.
-          \item \textbf{Butterworth:} maximally flat ($0\text{ dB}$ peak; $\zeta=0.707$); cascade bi-quads for $n>2$.
-          \item \textbf{Notch \& Bi-Quad:} $\frac{s^2+\omega_N^2}{s^2+2\zeta\omega_N s+\omega_N^2}$ notches $\omega_N$; bi-quad sets $\omega_N \neq \omega_D$.
-          \item \textbf{Realization:} RC / Sallen-Key vs.\ \textbf{IIR} (recursive, 4–10 coeffs) vs.\ \textbf{FIR} (taps, linear phase).
+        For 2-pole converter $G_{pc}(s) = \frac{\omega_{pc}^2}{s^2+2\zeta_{pc}\omega_{pc}s+\omega_{pc}^2}$, avoid 3rd-order differentiation by cascading inverse with a faster LPF ($\omega_{LP} \gg \omega_{pc}$):
+        \abovedisplayskip=2pt \belowdisplayskip=2pt
+        \begin{align*}
+          T_{PC,\text{est}}^{-1}(s) &= \frac{s^2 + 2\zeta_{pc}\omega_{pc}s + \omega_{pc}^2}{\omega_{pc}^2} \\
+          &\quad\times \frac{\omega_{LP}^2}{s^2 + 2\zeta_{LP}\omega_{LP}s + \omega_{LP}^2}
+        \end{align*}
+        Lifts $K_F$ from $65\%$ to $94\%$ and command BW from $275\text{ Hz}$ to $1700\text{ Hz}$ (Ellis Exp.\ 8B).
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      \begin{keybox}[Command Delay \& Practical Rules]
+        \scriptsize
+        \begin{itemize}\setlength{\itemsep}{2.5pt}
+          \item \textbf{Command-Path Delay:} ZOH/differentiation adds loop delay $H_D(s) \approx z^{-1}$. Since non-causal $H_D^{-1}$ is impossible, place $G_R(s) = H_D(s)$ ahead of $G_c(s)$ so $(K_F G_{FF} + G_R G_c)G_{pc}G_p = 1 + G_c G_{pc} G_p H_D$.
+          \item \textbf{Clamping:} Always clamp total command ($G_c + \text{FF}$) before $G_{pc}$.
+          \item \textbf{Zero $K_F$ When Tuning:} FF masks poor loop margins!
         \end{itemize}
       \end{keybox}
     \end{column}
-    \begin{column}{0.44\textwidth}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+% Slide 26: Feed-Forward for Double-Integrating Plants
+\begin{frame}{Feed-Forward for Double-Integrating Plants (Ellis Sec.\ 8.5)}
+  \begin{columns}[T]
+    \begin{column}{0.51\textwidth}
+      \begin{keybox}[Velocity + Acceleration Feed-Forward]
+        \scriptsize
+        For position control of inertia + viscous damping, $G_p(s) = \frac{K_T}{J s^2 + B s}$ (or $\frac{K_T}{J s^2}$):
+        \abovedisplayskip=2pt \belowdisplayskip=2pt
+        \[
+          G_{FF}(s) = \underbrace{\frac{\hat{B}}{K_T} s}_{\text{Velocity FF } (K_{VF})} + \underbrace{\frac{\hat{J}}{K_T} s^2}_{\text{Accel FF } (K_{AF})}
+        \]
+        \begin{itemize}\setlength{\itemsep}{2.5pt}
+          \item \textbf{Noiseless Derivatives via Trajectory Generator:} Generate $\ddot{r}(t)$ first, integrate to $\dot{r}(t)$ and $r(t)$ — gives exact, noise-free velocity and acceleration commands without differentiating $r(t)$!
+        \end{itemize}
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      \begin{keybox}[Scaling \& Commissioning Rules]
+        \scriptsize
+        \begin{enumerate}\setlength{\itemsep}{3pt}
+          \item Set $K_{VF} = K_{AF} = 0$ and tune feedback loops first.
+          \item Feed trapezoidal/S-curve trajectories; raise $K_{VF}$ to cancel constant-speed following error.
+          \item Raise $K_{AF}$ up to $80\text{--}95\%$ of $\hat{J}/K_T$ to eliminate acceleration lag.
+          \item Size $K_{AF}$ under \emph{minimum} expected inertia $J_{\min}$ to prevent overshoot when load inertia drops!
+        \end{enumerate}
+      \end{keybox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+% Slide 27: Worked Example 2: PI+/PDFF + Velocity Feed-Forward
+\begin{frame}{Worked Example 2: PI+ / PDFF + Velocity Feed-Forward Design}
+  \begin{columns}[T]
+    \begin{column}{0.49\textwidth}
+      \scriptsize
+      Motor velocity plant $G_p(s) = \dfrac{1}{Js+B}$ ($J=0.02$, $B=0.1$), feedback $K_p=1.9$:
+      \begin{enumerate}\setlength{\itemsep}{3pt}
+        \item \textbf{Standard PI ($K_i=50$, $\zeta=1$):}
+          $T_{yr} = \frac{1.9s+50}{0.02s^2+2s+50}$ still exhibits $\mathbf{10.9\%}$ overshoot due to the LHP zero at $-26.3$! Raising $K_i$ to $125$ spikes $M_p$ to $\mathbf{21.7\%}$.
+        \item \textbf{PI+ / PDFF ($K_{FR}=0.65$, $K_i=125$):}
+          $2.5\times$ DC stiffness with only $\mathbf{12.4\%}$ overshoot ($0.1\%$ at $K_i=50$).
+        \item \textbf{Model FF ($F(s) = \hat{J}s + \hat{B}$):}
+          $T_{yr}(s) \to 1$ while $T_{yd}(s) = \frac{s}{Js^2 + (B+K_p)s + K_i}$ still rejects DC load steps completely!
+      \end{enumerate}
+    \end{column}
+    \begin{column}{0.47\textwidth}
       {\centering
       \begin{tikzpicture}
         \begin{axis}[
-          scale only axis, width=4.0cm, height=1.22cm,
+          scale only axis, width=4.7cm, height=2.9cm,
+          xmin=0, xmax=0.14, ymin=0, ymax=1.22,
+          xtick={0, 0.05, 0.1}, xticklabels={\scriptsize $0$, \scriptsize $0.05$, \scriptsize $0.1$},
+          xlabel={\scriptsize Time $t$ (s)}, ylabel={\scriptsize Velocity $y(t)$},
+          axis lines=left, grid=major, grid style={BorderGray!45},
+          legend style={at={(0.98,0.04)}, anchor=south east, font=\tiny, draw=BorderGray, fill=white}
+        ]
+          \addplot[AccentRed, very thick, domain=0:0.14, samples=60] {1 - exp(-50*x) + 45*x*exp(-50*x)};
+          \addplot[AccentBlue, very thick, domain=0:0.14, samples=60] {1 - exp(-50*x) + 11.75*x*exp(-50*x)};
+          \addplot[AccentTeal, dashed, thick, domain=0:0.14, samples=60] {1 - exp(-50*x) - 50*x*exp(-50*x)};
+          \draw[dotted, InkMuted] (axis cs:0,1) -- (axis cs:0.14,1);
+          \legend{PI ($K_{FR}=1$), PDFF ($K_{FR}=0.65$), PDF ($K_{FR}=0$)}
+        \end{axis}
+      \end{tikzpicture}\par}
+      \vspace{0.05cm}
+      \scriptsize\centering
+      $K_{FR}$ suppresses zero-induced overshoot ($10.9\% \to 0.1\%$) without sacrificing disturbance stiffness $T_{yd}(s)$.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%======================================================================
+\section{Filters in Control \& Synthesis}
+
+%----------------------------------------------------------------------
+% Slide 28: Filters in Control Systems: Placement & Passband Tradeoffs
+\begin{frame}{Filters in Control Systems: Placement \& Tradeoffs (Ellis 9.1–9.2)}
+  \begin{columns}[T]
+    \begin{column}{0.49\textwidth}
+      \begin{keybox}[Where Filters Appear (Ellis Fig.\ 9-1)]
+        \scriptsize
+        \begin{itemize}\setlength{\itemsep}{2.5pt}
+          \item \textbf{Controller:} command filter, anti-aliasing filter ($<0.5 f_s$), $D$-term LPF, output/notch filter.
+          \item \textbf{Power Converter:} input RC noise filter + closed-loop modulator bandwidth.
+          \item \textbf{Feedback Sensor:} intrinsic physical lag (thermistor thermal mass) + active/resolver filtering.
+        \end{itemize}
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      \begin{keybox}[Control Criteria vs.\ Communications]
+        \scriptsize
+        \begin{itemize}\setlength{\itemsep}{2.5pt}
+          \item Controls engineers want maximum \textbf{high-frequency attenuation} with minimal \textbf{phase lag at $\omega_{gc}$}.
+          \item \textbf{Asymmetry:} Command filters sit outside the loop (slow command response only, zero stability impact). Feedback/output filters sit \emph{inside} the loop and directly erode PM!
+          \item Command anti-aliasing is stricter because external command noise at $k f_s + f$ aliases to low frequency $f$.
+        \end{itemize}
+      \end{keybox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+% Slide 29: 1st/2nd-Order Low-Pass & Butterworth Filters
+\begin{frame}{1st/2nd-Order Low-Pass \& Butterworth Filters (Ellis 9.2.1)}
+  \begin{columns}[T]
+    \begin{column}{0.49\textwidth}
+      \begin{keybox}[Low-Pass Transfer Functions]
+        \scriptsize
+        \begin{itemize}\setlength{\itemsep}{2.5pt}
+          \item \textbf{1st-Order:} $T(s) = \frac{1}{\tau s + 1}$ ($-20\text{ dB/dec}$ roll-off).
+          \item \textbf{2nd-Order:} $T(s) = \frac{\omega_n^2}{s^2 + 2\zeta\omega_n s + \omega_n^2}$ ($-40\text{ dB/dec}$).
+          \item \textbf{Butterworth (Maximally Flat):} sharpest roll-off with $0\text{ dB}$ peaking ($\zeta = 0.707$ for $n=2$). Even order $M$ cascades biquads with $\theta_i = (i-0.5)\frac{180^\circ}{M}$ and $\zeta_i = \cos\theta_i$.
+        \end{itemize}
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      \begin{keybox}[20 dB Cut @ 200 Hz: Lag @ 20 Hz]
+        \tiny
+        \setlength{\tabcolsep}{2.5pt}
+        \begin{center}
+        \begin{tabular}{@{}lccc@{}}
+          \toprule
+          \textbf{Filter} & $\bm{\zeta}$ & $\mathbf{f_{BW}}$ & \textbf{Lag @ 20 Hz} \\
+          \midrule
+          1-Pole & --- & $21\text{ Hz}$ & $43^\circ$ \\
+          2-Pole (2$\times$1st) & $1.0$ & $66\text{ Hz}$ & $33^\circ$ \\
+          2-Pole Butterworth & $0.7$ & $63\text{ Hz}$ & $26^\circ$ \\
+          2-Pole Underdamped & $0.4$ & $60\text{ Hz}$ & $16^\circ$ \\
+          \bottomrule
+        \end{tabular}
+        \end{center}
+        \vspace{0.04cm}
+        {\scriptsize Lower $\zeta \in [0.4, 0.7]$ halves $\omega_{gc}$ phase lag vs.\ 1-pole, trading slight peaking near $f_{BW}$ (watch GM!).}
+      \end{keybox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%----------------------------------------------------------------------
+% Slide 30: Notch & Bi-Quad Filters for Resonance & Noise
+\begin{frame}{Notch \& Bi-Quad Filters for Resonance \& Noise (Ellis 9.2.2–9.2.4)}
+  \begin{columns}[T]
+    \begin{column}{0.51\textwidth}
+      \begin{keybox}[Notch \& General Bi-Quad Forms]
+        \scriptsize
+        \begin{itemize}\setlength{\itemsep}{2pt}
+          \item \textbf{Notch (Bandstop):}
+            \abovedisplayskip=1pt \belowdisplayskip=1pt
+            \[
+              T(s) = \frac{s^2 + \omega_N^2}{s^2 + 2\zeta\omega_N s + \omega_N^2}
+            \]
+            Passes $\omega \ll \omega_N$ and $\omega \gg \omega_N$ at $0\text{ dB}$, $0^\circ$; notches $\omega_N$. Smaller $\zeta$ gives sharper notch and \textbf{less phase lag} below $\omega_N$.
+          \item \textbf{Bi-Quad Filter:}
+            \abovedisplayskip=1pt \belowdisplayskip=1pt
+            \[
+              T(s) = \frac{\omega_D^2}{\omega_N^2}\cdot\frac{s^2 + 2\zeta_N\omega_N s + \omega_N^2}{s^2 + 2\zeta_D\omega_D s + \omega_D^2}
+            \]
+            Sets zero/pole frequencies independently ($\omega_N \neq \omega_D$) and limits notch depth ($\zeta_N > 0$).
+        \end{itemize}
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      {\centering
+      \begin{tikzpicture}
+        \begin{axis}[
+          scale only axis, width=3.9cm, height=0.98cm,
           xmode=log, xmin=0.1, xmax=10, ymin=-28, ymax=5,
           xtick={0.1,1,10}, xticklabels=\empty,
           ytick={0,-10,-20}, ylabel={\scriptsize Mag (dB)},
           axis lines=left, grid=major, grid style={BorderGray!45},
-          legend style={at={(0.5,1.04)}, anchor=south, legend columns=-1, font=\tiny, draw=BorderGray, fill=white}
+          legend style={at={(0.5,1.06)}, anchor=south, legend columns=-1, font=\tiny, draw=BorderGray, fill=white}
         ]
           \addplot[AccentBlue, very thick, domain=0.1:10, samples=70] {-10*log10((1-x^2)^2 + (2*0.707*x)^2)};
-          \addplot[AccentTeal, very thick, domain=0.1:10, samples=90] {10*log10(((1-x^2)^2 + 0.0004) / ((1-x^2)^2 + (2*0.25*x)^2))};
+          \addplot[AccentTeal, very thick, domain=0.1:10, samples=95] {10*log10(((1-x^2)^2 + 0.0004) / ((1-x^2)^2 + (2*0.25*x)^2))};
           \legend{Butterworth LPF, Notch ($\zeta=0.25$)}
         \end{axis}
-      \end{tikzpicture}\\[0.04cm]
+      \end{tikzpicture}\\[0.02cm]
       \begin{tikzpicture}
         \begin{axis}[
-          scale only axis, width=4.0cm, height=1.22cm,
+          scale only axis, width=3.9cm, height=0.98cm,
           xmode=log, xmin=0.1, xmax=10, ymin=-185, ymax=95,
           xtick={0.1,1,10}, xticklabels={\tiny $0.1\omega_n$, \tiny $\omega_n$, \tiny $10\omega_n$},
           ytick={90,0,-90,-180}, xlabel={\scriptsize $\omega$}, ylabel={\scriptsize Phase ($^\circ$)},
@@ -553,96 +1203,52 @@
           \addplot[AccentTeal, very thick, domain=1.02:10, samples=40] {-atan(2*0.25*x/(1-x^2))};
         \end{axis}
       \end{tikzpicture}\par}
+      \vspace{0.03cm}
       \scriptsize\centering
-      Notch removes $\omega_N$ while keeping $0\text{ dB}$, $0^\circ$ away from $\omega_N$.
+      Notch removes fixed resonance/60 Hz hum without LPF lag above $\omega_n$, but degrades if $\omega_{\text{res}}$ drifts.
     \end{column}
   \end{columns}
 \end{frame}
 
 %----------------------------------------------------------------------
-\begin{frame}{Worked Example 1: ZN Ultimate Gain Tuning (Ogata Ex.\ 8-1)}
+% Slide 31: Analog & Digital Filter Implementations
+\begin{frame}{Analog \& Digital Filter Implementations (Ellis Sec.\ 9.3)}
   \begin{columns}[T]
-    \begin{column}{0.49\textwidth}
-      \scriptsize
-      Plant $G_p(s) = \dfrac{1}{s(s+1)(s+5)}$ under proportional $K_p$:
-      \begin{enumerate}\setlength{\itemsep}{1.5pt}
-        \item \textbf{Critical Gain \& Period:} $s^3 + 6s^2 + 5s + K_p = 0 \implies$ Routh gives $K_{cr} = 30$, $\omega_{cr} = \sqrt{5}$, $P_{cr} = \frac{2\pi}{\sqrt{5}} = 2.81\text{ s}$.
-        \item \textbf{ZN PID Formulas:} $K_p = 0.6K_{cr} = 18$, $T_i = 0.5P_{cr} = 1.405\text{ s}$, $T_d = 0.125P_{cr} = 0.351\text{ s} \implies G_c(s) = 6.322\,\frac{(s+1.424)^2}{s}$, yielding $\approx \mathbf{62\%}$ overshoot (too oscillatory!).
-        \item \textbf{Fine-Tuning:} Shift double zero to $s = -0.65$ ($T_i = 3.077$, $T_d = 0.769$) $\implies M_p \approx \mathbf{18\%}$ ($K_p=18$) or $\mathbf{28\%}$ ($K_p=39.42$, faster).
-      \end{enumerate}
+    \begin{column}{0.48\textwidth}
+      \begin{keybox}[Analog Topologies]
+        \scriptsize
+        \begin{itemize}\setlength{\itemsep}{3pt}
+          \item \textbf{Passive RC / LRC:} $\frac{1}{RCs+1}$ is ultra-cheap and fast; LRC adds a 2nd pole but inductors are bulky.
+          \item \textbf{Active Sallen-Key:} single op-amp + R/C realizes complex 2-pole LPF/notch with arbitrary $\zeta$.
+          \item \textbf{Switched-Capacitor ICs:} programmable clock-tuned $f_c$, compact, but thermal DC offset limits precision loops.
+        \end{itemize}
+      \end{keybox}
     \end{column}
-    \begin{column}{0.47\textwidth}
-      {\centering
-      \begin{tikzpicture}
-        \begin{axis}[
-          scale only axis, width=4.7cm, height=2.9cm,
-          xmin=0, xmax=10, ymin=0, ymax=1.75,
-          xlabel={\scriptsize Time $t$ (s)}, ylabel={\scriptsize Output $y(t)$},
-          axis lines=left, grid=major, grid style={BorderGray!45},
-          legend style={at={(0.98,0.98)}, anchor=north east, font=\tiny, draw=BorderGray, fill=white}
-        ]
-          \addplot[AccentRed, very thick, smooth] coordinates {
-            (0,0) (0.4,0.342) (0.8,0.938) (1.2,1.415) (1.6,1.614) (2.0,1.532)
-            (2.4,1.273) (2.8,0.978) (3.2,0.767) (3.6,0.695) (4.0,0.754) (4.4,0.889)
-            (4.8,1.029) (5.2,1.122) (5.6,1.146) (6.0,1.11) (6.8,0.977) (7.6,0.93) (8.8,1.015) (10,1.021)
-          };
-          \addplot[AccentBlue, very thick, smooth] coordinates {
-            (0,0) (0.4,0.561) (0.8,1.073) (1.2,1.186) (1.6,1.144) (2.0,1.101)
-            (2.4,1.081) (2.8,1.069) (3.6,1.049) (4.4,1.031) (5.6,1.015) (7.2,1.005) (10,1.000)
-          };
-          \addplot[AccentTeal, dashed, thick, smooth] coordinates {
-            (0,0) (0.4,1.01) (0.8,1.224) (1.2,1.007) (1.6,1.027) (2.0,1.047)
-            (2.4,1.031) (3.2,1.023) (4.4,1.012) (6.0,1.005) (10,1.000)
-          };
-          \draw[dotted, InkMuted] (axis cs:0,1) -- (axis cs:10,1);
-          \legend{ZN ($M_p=62\%$), Tuned $K_p=18$, Tuned $K_p=39.4$}
-        \end{axis}
-      \end{tikzpicture}\par}
-      \scriptsize\centering
-      Ziegler-Nichols provides an educated starting point; shifting the double zero stabilizes overshoot.
+    \begin{column}{0.48\textwidth}
+      \begin{keybox}[Digital IIR vs.\ FIR Filters]
+        \scriptsize
+        \begin{itemize}\setlength{\itemsep}{3pt}
+          \item \textbf{IIR (Recursive):} $c_k = b_0 r_k + b_1 r_{k-1} + b_2 r_{k-2} - a_1 c_{k-1} - a_2 c_{k-2}$. Only 4–10 coeffs and low delay; implement $n>2$ as \textbf{cascaded biquads} to avoid pole sensitivity.
+          \item \textbf{FIR (Nonrecursive):} $c_k = \sum_{m=0}^M A_m r_{k-m}$ (e.g.\ moving average). Linear phase and zero limit cycles, but needs $100+$ taps (high delay/CPU) $\implies$ rarely used in fast loops.
+        \end{itemize}
+      \end{keybox}
     \end{column}
   \end{columns}
 \end{frame}
 
 %----------------------------------------------------------------------
-\begin{frame}{Worked Example 2: PI+/PDFF + Velocity Feed-Forward Design}
-  \begin{columns}[T]
-    \begin{column}{0.49\textwidth}
-      \scriptsize
-      Motor plant $G_p(s) = \dfrac{1}{Js+B}$ ($J=0.02$, $B=0.1$), PI feedback $C(s) = K_p + \frac{K_i}{s}$ ($K_p=1.9$):
-      \begin{enumerate}\setlength{\itemsep}{2.5pt}
-        \item \textbf{Standard PI ($K_i=50$, $\zeta=1$):}
-          $T_{yr} = \frac{1.9s+50}{0.02s^2+2s+50}$ still exhibits $\mathbf{10.9\%}$ overshoot due to the LHP zero at $-26.3$! Raising $K_i$ to $125$ spikes $M_p$ to $\mathbf{21.7\%}$.
-        \item \textbf{PI+/PDFF ($K_{FR}=0.65$, $K_i=125$):}
-          $2.5\times$ DC stiffness with only $\mathbf{12.4\%}$ overshoot ($0.1\%$ at $K_i=50$).
-        \item \textbf{Model FF ($F(s) = \hat{J}s + \hat{B}$):}
-          $T_{yr}(s) \to 1$ while $T_{yd}(s) = \frac{s}{Js^2 + (B+K_p)s + K_i}$ still rejects DC load steps completely!
-      \end{enumerate}
-    \end{column}
-    \begin{column}{0.47\textwidth}
-      {\centering
-      \begin{tikzpicture}
-        \begin{axis}[
-          scale only axis, width=4.7cm, height=2.9cm,
-          xmin=0, xmax=0.14, ymin=0, ymax=1.25,
-          xlabel={\scriptsize Time $t$ (s)}, ylabel={\scriptsize Velocity $y(t)$},
-          axis lines=left, grid=major, grid style={BorderGray!45},
-          legend style={at={(0.98,0.04)}, anchor=south east, font=\tiny, draw=BorderGray, fill=white}
-        ]
-          % Standard PI (Ki=50): 1 - exp(-50x) + 45*x*exp(-50x)
-          \addplot[AccentRed, very thick, domain=0:0.14, samples=60] {1 - exp(-50*x) + 45*x*exp(-50*x)};
-          % PDFF (K_FR=0.65, Ki=50): 1 - exp(-50x) + 11.75*x*exp(-50x)
-          \addplot[AccentBlue, very thick, domain=0:0.14, samples=60] {1 - exp(-50*x) + 11.75*x*exp(-50*x)};
-          % I-P (K_FR=0, Ki=50): 1 - exp(-50x) - 50*x*exp(-50x)
-          \addplot[AccentTeal, dashed, thick, domain=0:0.14, samples=60] {1 - exp(-50*x) - 50*x*exp(-50*x)};
-          \draw[dotted, InkMuted] (axis cs:0,1) -- (axis cs:0.14,1);
-          \legend{PI ($K_{FR}=1$), PDFF ($K_{FR}=0.65$), PDF ($K_{FR}=0$)}
-        \end{axis}
-      \end{tikzpicture}\par}
-      \scriptsize\centering
-      $K_{FR}$ suppresses zero-induced overshoot without sacrificing disturbance stiffness $T_{yd}(s)$.
-    \end{column}
-  \end{columns}
+% Slide 32: Summary & Industrial PID Selection Guide
+\begin{frame}{Summary \& Industrial PID Selection Guide}
+  \begin{keybox}[End-to-End Controller Design \& Tuning Checklist]
+    \scriptsize
+    \begin{enumerate}\setlength{\itemsep}{2pt}
+      \item \textbf{Know Your Law \& Hardware:} Match Ideal/Parallel/Series parameterization; band-limit $D$ ($N \approx 8\text{--}20$) and keep converter out of saturation when tuning.
+      \item \textbf{Tune Inner-to-Outer by Zones:} Zero $K_I, K_D, K_F$; tune $K_p$ (+ $K_D$ if clean) in Zone 1, then $K_I$ in Zone 2 ($\sim \omega_{gc}/5$). Use ZN/CHR as initial guesses without a model.
+      \item \textbf{Eliminate Windup \& Kicks:} Add conditional clamping ($120\text{--}200\%$) or back-calculation ($T_t \approx T_i$); use PI-D/I-PD or $K_{FR} \in [0.4, 0.65]$ (PI+/PDFF) for $2\text{--}3\times$ stiffness.
+      \item \textbf{Separate Tracking vs.\ Disturbance:} Use 2-DOF / Feed-Forward ($G_{FF} \approx G_p^{-1}$ + biquad / command delay) for tracking, and Disturbance Decoupling ($K_{DD} G_D$) for measured loads.
+      \item \textbf{Filter Smartly:} Prefer underdamped 2-pole LPFs ($\zeta \approx 0.4\text{--}0.7$) or sharp notches over 1-pole LPFs; implement digitally as IIR biquad cascades.
+    \end{enumerate}
+  \end{keybox}
 \end{frame}
 
 \end{document}
